@@ -10139,14 +10139,32 @@ app.post('/api/site-content/upload-image', authMiddleware, async (req, res) => {
     const publicUrl = `/uploads/${finalName}`;
 
     // Register in Media Library
+    const validMediaCategories = new Set([
+      'Organization Branding',
+      'Community Photography',
+      'Program Documentation',
+      'Volunteer Photography',
+      'Stories & Testimonials',
+      'Homepage Banners',
+      'Publications & Documents',
+    ]);
+    const rawCategory = String(category || 'Community Photography').slice(0, 60);
+    const resolvedCategory = (
+      validMediaCategories.has(rawCategory) ? rawCategory : 'Community Photography'
+    ) as MediaItem['category'];
     const mediaList = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
     const newMedia: MediaItem = {
       id: 'media-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex'),
+      name: String(fileName || safeBase).slice(0, 120),
       url: publicUrl,
-      title: String(fileName || safeBase).slice(0, 120),
-      alt: String(alt || fileName || safeBase).slice(0, 240),
-      category: String(category || 'Site Content').slice(0, 60),
+      mimeType: finalName.endsWith('.webp') ? 'image/webp' : mimeType,
+      sizeBytes: outBuffer.length,
+      width,
+      height,
+      altText: String(alt || fileName || safeBase).slice(0, 240),
+      category: resolvedCategory,
       uploadedAt: new Date().toISOString(),
+      usedIn: [],
     };
     mediaList.unshift(newMedia);
     writeJsonFile(MEDIA_FILE, mediaList);

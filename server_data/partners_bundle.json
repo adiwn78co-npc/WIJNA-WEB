@@ -1,0 +1,359 @@
+{
+  "settings": {
+    "hero_eyebrow": "ABOUT WIJNA · PARTNERS",
+    "hero_title": "Partners",
+    "hero_description": "Building peaceful, resilient, and inclusive communities across Indonesia relies on deep collaboration with civil society, humanitarian organizations, faith-based networks, and international NGOs. Select any partner logo below to see how we collaborate together.",
+    "marquee_eyebrow": "GRANT PARTNERS & FUNDING SUPPORTERS",
+    "marquee_title": "Mitra Hibah & Pendukung Program WIJNA",
+    "marquee_subtitle": "Transparansi kolaborasi pendanaan multi-tahun bersama mitra hibah internasional yang mendampingi komunitas akar rumput di Indonesia.",
+    "cta_eyebrow": "COLLABORATE WITH WIJNA",
+    "cta_title": "Interested in becoming a WIJNA partner?",
+    "cta_description": "We welcome partnerships across peacebuilding, safeguarding, climate resilience, and locally led community initiatives throughout Indonesia.",
+    "cta_button_label": "Partner with Us"
+  },
+  "categories": [
+    {
+      "id": "international-ngo",
+      "label": "International NGOs & Grantmakers"
+    },
+    {
+      "id": "peace-interfaith",
+      "label": "Peacebuilding & Interfaith NGOs"
+    },
+    {
+      "id": "humanitarian-climate",
+      "label": "Humanitarian & Climate NGOs"
+    },
+    {
+      "id": "civil-indigenous",
+      "label": "Civil Society & Indigenous Rights NGOs"
+    }
+  ],
+  "ngoPartners": [
+    {
+      "id": "ford-foundation",
+      "name": "Ford Foundation",
+      "category": "international-ngo",
+      "categoryLabel": "International NGOs & Grantmakers",
+      "region": "Indonesia & Global",
+      "partnerIn": "Indigenous Livelihoods, Civic Space & Organizational Safeguarding",
+      "highlights": [
+        "Long-term institutional resilience and safeguarding standards",
+        "Community-led governance and inclusive social justice",
+        "Cross-regional civil society learning exchanges"
+      ],
+      "description": "Ford Foundation partners with WIJNA to strengthen grassroots civil society governance, safeguarding practices, and locally led social justice initiatives across Indonesia.",
+      "display_order": 1,
+      "is_active": true
+    },
+    {
+      "id": "mcc",
+      "name": "Mennonite Central Committee",
+      "category": "international-ngo",
+      "categoryLabel": "International NGOs & Grantmakers",
+      "region": "Indonesia, North America & Global",
+      "partnerIn": "Global Service Learning (YAMEN, SALT, IVEP) & Community Peacebuilding",
+      "highlights": [
+        "Cross-cultural youth exchange and community host placements",
+        "Long-term peacebuilding and trauma-informed accompaniment",
+        "Humanitarian solidarity and local capacity strengthening"
+      ],
+      "description": "Mennonite Central Committee (MCC) is WIJNA’s longstanding partner in co-implementing Global Service Learning exchanges, peacebuilding initiatives, and community relief across Indonesia.",
+      "display_order": 2,
+      "is_active": true
+    },
+    {
+      "id": "multiplier",
+      "name": "Multiplier",
+      "category": "international-ngo",
+      "categoryLabel": "International NGOs & Grantmakers",
+      "region": "United States & Southeast Asia",
+      "partnerIn": "Multi-Year Community Resilience & Locally Led Accompaniment",
+      "highlights": [
+        "Flexible multi-year funding for community-led field programs",
+        "Ecological stewardship and rural resilience initiatives",
+        "Participatory monitoring, evaluation, and learning (MEAL)"
+      ],
+      "description": "Multiplier supports WIJNA through flexible multi-year grantmaking that accelerates community-rooted peace, food security, and climate adaptation initiatives.",
+      "display_order": 3,
+      "is_active": true
+    },
+    {
+      "id": "misereor",
+      "name": "MISEREOR",
+      "category": "international-ngo",
+      "categoryLabel": "International NGOs & Grantmakers",
+      "region": "Germany & Global",
+      "partnerIn": "Heirloom Seed Banks, Agroecology & Rural Food Sovereignty",
+      "highlights": [
+        "Community-managed heirloom seed banks in Sigi and Nusa Tenggara",
+        "Non-chemical soil restoration and farmer field schools",
+        "Dignified rural livelihoods led by smallholder women farmers"
+      ],
+      "description": "MISEREOR partners with WIJNA to advance grassroots agroecology, seed sovereignty, and sustainable community livelihoods in rural and eastern Indonesia.",
+      "display_order": 4,
+      "is_active": true
+    },
+    {
+      "id": "asia-foundation",
+      "name": "The Asia Foundation",
+      "category": "international-ngo",
+      "categoryLabel": "International NGOs & Grantmakers",
+      "region": "Indonesia & Asia-Pacific",
+      "partnerIn": "Social Cohesion, Interfaith Dialogue & Inclusive Local Governance",
+      "highlights": [
+        "Community dialogue circles and conflict transformation",
+        "Women’s civic leadership in village decision-making",
+        "Evidence-based local policy dialogue and knowledge sharing"
+      ],
+      "description": "The Asia Foundation collaborates with WIJNA on inclusive community governance, social cohesion, and grassroots conflict transformation initiatives.",
+      "display_order": 5,
+      "is_active": true
+    },
+    {
+      "id": "greengrants",
+      "name": "Global Greengrants Fund",
+      "category": "humanitarian-climate",
+      "categoryLabel": "Humanitarian & Climate NGOs",
+      "region": "Global & Indonesian Archipelago",
+      "partnerIn": "Customary Sasi Laut Conservation & Indigenous Ecological Commons",
+      "highlights": [
+        "Revitalization of customary Sasi Laut marine stewardship in Maluku and Flores",
+        "Community-led mangrove and coastal ecosystem protection",
+        "Direct micro-grants for indigenous environmental guardians"
+      ],
+      "description": "Global Greengrants Fund partners with WIJNA to support coastal and indigenous communities safeguarding customary marine commons and climate-resilient ecosystems.",
+      "display_order": 6,
+      "is_active": true
+    },
+    {
+      "id": "interfidei",
+      "name": "Institut DIAN / Interfidei",
+      "category": "peace-interfaith",
+      "categoryLabel": "Peacebuilding & Interfaith NGOs",
+      "region": "Yogyakarta & Indonesia",
+      "partnerIn": "Interfaith Dialogue, Pluralism Education & Youth Peace Camps",
+      "highlights": [
+        "Inter-religious dialogue forums and community peace literacy",
+        "Youth peace fellowships and cross-tradition community visits",
+        "Shared publications on lived pluralism in Indonesia"
+      ],
+      "description": "Institut DIAN / Interfidei works alongside WIJNA to cultivate interfaith solidarity, peace education, and collaborative civic action across diverse communities.",
+      "display_order": 7,
+      "is_active": true
+    },
+    {
+      "id": "gusdurian",
+      "name": "Jaringan GUSDURian",
+      "category": "peace-interfaith",
+      "categoryLabel": "Peacebuilding & Interfaith NGOs",
+      "region": "National Network, Indonesia",
+      "partnerIn": "Grassroots Tolerance, Civic Solidarity & Community Cohesion",
+      "highlights": [
+        "Joint grassroots peace campaigns and community dialogues",
+        "Youth mobilization for inclusive citizenship and mutual trust",
+        "Local solidarity responses during social and humanitarian crises"
+      ],
+      "description": "Jaringan GUSDURian partners with WIJNA in nurturing inclusive civic spaces, mutual respect, and community-led peacebuilding across regions in Indonesia.",
+      "display_order": 8,
+      "is_active": true
+    },
+    {
+      "id": "wahid-foundation",
+      "name": "Wahid Foundation",
+      "category": "peace-interfaith",
+      "categoryLabel": "Peacebuilding & Interfaith NGOs",
+      "region": "Jakarta & National Network",
+      "partnerIn": "Peace Villages (Desa Damai) & Women’s Peace Leadership",
+      "highlights": [
+        "Women-led grassroots peace and economic resilience circles",
+        "Community early-warning and social harmony facilitation",
+        "Shared learning on peaceful, inclusive village ecosystems"
+      ],
+      "description": "Wahid Foundation collaborates with WIJNA to strengthen women’s grassroots leadership, community peacebuilding, and resilient village networks.",
+      "display_order": 9,
+      "is_active": true
+    },
+    {
+      "id": "lakpesdam",
+      "name": "Lakpesdam",
+      "category": "peace-interfaith",
+      "categoryLabel": "Peacebuilding & Interfaith NGOs",
+      "region": "National Network, Indonesia",
+      "partnerIn": "Faith-Based Safeguarding & Inclusive Community Development",
+      "highlights": [
+        "Organizational strengthening and safeguarding literacy for local partners",
+        "Inclusive community planning and social inclusion initiatives",
+        "Joint community workshops on peace and ecological care"
+      ],
+      "description": "Lakpesdam partners with WIJNA on faith-rooted community empowerment, safeguarding capacity building, and inclusive grassroots development.",
+      "display_order": 10,
+      "is_active": true
+    },
+    {
+      "id": "yakkum-yeu",
+      "name": "YAKKUM Emergency Unit",
+      "category": "humanitarian-climate",
+      "categoryLabel": "Humanitarian & Climate NGOs",
+      "region": "Yogyakarta & Indonesia",
+      "partnerIn": "Disability-Inclusive Disaster Preparedness & Early Warning",
+      "highlights": [
+        "Youth-led volcanic and climate early-warning networks in West Sumatra",
+        "Disability-inclusive emergency response and community readiness",
+        "Joint humanitarian accountability and safeguarding protocols"
+      ],
+      "description": "YAKKUM Emergency Unit (YEU) partners with WIJNA to build inclusive, community-led disaster risk reduction and dignified emergency preparedness.",
+      "display_order": 11,
+      "is_active": true
+    },
+    {
+      "id": "walhi",
+      "name": "WALHI",
+      "category": "humanitarian-climate",
+      "categoryLabel": "Humanitarian & Climate NGOs",
+      "region": "National Ecological Network, Indonesia",
+      "partnerIn": "Climate Justice, Ecological Restoration & Community Environmental Rights",
+      "highlights": [
+        "Community-led watershed and agroforestry protection",
+        "Climate adaptation advocacy rooted in local ecological knowledge",
+        "Youth ecological stewardship and field documentation"
+      ],
+      "description": "WALHI collaborates with WIJNA in supporting grassroots ecological resilience, climate justice, and community stewardship of shared natural resources.",
+      "display_order": 12,
+      "is_active": true
+    },
+    {
+      "id": "bakti",
+      "name": "Yayasan BaKTI",
+      "category": "humanitarian-climate",
+      "categoryLabel": "Humanitarian & Climate NGOs",
+      "region": "Makassar & Eastern Indonesia",
+      "partnerIn": "Eastern Indonesia Knowledge Exchange & Climate Adaptation",
+      "highlights": [
+        "Peer-to-peer learning hubs across Sulawesi, Maluku, and Nusa Tenggara",
+        "Local knowledge documentation for climate-resilient livelihoods",
+        "Collaborative civil society strengthening in eastern Indonesia"
+      ],
+      "description": "Yayasan BaKTI partners with WIJNA to amplify locally led knowledge exchange and climate resilience programs throughout eastern Indonesia.",
+      "display_order": 13,
+      "is_active": true
+    },
+    {
+      "id": "yayasan-tifa",
+      "name": "Yayasan Tifa",
+      "category": "civil-indigenous",
+      "categoryLabel": "Civil Society & Indigenous Rights NGOs",
+      "region": "Jakarta & Indonesia",
+      "partnerIn": "Civic Resilience, Rights-Based Advocacy & Community Storytelling",
+      "highlights": [
+        "Supporting ethical community storytelling and local voice amplification",
+        "Strengthening civil society accountability and civic participation",
+        "Inclusive governance partnerships in marginalized regions"
+      ],
+      "description": "Yayasan Tifa partners with WIJNA to advance civic resilience, community-led advocacy, and inclusive rights-based participation across Indonesia.",
+      "display_order": 14,
+      "is_active": true
+    },
+    {
+      "id": "aman",
+      "name": "AMAN",
+      "category": "civil-indigenous",
+      "categoryLabel": "Civil Society & Indigenous Rights NGOs",
+      "region": "Archipelago-Wide, Indonesia",
+      "partnerIn": "Indigenous Agroecology, Customary Governance & Cultural Heritage",
+      "highlights": [
+        "Accompaniment of customary institutions in Maluku, Flores, and Papua",
+        "Preservation of indigenous seed diversity and customary land wisdom",
+        "Intergenerational youth leadership in customary communities"
+      ],
+      "description": "Aliansi Masyarakat Adat Nusantara (AMAN) collaborates with WIJNA to protect indigenous agroecology, customary peace mechanisms, and cultural sovereignty.",
+      "display_order": 15,
+      "is_active": true
+    },
+    {
+      "id": "kpi",
+      "name": "Koalisi Perempuan Indonesia",
+      "category": "civil-indigenous",
+      "categoryLabel": "Civil Society & Indigenous Rights NGOs",
+      "region": "National Network, Indonesia",
+      "partnerIn": "Women’s Grassroots Leadership, Safeguarding & Economic Justice",
+      "highlights": [
+        "Women weavers’ cooperatives and equitable local livelihoods in Maluku and NTT",
+        "Community safeguarding mechanisms and gender-responsive spaces",
+        "Grassroots women’s leadership in local peace and resilience councils"
+      ],
+      "description": "Koalisi Perempuan Indonesia partners with WIJNA to strengthen women’s grassroots leadership, community safeguarding, and dignified cooperative livelihoods.",
+      "display_order": 16,
+      "is_active": true
+    }
+  ],
+  "grantPartners": [
+    {
+      "id": "grant-multiplier",
+      "supporter": "Multiplier",
+      "programFocus": "Community Resilience & Local Accompaniment",
+      "budget": "USD 511.500",
+      "period": "1 Oktober 2021 – 15 Desember 2023",
+      "accentColor": "#165B68",
+      "logoVariant": "multiplier",
+      "display_order": 1,
+      "is_active": true
+    },
+    {
+      "id": "grant-mcc",
+      "supporter": "Mennonite Central Committee (MCC)",
+      "programFocus": "Peacebuilding & Global Service Learning",
+      "budget": "USD 420.000",
+      "period": "1 Januari 2023 – 31 Desember 2025",
+      "accentColor": "#177E8E",
+      "logoVariant": "mcc",
+      "display_order": 2,
+      "is_active": true
+    },
+    {
+      "id": "grant-greengrants",
+      "supporter": "Global Greengrants Fund",
+      "programFocus": "Customary Sasi Laut & Ecological Commons",
+      "budget": "USD 185.000",
+      "period": "1 Maret 2022 – 28 Februari 2024",
+      "accentColor": "#5E7432",
+      "logoVariant": "greengrants",
+      "display_order": 3,
+      "is_active": true
+    },
+    {
+      "id": "grant-misereor",
+      "supporter": "MISEREOR",
+      "programFocus": "Heirloom Seed Banks & Sustainable Agroecology",
+      "budget": "EUR 290.000",
+      "period": "1 Juli 2022 – 30 Juni 2025",
+      "accentColor": "#D97706",
+      "logoVariant": "misereor",
+      "display_order": 4,
+      "is_active": true
+    },
+    {
+      "id": "grant-asia-foundation",
+      "supporter": "The Asia Foundation",
+      "programFocus": "Interfaith Dialogue & Civic Resilience",
+      "budget": "USD 265.000",
+      "period": "15 April 2023 – 31 Maret 2025",
+      "accentColor": "#165B68",
+      "logoVariant": "asia-foundation",
+      "display_order": 5,
+      "is_active": true
+    },
+    {
+      "id": "grant-ford",
+      "supporter": "Ford Foundation",
+      "programFocus": "Indigenous Livelihoods & Safeguarding Systems",
+      "budget": "USD 340.000",
+      "period": "1 September 2023 – 31 Agustus 2026",
+      "accentColor": "#5E7432",
+      "logoVariant": "ford",
+      "display_order": 6,
+      "is_active": true
+    }
+  ],
+  "updatedAt": "2026-12-01T09:20:03.969Z"
+}

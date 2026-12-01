@@ -231,7 +231,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
     {
       id: 'impact-projects',
       title: 'Impact & Projects',
-      desc: `${impactProjectsBundle.pillars.length} strategic work pillars`,
+      desc: `${impactProjectsBundle.strategic_pillars.length} strategic work pillars`,
       icon: FolderKanban,
     },
     {

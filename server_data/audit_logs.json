@@ -1,5 +1,175 @@
 [
   {
+    "id": "audit-mx4hnb2j-luw7",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Exported Full CMS Backup",
+    "target": "System Backup JSON",
+    "summary": "Generated full consolidated WIJNA CMS backup archive.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:22:12.811Z"
+  },
+  {
+    "id": "audit-mx4hnb1q-0qjv",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Admin Sign-In (Google)",
+    "target": "Admin Dashboard",
+    "summary": "Authenticated via Google (youare31@gmail.com) as super_admin.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:22:12.782Z"
+  },
+  {
+    "id": "audit-mx4hlmxb-n4i2",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Exported Full CMS Backup",
+    "target": "System Backup JSON",
+    "summary": "Generated full consolidated WIJNA CMS backup archive.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:20:54.863Z"
+  },
+  {
+    "id": "audit-mx4hlmx3-z11n",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Deleted Inquiry Record",
+    "target": "Policy Document Request (inq-mx4hkjos-t0m8)",
+    "summary": "Removed inquiry from Verification Tester (verify@example.org).",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:20:54.855Z"
+  },
+  {
+    "id": "audit-mx4hlmwy-l8om",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Deleted Inquiry Record",
+    "target": "Publication & Report Request (inq-mx4hlf6i-nfcl)",
+    "summary": "Removed inquiry from Verification Tester (verify@example.org).",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:20:54.850Z"
+  },
+  {
+    "id": "audit-mx4hlmws-5bmj",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Inquiry Status",
+    "target": "Publication & Report Request (inq-mx4hlf6i-nfcl)",
+    "summary": "Set status to \"resolved\" for submission by Verification Tester.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:20:54.844Z"
+  },
+  {
+    "id": "audit-mx4hlmwe-lu61",
+    "actorName": "Verification Tester",
+    "actorRole": "admin",
+    "action": "Website Inquiry (Publication & Report Request)",
+    "target": "office@wijna.org",
+    "summary": "Received Publication & Report Request submission (inq-mx4hlf6i-nfcl) — email recorded & queued.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:20:54.830Z"
+  },
+  {
+    "id": "audit-mx4hlf61-a5q4",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Admin Sign-In (Google)",
+    "target": "Admin Dashboard",
+    "summary": "Authenticated via Google (youare31@gmail.com) as super_admin.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:20:44.809Z"
+  },
+  {
+    "id": "audit-mx4hkrfh-5rhm",
+    "actorName": "Verification Tester",
+    "actorRole": "admin",
+    "action": "Website Inquiry (Policy Document Request)",
+    "target": "office@wijna.org",
+    "summary": "Received Policy Document Request submission (inq-mx4hkjos-t0m8) — email recorded & queued.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:20:14.045Z"
+  },
+  {
+    "id": "audit-mx4hkjoj-vas1",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Programs (GSL & Faith-Based Partner)",
+    "target": "Programs & Collaborations",
+    "summary": "Updated Global Service Learning & Faith-Based Partner content.",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-01T09:20:04.003Z"
+  },
+  {
+    "id": "audit-mx4hkjoa-r196",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Vision, Mission & Publications",
+    "target": "Institutional Work & Research",
+    "summary": "Saved Vision/Mission (4 missions, 6 publications).",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-01T09:20:03.994Z"
+  },
+  {
+    "id": "audit-mx4hkjo4-6pb7",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Vision, Mission & Publications",
+    "target": "Institutional Work & Research",
+    "summary": "Saved Vision/Mission (4 missions, 6 publications).",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-01T09:20:03.988Z"
+  },
+  {
+    "id": "audit-mx4hkjnx-zzzf",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Governance Policies",
+    "target": "Our Policy Page",
+    "summary": "Saved 8 policy documents and 4 institutional stats.",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-01T09:20:03.981Z"
+  },
+  {
+    "id": "audit-mx4hkjns-0x95",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Governance Policies",
+    "target": "Our Policy Page",
+    "summary": "Saved 8 policy documents and 4 institutional stats.",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-01T09:20:03.976Z"
+  },
+  {
+    "id": "audit-mx4hkjnl-uasb",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Partners & Grant Marquee",
+    "target": "Partners & Supporters",
+    "summary": "Saved 16 NGO partners and 6 grant partners.",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-01T09:20:03.969Z"
+  },
+  {
+    "id": "audit-mx4hkjmz-azlv",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Partners & Grant Marquee",
+    "target": "Partners & Supporters",
+    "summary": "Saved 16 NGO partners and 6 grant partners.",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-01T09:20:03.947Z"
+  },
+  {
+    "id": "audit-mx4hkjmg-5kyx",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Admin Sign-In (Google)",
+    "target": "Admin Dashboard",
+    "summary": "Authenticated via Google (youare31@gmail.com) as super_admin.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T09:20:03.928Z"
+  },
+  {
     "id": "audit-mwt012a8-mpp7",
     "actorName": "Siti Rahma",
     "actorRole": "admin",

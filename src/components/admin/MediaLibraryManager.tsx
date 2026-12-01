@@ -77,7 +77,8 @@ export const MediaLibraryManager: React.FC = () => {
     let successCount = 0;
     let lastError = '';
 
-    for (const file of Array.from(files)) {
+    const fileList: File[] = Array.from(files);
+    for (const file of fileList) {
       try {
         const dataUrl = await readFileAsDataUrl(file);
         const res = await uploadSiteContentImage(

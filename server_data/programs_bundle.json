@@ -1,0 +1,405 @@
+{
+  "gsl": {
+    "config": {
+      "organizationName": "Mennonite Central Committee (MCC)",
+      "partnerStatement": "Mennonite Central Committee (MCC) in partnership with WIJNA, Indonesia.",
+      "wijnaRoleLabel": "MCC's International Partner in Indonesia",
+      "gslOverviewUrl": "https://mcc.org/get-involved/serve/volunteer",
+      "mccContactUrl": "https://mcc.org/about/contact",
+      "mccOfficialEmail": "",
+      "mccLogoUrl": "",
+      "mwcLogoUrl": "",
+      "yamenUrl": "https://mcc.org/get-involved/serve/volunteer/yamen",
+      "ivepUrl": "https://mcc.org/get-involved/serve/volunteer/ivep",
+      "saltUrl": "https://mcc.org/get-involved/serve/volunteer/salt"
+    },
+    "programs": [
+      {
+        "id": "yamen",
+        "acronym": "YAMEN",
+        "fullName": "Young Anabaptist Mennonite Exchange Network",
+        "ownershipLabel": "A joint program of Mennonite Central Committee (MCC) and Mennonite World Conference (MWC)",
+        "description": "YAMEN connects young Anabaptist adults across the global church for one-year cross-cultural service placements outside their home countries, nurturing mutual learning, global Christian fellowship, and leadership within host communities.",
+        "learnMoreUrl": "https://mcc.org/get-involved/serve/volunteer/yamen",
+        "learnMoreLabel": "Learn More on MCC",
+        "imageAlt": "Young international volunteers and Indonesian youth sharing stories together in a community space"
+      },
+      {
+        "id": "ivep",
+        "acronym": "IVEP",
+        "fullName": "International Volunteer Exchange Program",
+        "ownershipLabel": "An international volunteer exchange program of Mennonite Central Committee (MCC)",
+        "description": "IVEP invites young adults from around the world to spend a year living with host families and serving in communities in Canada and the United States—building cross-cultural understanding, practical skills, and enduring global solidarity.",
+        "learnMoreUrl": "https://mcc.org/get-involved/serve/volunteer/ivep",
+        "learnMoreLabel": "Learn More on MCC",
+        "imageAlt": "International exchange volunteers collaborating with local partners in a rural community setting"
+      },
+      {
+        "id": "salt",
+        "acronym": "SALT",
+        "fullName": "Serving and Learning Together",
+        "ownershipLabel": "An international service and learning program of Mennonite Central Committee (MCC)",
+        "description": "SALT is a year-long cross-cultural service and learning experience for young adults from Canada and the United States to live and serve alongside local communities around the world through MCC partner organizations.",
+        "learnMoreUrl": "https://mcc.org/get-involved/serve/volunteer/salt",
+        "learnMoreLabel": "Learn More on MCC",
+        "imageAlt": "Volunteers and community members walking together during a shared local learning initiative"
+      }
+    ],
+    "incomingChapters": [
+      {
+        "index": "01",
+        "title": "Living the Indonesian Way",
+        "subtitle": "Gotong Royong · Shared Everyday Life",
+        "shortTag": "Gotong Royong",
+        "photo": "asset:gsl-host-meal",
+        "photoAlt": "International volunteer sharing a warm dinner with an Indonesian host family",
+        "photoCaption": "Shared evening meals turn strangers into extended family.",
+        "photoLocation": "Host Family Home · Java",
+        "summary": "Live alongside Indonesian host families and communities. Share meals, visit local markets, participate in everyday activities, and experience the warmth of Indonesian hospitality. Discover the meaning of togetherness and Gotong Royong through daily life."
+      },
+      {
+        "index": "02",
+        "title": "Learning Bahasa Indonesia",
+        "subtitle": "Bahasa & Stories · Everyday Conversations",
+        "shortTag": "Bahasa & Stories",
+        "photo": "asset:gsl-youth-circle",
+        "photoAlt": "International volunteers talking and painting with Indonesian youth under a wooden pavilion",
+        "photoCaption": "Everyday conversations on woven mats build confidence beyond language barriers.",
+        "photoLocation": "Community Pavilion · Yogyakarta",
+        "summary": "Go beyond basic greetings. Learn Bahasa Indonesia through everyday conversations, language practice, community interactions, and shared experiences. Build the confidence to communicate, understand local perspectives, and form friendships beyond language barriers."
+      },
+      {
+        "index": "03",
+        "title": "Discovering Indonesia's Diversity",
+        "subtitle": "Bhinneka Tunggal Ika · Local Wisdom",
+        "shortTag": "Bhinneka",
+        "photo": "asset:gsl-batik-craft",
+        "photoAlt": "International volunteer and elder Indonesian artisan smiling while drawing traditional batik",
+        "photoCaption": "Patience, laughter, and wax lines—learning local wisdom directly from village elders.",
+        "photoLocation": "Artisan Courtyard · Central Java",
+        "summary": "Explore the richness of Indonesia's islands, cultures, languages, traditions, and local wisdom. Experience batik, traditional crafts, music, food, indigenous knowledge, and community stories. Discover the spirit of Bhinneka Tunggal Ika, Pancasila, and the Red and White as expressions of a nation united in diversity."
+      },
+      {
+        "index": "04",
+        "title": "Becoming a Bridge Between Cultures",
+        "subtitle": "Cultural Bridges · Lifelong Connections",
+        "shortTag": "Cultural Bridges",
+        "photo": "asset:gsl-friendship",
+        "photoAlt": "International volunteers and Indonesian friends laughing together in golden afternoon light",
+        "photoCaption": "Friendships across borders become lifelong bridges between people and nations.",
+        "photoLocation": "Archipelago Community · Indonesia",
+        "summary": "An 11-month experience does not end when volunteers return home. They carry Indonesian stories, friendships, language, and perspectives into their own communities and countries. As cultural ambassadors, they share the richness of Indonesia, challenge stereotypes, and create new connections between people and nations."
+      }
+    ],
+    "outboundChapters": [
+      {
+        "index": "01",
+        "title": "Serving Across Latin America",
+        "subtitle": "YAMEN · Latin America · Community & Solidarity",
+        "shortTag": "Latin America",
+        "photo": "asset:gsl-outbound-latam",
+        "photoAlt": "Young Indonesian volunteer smiling while painting a community mural with Latin American host friends",
+        "photoCaption": "Shared creativity and daily solidarity build kinship across Latin American communities.",
+        "photoLocation": "YAMEN · Latin America",
+        "summary": "YAMEN connects young Anabaptist adults across the global church for one-year cross-cultural service placements outside their home countries, nurturing mutual learning, global Christian fellowship, and leadership within host communities. In Latin America, Indonesian participants learn Spanish, join local peace and neighborhood initiatives, and experience vibrant community hospitality."
+      },
+      {
+        "index": "02",
+        "title": "Cross-Cultural Exchange in South Korea",
+        "subtitle": "YAMEN · South Korea · Peacebuilding & Fellowship",
+        "shortTag": "South Korea",
+        "photo": "asset:gsl-outbound-korea",
+        "photoAlt": "Young Indonesian volunteer sharing tea and conversation with South Korean friends in a sunlit hanok",
+        "photoCaption": "Warm conversations over tea bridge Indonesian and Korean perspectives on peace.",
+        "photoLocation": "YAMEN · South Korea",
+        "summary": "Living and serving in South Korea through YAMEN invites Indonesian young adults into Korean language, hospitality, and intergenerational fellowship. Walking alongside local churches, peace education centers, and youth communities, they experience East Asian culture deeply while sharing stories from Indonesia."
+      },
+      {
+        "index": "03",
+        "title": "Walking Together in Africa",
+        "subtitle": "YAMEN · Africa · Mutual Learning & Ubuntu",
+        "shortTag": "Africa",
+        "photo": "asset:gsl-outbound-africa",
+        "photoAlt": "Young Indonesian volunteer laughing and working alongside East African teachers and youth in a community garden",
+        "photoCaption": "Working side by side in local communities reveals the shared joy of servant leadership.",
+        "photoLocation": "YAMEN · East & Southern Africa",
+        "summary": "In host communities across Africa, YAMEN participants experience the richness of shared communal life, resilience, and joyful global fellowship. Serving alongside local schools, agroecology projects, and youth networks, Indonesian volunteers listen deeply, exchange wisdom, and grow as servant leaders across the global church."
+      },
+      {
+        "index": "04",
+        "title": "Living & Serving in Canada & the U.S.",
+        "subtitle": "IVEP · Canada & United States · Host Families & Leadership",
+        "shortTag": "Canada & U.S.",
+        "photo": "asset:gsl-outbound-na",
+        "photoAlt": "Young Indonesian volunteer preparing a harvest meal with a welcoming host family in Canada surrounded by autumn trees",
+        "photoCaption": "Living with host families in Canada and the U.S. turns a year of service into lifelong family.",
+        "photoLocation": "IVEP · Canada & United States",
+        "summary": "Through MCC’s International Volunteer Exchange Program (IVEP), young Indonesian adults spend 11 months living with host families and serving in non-profits, schools, and community organizations across Canada and the United States—developing leadership skills, sharing Indonesian perspectives, and building lasting cross-cultural friendships."
+      }
+    ],
+    "selectionCommittee": [
+      {
+        "id": "sc-gregorius-jasson",
+        "name": "Gregorius Jasson",
+        "committeeRole": "Selection Committee Chair",
+        "location": "Yogyakarta & Flores",
+        "focusNote": "Global Service Learning & Volunteer Accompaniment Lead",
+        "imageUrl": "/branding/team/gregorius-jasson.webp",
+        "imageAlt": "Portrait of Gregorius Jasson, Selection Committee Chair"
+      },
+      {
+        "id": "sc-hasanatun-nisa",
+        "name": "Hasanatun Nisa Thamrin",
+        "committeeRole": "Safeguarding & Wellbeing Lead",
+        "location": "Yogyakarta",
+        "focusNote": "Participant Care, Safeguarding & Accountability",
+        "imageUrl": "/branding/team/hasanatun-nisa-thamrin.webp",
+        "imageAlt": "Portrait of Hasanatun Nisa Thamrin, Safeguarding & Wellbeing Lead"
+      },
+      {
+        "id": "sc-fuad-jamil",
+        "name": "Fuad Jamil",
+        "committeeRole": "Institutional Discernment Advisor",
+        "location": "Yogyakarta & Jakarta",
+        "focusNote": "Executive Stewardship & Partner Network Relations",
+        "imageUrl": "/branding/team/fuad-jamil.webp",
+        "imageAlt": "Portrait of Fuad Jamil, Institutional Discernment Advisor"
+      },
+      {
+        "id": "sc-melania-alvianti",
+        "name": "Melania Alvianti Sumaryata",
+        "committeeRole": "Community Placement Advisor",
+        "location": "Flores & Yogyakarta",
+        "focusNote": "Host Community Alignment & Program Accompaniment",
+        "imageUrl": "/branding/team/melania-alvianti.webp",
+        "imageAlt": "Portrait of Melania Alvianti Sumaryata, Community Placement Advisor"
+      }
+    ]
+  },
+  "faithBasedPartner": {
+    "heroSlides": [
+      {
+        "id": "fbp-hero-01",
+        "title": "Partnering with Faith Communities",
+        "description": "Religion is an influential part of Indonesia's social landscape—shaping how communities understand responsibility, solidarity, justice, relationships, leadership, and collective life.",
+        "photo": "asset:fbp-hero-interfaith",
+        "photoAlt": "Indonesian faith leaders and community organizers conversing warmly inside a sunlit Javanese pendopo",
+        "primaryCtaLabel": "How We Collaborate",
+        "primaryScrollTarget": "fbp-collaborate",
+        "secondaryCtaLabel": "Partner with Us",
+        "secondaryDrawer": "partner"
+      },
+      {
+        "id": "fbp-hero-02",
+        "title": "Rooted in Trust & Local Networks",
+        "description": "Religious institutions and faith leaders hold longstanding community relationships, social legitimacy, and local networks that sustain community-led initiatives over time.",
+        "photo": "asset:fbp-community-trust",
+        "photoAlt": "Indonesian faith elders and neighborhood women sharing warm conversation and tea on a village veranda",
+        "primaryCtaLabel": "Why Partnerships Matter",
+        "primaryScrollTarget": "fbp-why",
+        "secondaryCtaLabel": "Explore Collaboration",
+        "secondaryDrawer": "partner"
+      },
+      {
+        "id": "fbp-hero-03",
+        "title": "Strengthening Capacity & Collective Action",
+        "description": "Together we strengthen organizational systems, safeguarding, interfaith peacebuilding, and locally led humanitarian responses that uphold dignity and care for vulnerable communities.",
+        "photo": "asset:fbp-capacity-safeguarding",
+        "photoAlt": "Indonesian faith-based organization leaders collaborating in a capacity-building and safeguarding workshop",
+        "primaryCtaLabel": "Work Together with WIJNA",
+        "primaryScrollTarget": "fbp-community-actions",
+        "secondaryCtaLabel": "Get Involved",
+        "secondaryDrawer": "contact"
+      }
+    ],
+    "whyPillars": [
+      {
+        "index": "01",
+        "title": "Community Trust & Social Influence",
+        "shortTitle": "Community Trust",
+        "locationTag": "SOCIAL INFLUENCE",
+        "description": "Religious institutions often have longstanding relationships, social legitimacy, and the trust of communities they serve.",
+        "photo": "asset:fbp-community-trust",
+        "photoAlt": "Indonesian faith elders and neighborhood women sharing warm conversation and tea on a village veranda",
+        "photoCaption": "Longstanding relationships give faith leaders deep social legitimacy within neighborhoods.",
+        "photoLocation": "Village Veranda · Central Java"
+      },
+      {
+        "index": "02",
+        "title": "Local Networks & Collective Action",
+        "shortTitle": "Local Networks",
+        "locationTag": "COLLECTIVE ACTION",
+        "description": "Faith communities provide established networks that can mobilize people, resources, leadership, and collective responses.",
+        "photo": "asset:fbp-collective-network",
+        "photoAlt": "Indonesian interfaith community volunteers working together to organize community relief packs and local produce",
+        "photoCaption": "Grassroots faith networks mobilize people, resources, and mutual care rapidly in moments of need.",
+        "photoLocation": "Community Hall · Gotong Royong Response"
+      },
+      {
+        "index": "03",
+        "title": "Values & Social Transformation",
+        "shortTitle": "Shared Values",
+        "locationTag": "SOCIAL TRANSFORMATION",
+        "description": "Faith traditions offer ethical frameworks that can support dignity, solidarity, peace, justice, inclusion, and care for vulnerable communities.",
+        "photo": "asset:fbp-peace-dialogue",
+        "photoAlt": "Indonesian youth and community leaders engaged in inclusive interfaith peacebuilding dialogue",
+        "photoCaption": "Shared ethical values root peacebuilding, inclusion, and care for vulnerable neighbors in daily life.",
+        "photoLocation": "Interfaith Dialogue Circle · Indonesia"
+      }
+    ],
+    "collaborationPillars": [
+      {
+        "index": "01",
+        "title": "Strengthen Capacity",
+        "subtitle": "Training · Mentoring · Organizational Development · Safeguarding",
+        "shortTag": "Capacity & Safeguarding",
+        "description": "Develop skills, organizational systems, leadership, and technical knowledge through training, mentoring, accompaniment, organizational development, and safeguarding.",
+        "photo": "asset:fbp-capacity-safeguarding",
+        "photoAlt": "Indonesian faith-based organization staff collaborating in a capacity-building and safeguarding workshop",
+        "photoCaption": "Practical workshops and accompaniment strengthen leadership, governance, and safeguarding systems.",
+        "photoLocation": "Organizational Mentoring · Yogyakarta"
+      },
+      {
+        "index": "02",
+        "title": "Build Peace & Resilience",
+        "subtitle": "Dialogue · Conflict Transformation · Interfaith Collaboration",
+        "shortTag": "Peace & Resilience",
+        "description": "Support dialogue, conflict transformation, community resilience, and collaboration across social and religious differences.",
+        "photo": "asset:fbp-hero-interfaith",
+        "photoAlt": "Indonesian Muslim, Christian, and women faith leaders conversing warmly in an open-air pendopo",
+        "photoCaption": "Sustained dialogue across religious traditions nurtures trust, resilience, and conflict transformation.",
+        "photoLocation": "Interfaith Leadership Forum · Indonesia"
+      },
+      {
+        "index": "03",
+        "title": "Take Collective Action",
+        "subtitle": "Humanitarian Response · Social Justice · Locally Led Solutions",
+        "shortTag": "Collective Action",
+        "description": "Collaborate on humanitarian response, social justice initiatives, community development, and locally led solutions.",
+        "photo": "asset:fbp-collective-network",
+        "photoAlt": "Faith community members preparing food packs and locally led humanitarian assistance together",
+        "photoCaption": "Joint humanitarian and community initiatives translate shared values into tangible local impact.",
+        "photoLocation": "Locally Led Humanitarian Action · Indonesia"
+      }
+    ],
+    "communityActions": [
+      {
+        "id": "peace-solidarity-day",
+        "title": "Host a Community Solidarity Day",
+        "description": "Unite your faith community to raise awareness, stand for peace and dignity, and support vulnerable neighbors together.",
+        "ctaLine1": "EXPLORE",
+        "ctaLine2": "RESOURCES",
+        "targetDrawer": "partner",
+        "photo": "asset:fbp-peace-day",
+        "photoAlt": "Indonesian community volunteers welcoming neighbors warmly at an interfaith solidarity table",
+        "photoCaption": "Communities come together to raise awareness, care for vulnerable neighbors, and foster peace.",
+        "photoLocation": "Community Gathering · Indonesia"
+      },
+      {
+        "id": "local-prayer-reflection",
+        "title": "Host a Local Reflection & Prayer Gathering",
+        "description": "Bring people together in shared reflection, prayer, and solidarity for communities and teams working on the ground.",
+        "ctaLine1": "START",
+        "ctaLine2": "PLANNING",
+        "targetDrawer": "contact",
+        "photo": "asset:fbp-interfaith-prayer",
+        "photoAlt": "Neighbors seated together in a serene community reflection and prayer circle inside an open wooden pavilion",
+        "photoCaption": "Shared reflection and dialogue nurture compassion and solidarity for communities in need.",
+        "photoLocation": "Local Reflection Circle · Indonesia"
+      },
+      {
+        "id": "request-wijna-speaker",
+        "title": "Request a WIJNA Speaker",
+        "description": "Invite a WIJNA speaker or partner practitioner for community gatherings, seminars, workshops, panel discussions, and conferences.",
+        "ctaLine1": "REQUEST A",
+        "ctaLine2": "SPEAKER",
+        "targetDrawer": "contact",
+        "photo": "asset:fbp-speaker-forum",
+        "photoAlt": "Indonesian peacebuilder speaking warmly with a microphone at a community seminar and forum",
+        "photoCaption": "WIJNA speakers share field perspectives on safeguarding, peacebuilding, and locally led action.",
+        "photoLocation": "Community Seminar & Forum · Indonesia"
+      }
+    ],
+    "highlightStories": [
+      {
+        "id": "fbp-story-01",
+        "category": "INTERFAITH PEACEBUILDING",
+        "location": "Yogyakarta & Central Java",
+        "date": "March 2026",
+        "title": "Walking Together Across Faith Lines to Build Neighborhood Trust",
+        "excerpt": "How local religious leaders, women’s fellowships, and youth facilitators turned everyday hospitality into a resilient network for dialogue and conflict prevention.",
+        "ctaLabel": "Read Highlight Story",
+        "photo": "asset:fbp-hero-interfaith",
+        "photoAlt": "Indonesian faith leaders and community organizers conversing warmly inside a sunlit Javanese pendopo",
+        "quote": {
+          "text": "Peace does not begin in formal conference halls—it grows when neighbors from different faith traditions sit around the same table, listen honestly, and care for each other’s families.",
+          "author": "Ibu Ratna & Pak Kyai Ahmad",
+          "role": "Interfaith Community Facilitators, Central Java"
+        },
+        "narrative": [
+          "Across several sub-districts in Central Java, religious institutions have long served as anchors of community trust. Yet rapid social change and online misinformation often tested neighborhood cohesion before communities had safe spaces to talk openly.",
+          "Through a multi-year accompaniment partnership with WIJNA, faith leaders and grassroots women’s groups established regular cross-community listening circles hosted in rotating neighborhood venues. Rather than avoiding difficult topics, facilitators co-designed practical dialogue tools rooted in shared local wisdom and ethical compassion.",
+          "Within two years, participating communities launched joint youth workshops, neighborhood early-warning solidarity groups, and mutual support funds that activate whenever families face emergencies—demonstrating how sustained interfaith relationships transform everyday life."
+        ],
+        "keyInsights": [
+          "Rotating hospitality across diverse community spaces builds genuine reciprocity and reduces suspicion.",
+          "Elevating women and youth alongside senior religious elders deepens long-term community resilience.",
+          "Shared practical projects reinforce dialogue far more effectively than one-off ceremonial events."
+        ]
+      },
+      {
+        "id": "fbp-story-02",
+        "category": "CAPACITY & SAFEGUARDING",
+        "location": "East Java & Bali",
+        "date": "February 2026",
+        "title": "Strengthening Safer Community Institutions Through Mentoring",
+        "excerpt": "Inside a collaborative organizational strengthening journey helping local faith-based institutions embed safeguarding, transparent governance, and inclusive leadership.",
+        "ctaLabel": "Read Highlight Story",
+        "photo": "asset:fbp-capacity-safeguarding",
+        "photoAlt": "Indonesian faith-based organization staff collaborating in a capacity-building and safeguarding workshop",
+        "quote": {
+          "text": "Safeguarding is not an external compliance checklist—it is the practical expression of our deepest ethical duty to protect every child and vulnerable neighbor entrusted to our care.",
+          "author": "Nadia Suryani",
+          "role": "Organizational Capacity Partner, East Java"
+        },
+        "narrative": [
+          "Local faith-based organizations frequently deliver vital education, youth accompaniment, and social care with deep dedication, yet many lack formal safeguarding systems, clear reporting channels, or structured mentoring for emerging leaders.",
+          "Working side by side over twelve months, WIJNA accompanied partner leadership teams to co-create culturally grounded safeguarding policies, train volunteer focal points, and strengthen financial and program accountability systems tailored to local realities.",
+          "Today, those same partner institutions serve as peer mentors for neighboring communities—multiplying practical safeguarding literacy and transparent stewardship across regional networks."
+        ],
+        "keyInsights": [
+          "Framing safeguarding through shared ethical values drives authentic institutional ownership.",
+          "Hands-on mentoring after workshops ensures written policies translate into everyday practice.",
+          "Peer-to-peer accompaniment sustains capacity strengthening across wider regional networks."
+        ]
+      },
+      {
+        "id": "fbp-story-03",
+        "category": "COLLECTIVE ACTION",
+        "location": "Maluku & Nusa Tenggara",
+        "date": "January 2026",
+        "title": "When Grassroots Faith Networks Become First Responders in Crisis",
+        "excerpt": "How established community networks mobilized dignified food solidarity, inclusive local leadership, and transparent recovery support during coastal weather disruptions.",
+        "ctaLabel": "Read Highlight Story",
+        "photo": "asset:fbp-collective-network",
+        "photoAlt": "Indonesian community volunteers working together to organize community relief packs and local produce",
+        "quote": {
+          "text": "Because our neighbors already trusted one another across communities, we were able to reach elderly households and coastal families within hours—with dignity and transparency.",
+          "author": "Hendra Pattinama",
+          "role": "Community Solidarity Coordinator, Maluku"
+        },
+        "narrative": [
+          "When severe seasonal storms disrupted coastal transport and small-scale fishing livelihoods, families in remote neighborhoods faced immediate food and livelihood strain long before outside logistics could arrive.",
+          "Partnering with WIJNA, inter-community faith networks activated local volunteer rosters, sourced fresh staple produce directly from nearby upland farmers, and organized inclusive household distribution prioritizing elderly residents and single-parent families regardless of background.",
+          "Beyond immediate relief, the partnership strengthened community disaster-preparedness committees and transparent record-keeping, turning a moment of crisis into lasting collective readiness."
+        ],
+        "keyInsights": [
+          "Pre-existing local trust allows faith networks to reach vulnerable households rapidly and equitably.",
+          "Sourcing relief staples from local farmers supports regional livelihoods during crisis recovery.",
+          "Joint reflection after emergencies strengthens long-term disaster resilience across communities."
+        ]
+      }
+    ]
+  },
+  "updatedAt": "2026-12-01T09:20:04.001Z"
+}
