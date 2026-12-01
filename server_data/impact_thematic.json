@@ -1,0 +1,160 @@
+{
+  "section": {
+    "id": "global",
+    "section_title": "Working with Communities for Sustainable Change",
+    "section_subtitle": "",
+    "is_active": true,
+    "updated_at": "2026-11-12T10:17:51.972Z"
+  },
+  "thematic_areas": [
+    {
+      "id": "thematic-area-01",
+      "area_number": "01",
+      "label": "PEACE & ECOLOGY",
+      "title": "Climate, Peace & Security",
+      "description": "Conflict transformation, social cohesion, environmental peacebuilding, dan tata kelola sumber daya alam.",
+      "image_url": "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=75",
+      "image_alt": "Community environmental peacebuilding and agroecology in Indonesia",
+      "image_original_name": "peace-ecology-watershed.jpg",
+      "image_size_original": 1540000,
+      "image_size_optimized": 196400,
+      "image_width": 1400,
+      "image_height": 933,
+      "focal_position": "center",
+      "destination_type": "internal_page",
+      "page_id": "about",
+      "custom_url": null,
+      "open_in_new_tab": false,
+      "display_order": 1,
+      "is_active": true,
+      "updated_at": "2026-11-12T10:17:51.972Z"
+    },
+    {
+      "id": "thematic-area-02",
+      "area_number": "02",
+      "label": "HUMANITARIAN & RECOVERY",
+      "title": "Humanitarian Response, Livelihood Recovery & Community Resilience",
+      "description": "Respons kemanusiaan, kesiapsiagaan bencana, pemulihan penghidupan, shelter, dan dukungan psikososial.",
+      "image_url": "https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?auto=format&fit=crop&w=800&q=75",
+      "image_alt": "Localized humanitarian response, livelihood recovery, and community preparedness",
+      "image_original_name": "humanitarian-recovery-community.jpg",
+      "image_size_original": 1680000,
+      "image_size_optimized": 212800,
+      "image_width": 1400,
+      "image_height": 933,
+      "focal_position": "center",
+      "destination_type": "internal_page",
+      "page_id": "about",
+      "custom_url": null,
+      "open_in_new_tab": false,
+      "display_order": 2,
+      "is_active": true,
+      "updated_at": "2026-11-12T10:17:51.972Z"
+    },
+    {
+      "id": "thematic-area-03",
+      "area_number": "03",
+      "label": "LOCAL LEADERSHIP",
+      "title": "Locally Led Development & Equitable Partnerships",
+      "description": "Penguatan kapasitas organisasi lokal, kemitraan setara, grant management, dan akuntabilitas pendanaan.",
+      "image_url": "https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&w=800&q=75",
+      "image_alt": "Local civil society leaders collaborating in equitable partnership circles",
+      "image_original_name": "local-leadership-partnership.jpg",
+      "image_size_original": 1495000,
+      "image_size_optimized": 188200,
+      "image_width": 1400,
+      "image_height": 933,
+      "focal_position": "center",
+      "destination_type": "internal_page",
+      "page_id": "about",
+      "custom_url": null,
+      "open_in_new_tab": false,
+      "display_order": 3,
+      "is_active": true,
+      "updated_at": "2026-11-12T10:17:51.972Z"
+    }
+  ],
+  "sdgs": [
+    {
+      "id": "sdg-item-5",
+      "sdg_number": 5,
+      "display_order": 1,
+      "is_active": true
+    },
+    {
+      "id": "sdg-item-11",
+      "sdg_number": 11,
+      "display_order": 2,
+      "is_active": true
+    },
+    {
+      "id": "sdg-item-13",
+      "sdg_number": 13,
+      "display_order": 3,
+      "is_active": true
+    },
+    {
+      "id": "sdg-item-16",
+      "sdg_number": 16,
+      "display_order": 4,
+      "is_active": true
+    },
+    {
+      "id": "sdg-item-17",
+      "sdg_number": 17,
+      "display_order": 5,
+      "is_active": true
+    }
+  ],
+  "sdg_relations": [
+    {
+      "id": "rel-area01-sdg13",
+      "thematic_area_id": "thematic-area-01",
+      "sdg_number": 13,
+      "display_order": 1,
+      "is_active": true
+    },
+    {
+      "id": "rel-area02-sdg5",
+      "thematic_area_id": "thematic-area-02",
+      "sdg_number": 5,
+      "display_order": 2,
+      "is_active": true
+    },
+    {
+      "id": "rel-area03-sdg5",
+      "thematic_area_id": "thematic-area-03",
+      "sdg_number": 5,
+      "display_order": 3,
+      "is_active": true
+    },
+    {
+      "id": "rel-area01-sdg16",
+      "thematic_area_id": "thematic-area-01",
+      "sdg_number": 16,
+      "display_order": 4,
+      "is_active": true
+    },
+    {
+      "id": "rel-area02-sdg11",
+      "thematic_area_id": "thematic-area-02",
+      "sdg_number": 11,
+      "display_order": 5,
+      "is_active": true
+    },
+    {
+      "id": "rel-area03-sdg16",
+      "thematic_area_id": "thematic-area-03",
+      "sdg_number": 16,
+      "display_order": 6,
+      "is_active": true
+    },
+    {
+      "id": "rel-area03-sdg17",
+      "thematic_area_id": "thematic-area-03",
+      "sdg_number": 17,
+      "display_order": 7,
+      "is_active": true
+    }
+  ]
+}

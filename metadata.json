@@ -1,0 +1,6 @@
+{
+  "name": "WIJNA Storytelling Carousel",
+  "description": "Editorial storytelling platform and CMS for Wahana Wijnamurti Indonesia featuring full-screen documentary carousels and dedicated MCC-style field story pages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

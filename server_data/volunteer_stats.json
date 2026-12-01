@@ -1,0 +1,32 @@
+[
+  {
+    "id": "vstat-volunteers",
+    "value": "180",
+    "suffix": "+",
+    "label": "VOLUNTEERS",
+    "display_order": 1,
+    "is_active": true,
+    "created_at": "2026-08-22T09:00:00.000Z",
+    "updated_at": "2026-11-12T17:51:11.016Z"
+  },
+  {
+    "id": "vstat-countries",
+    "value": "28",
+    "suffix": "+",
+    "label": "COUNTRIES",
+    "display_order": 2,
+    "is_active": true,
+    "created_at": "2026-08-22T09:00:00.000Z",
+    "updated_at": "2026-11-12T17:51:11.016Z"
+  },
+  {
+    "id": "vstat-solidarity",
+    "value": "14",
+    "suffix": "YRS",
+    "label": "SOLIDARITY",
+    "display_order": 3,
+    "is_active": true,
+    "created_at": "2026-08-22T09:00:00.000Z",
+    "updated_at": "2026-11-12T17:51:11.016Z"
+  }
+]

@@ -1,0 +1,2988 @@
+{
+  "entities": {
+    "NavigationMenuItem": {
+      "title": "NavigationMenuItem",
+      "description": "Represents a parent or child menu item in the WIJNA public Navigation Bar.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier of the navigation menu item."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Visible menu title displayed on the navigation bar."
+        },
+        "parent_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Null for top-level main menus, or ID of parent main menu for submenus."
+        },
+        "destination_type": {
+          "type": "string",
+          "maxLength": 20,
+          "enum": ["internal_page", "custom_url", "dropdown_only"],
+          "description": "Routing behavior when the menu item is clicked."
+        },
+        "page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Internal page identifier when destination_type is internal_page."
+        },
+        "custom_url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Custom destination URL when destination_type is custom_url."
+        },
+        "open_in_new_tab": {
+          "type": "boolean",
+          "description": "Whether custom_url opens in a new browser tab."
+        },
+        "menu_order": {
+          "type": "integer",
+          "description": "Sort position within its parent group."
+        },
+        "font_family": {
+          "type": "string",
+          "maxLength": 30,
+          "enum": ["plus-jakarta", "newsreader", "dm-sans", "outfit", "lora"],
+          "description": "Typography font family token."
+        },
+        "font_size": {
+          "type": "string",
+          "maxLength": 10,
+          "enum": ["12px", "13px", "14px", "15px", "16px", "18px"],
+          "description": "Typography font size token."
+        },
+        "font_weight": {
+          "type": "string",
+          "maxLength": 20,
+          "enum": ["normal", "medium", "semibold", "bold", "extrabold"],
+          "description": "Typography font weight token."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether this menu item is visible on the public website."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Access scope tag for public website header rendering."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator who created or updated the item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest modification."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "destination_type",
+        "open_in_new_tab",
+        "menu_order",
+        "font_family",
+        "font_size",
+        "font_weight",
+        "is_active",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HeroSectionItem": {
+      "title": "HeroSectionItem",
+      "description": "Represents a content-editable, design-locked Hero Section slide on the WIJNA public homepage.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier of the Hero section slide."
+        },
+        "slide_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "description": "Two-digit index mapped to locked WIJNA editorial panel themes."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Main Hero headline text."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Supporting Hero description paragraph."
+        },
+        "image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "URL of the web-optimized Hero image."
+        },
+        "image_alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Accessible alt text for the Hero image."
+        },
+        "image_original_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Original uploaded file name."
+        },
+        "image_size_original": {
+          "type": "integer",
+          "description": "Original uploaded file size in bytes."
+        },
+        "image_size_optimized": {
+          "type": "integer",
+          "description": "Optimized WebP file size in bytes."
+        },
+        "image_width": {
+          "type": "integer",
+          "description": "Optimized image width in pixels."
+        },
+        "image_height": {
+          "type": "integer",
+          "description": "Optimized image height in pixels."
+        },
+        "image_focal_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$",
+          "description": "Responsive image focal point preset or custom coordinate."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Display order in the Hero carousel."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether this Hero slide is published and active on the public website."
+        },
+        "cta_buttons": {
+          "type": "array",
+          "description": "Bounded list of up to 4 CTA button configurations (text, destination, active flag)."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Access scope tag for public Hero section rendering."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator who published the Hero item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "slide_number",
+        "title",
+        "description",
+        "image_url",
+        "image_alt",
+        "image_original_name",
+        "image_size_original",
+        "image_size_optimized",
+        "image_width",
+        "image_height",
+        "image_focal_position",
+        "display_order",
+        "is_active",
+        "cta_buttons",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NavigationIndex": {
+      "title": "NavigationIndex",
+      "description": "Bounded index of active navigation or hero IDs for single-read manifest lookup without unbounded list queries.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document identifier (navigation or hero_index)."
+        },
+        "menuIds": {
+          "type": "array",
+          "description": "Ordered list of document IDs (max 60)."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Access scope tag for public manifest lookup."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of administrator who updated the index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when index was initialized."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when index was updated."
+        }
+      },
+      "required": ["id", "menuIds", "visibility", "authorUid", "createdAt", "updatedAt"]
+    },
+    "AdminRoleDoc": {
+      "title": "AdminRoleDoc",
+      "description": "Trusted administrator role assignment document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 20,
+          "enum": ["super_admin", "admin"],
+          "description": "Administrative role level."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of super administrator who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of role creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of role update."
+        }
+      },
+      "required": ["uid", "role", "authorUid", "createdAt", "updatedAt"]
+    },
+    "WebsiteIdentityConfig": {
+      "title": "WebsiteIdentityConfig",
+      "description": "Single global Website Identity configuration storing optimized Logo and Favicon files for WIJNA.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": ["global"],
+          "description": "Fixed singleton identifier ('global') ensuring only one active configuration exists."
+        },
+        "site_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Official site identity title."
+        },
+        "logo_url": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "URL of optimized website logo file (or empty string when default brand mark is used)."
+        },
+        "logo_original_name": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Original file name of the uploaded website logo."
+        },
+        "logo_file_size": {
+          "type": "integer",
+          "description": "Optimized logo file size in bytes."
+        },
+        "logo_original_size": {
+          "type": "integer",
+          "description": "Original uploaded logo file size in bytes."
+        },
+        "logo_width": {
+          "type": "integer",
+          "description": "Logo intrinsic width in pixels."
+        },
+        "logo_height": {
+          "type": "integer",
+          "description": "Logo intrinsic height in pixels."
+        },
+        "logo_mime_type": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "MIME type of the active website logo."
+        },
+        "favicon_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Primary URL of the optimized website favicon."
+        },
+        "favicon_16_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "16x16 browser tab icon URL."
+        },
+        "favicon_32_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "32x32 Retina tab and bookmark icon URL."
+        },
+        "apple_touch_icon_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "180x180 Apple Touch Icon URL."
+        },
+        "shortcut_icon_192_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "192x192 device home-screen shortcut icon URL."
+        },
+        "favicon_original_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Original file name of the uploaded favicon."
+        },
+        "favicon_file_size": {
+          "type": "integer",
+          "description": "Optimized favicon file size in bytes."
+        },
+        "favicon_original_size": {
+          "type": "integer",
+          "description": "Original uploaded favicon file size in bytes."
+        },
+        "favicon_mime_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "MIME type of the active favicon."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Access scope tag for public header and browser favicon rendering."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of administrator who published the identity configuration."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "site_name",
+        "logo_url",
+        "logo_original_name",
+        "logo_file_size",
+        "logo_original_size",
+        "logo_width",
+        "logo_height",
+        "logo_mime_type",
+        "favicon_url",
+        "favicon_16_url",
+        "favicon_32_url",
+        "apple_touch_icon_url",
+        "shortcut_icon_192_url",
+        "favicon_original_name",
+        "favicon_file_size",
+        "favicon_original_size",
+        "favicon_mime_type",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ImpactThematicSectionDoc": {
+      "title": "ImpactThematicSectionDoc",
+      "description": "Global configuration for the Working with Communities for Sustainable Change section heading, displayed SDGs, and thematic-SDG relations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": ["global"],
+          "description": "Singleton identifier ('global') for the Impact & Thematic Areas section."
+        },
+        "section_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Main section heading text."
+        },
+        "section_subtitle": {
+          "type": "string",
+          "maxLength": 360,
+          "description": "Optional section subtitle text."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the entire section is visible on the public homepage."
+        },
+        "areaIds": {
+          "type": "array",
+          "description": "Bounded ordered list of Thematic Area document IDs (max 10)."
+        },
+        "sdgs": {
+          "type": "array",
+          "description": "Bounded list of up to 17 displayed official UN SDG items (id, sdg_number 1..17, display_order, is_active)."
+        },
+        "sdg_relations": {
+          "type": "array",
+          "description": "Bounded list of up to 51 relational mappings between thematic_area_id and sdg_number."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Public homepage visibility tag."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator who published the update."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "section_title",
+        "section_subtitle",
+        "is_active",
+        "areaIds",
+        "sdgs",
+        "sdg_relations",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ThematicAreaDoc": {
+      "title": "ThematicAreaDoc",
+      "description": "Content-editable, design-locked Strategic Focus / Thematic Area card record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique Thematic Area identifier."
+        },
+        "area_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "description": "Two-digit display index ('01', '02', '03') mapped to locked WIJNA card color & Kawung motif."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Category label above the card title (e.g. PEACE & ECOLOGY)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Strategic focus card title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Short summary description displayed inside the card."
+        },
+        "image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "URL of web-optimized background photo."
+        },
+        "image_alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Accessible alt text for the background photo."
+        },
+        "image_original_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Original uploaded file name."
+        },
+        "image_size_original": {
+          "type": "integer",
+          "description": "Original file size in bytes."
+        },
+        "image_size_optimized": {
+          "type": "integer",
+          "description": "Optimized WebP file size in bytes."
+        },
+        "image_width": {
+          "type": "integer",
+          "description": "Optimized image width in pixels."
+        },
+        "image_height": {
+          "type": "integer",
+          "description": "Optimized image height in pixels."
+        },
+        "focal_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$",
+          "description": "Image focal point preset or custom coordinate."
+        },
+        "destination_type": {
+          "type": "string",
+          "maxLength": 20,
+          "enum": ["internal_page", "custom_url", "none"],
+          "description": "Card click destination mode."
+        },
+        "page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Internal page ID when destination_type is internal_page."
+        },
+        "custom_url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "External/custom URL when destination_type is custom_url."
+        },
+        "open_in_new_tab": {
+          "type": "boolean",
+          "description": "Whether custom_url opens in a new browser tab."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Display order among Thematic Area cards."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether this Thematic Area card is active on the public website."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Public homepage visibility tag."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator who updated the card."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "area_number",
+        "label",
+        "title",
+        "description",
+        "image_url",
+        "image_alt",
+        "image_original_name",
+        "image_size_original",
+        "image_size_optimized",
+        "image_width",
+        "image_height",
+        "focal_position",
+        "destination_type",
+        "open_in_new_tab",
+        "display_order",
+        "is_active",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoryDoc": {
+      "title": "StoryDoc",
+      "description": "Master Story Management record storing published, draft, and archived WIJNA community stories and field dispatches.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique Story identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 220,
+          "description": "Story headline title."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Unique URL-safe slug routed at /stories/<slug>."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Primary story category."
+        },
+        "theme": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Thematic sub-focus."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Geographic location of the story."
+        },
+        "publication_date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "ISO publication date (YYYY-MM-DD)."
+        },
+        "formatted_date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Human-readable publication date (e.g. August 2026)."
+        },
+        "short_summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Short summary / lead excerpt."
+        },
+        "full_content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000,
+          "description": "Full editorial body text."
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Author name(s)."
+        },
+        "author_role": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Author role or affiliation."
+        },
+        "story_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Editorial story label (e.g. Field Story, Impact Story)."
+        },
+        "featured_image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Web-optimized WebP featured image URL."
+        },
+        "featured_image_caption": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Caption note (catatan keterangan) for the primary story photo."
+        },
+        "featured_image_credit": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Photographer credit for the primary story photo."
+        },
+        "image_alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Accessible alt text for the story featured image."
+        },
+        "image_original_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Original uploaded file name."
+        },
+        "image_size_original": {
+          "type": "integer",
+          "description": "Original uploaded file size in bytes."
+        },
+        "image_size_optimized": {
+          "type": "integer",
+          "description": "Optimized WebP file size in bytes."
+        },
+        "image_width": {
+          "type": "integer",
+          "description": "Optimized image width in pixels."
+        },
+        "image_height": {
+          "type": "integer",
+          "description": "Optimized image height in pixels."
+        },
+        "focal_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$",
+          "description": "Card & hero image focal point preset or custom coordinate."
+        },
+        "gallery_images": {
+          "type": "array",
+          "description": "Bounded list of up to 8 additional slideshow photos with per-slide editorial caption and credit."
+        },
+        "inline_images": {
+          "type": "array",
+          "description": "Bounded list of up to 6 inline editorial photos embedded between story paragraphs with caption, credit, and paragraph anchor."
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["draft", "published", "archived"],
+          "description": "Publication workflow status."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' only when status == 'published')."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator who saved the story."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "category",
+        "theme",
+        "location",
+        "publication_date",
+        "formatted_date",
+        "short_summary",
+        "full_content",
+        "author",
+        "author_role",
+        "story_type",
+        "featured_image_url",
+        "image_alt",
+        "image_original_name",
+        "image_size_original",
+        "image_size_optimized",
+        "image_width",
+        "image_height",
+        "focal_position",
+        "status",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeaturedStoriesConfigDoc": {
+      "title": "FeaturedStoriesConfigDoc",
+      "description": "Singleton global configuration for the homepage Featured Stories / Voices & Dispatches section and ordered Featured Story join items.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": ["global"],
+          "description": "Singleton identifier ('global')."
+        },
+        "section_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Section eyebrow label (e.g. Voices & Dispatches)."
+        },
+        "section_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Section main headline."
+        },
+        "section_description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Section supporting narrative description."
+        },
+        "cta_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Main CTA button text (e.g. See all stories)."
+        },
+        "destination_type": {
+          "type": "string",
+          "maxLength": 20,
+          "enum": ["internal_page", "custom_url"],
+          "description": "Destination mode for Main CTA button."
+        },
+        "page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Internal page ID when destination_type is internal_page."
+        },
+        "custom_url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Custom/external URL when destination_type is custom_url."
+        },
+        "open_in_new_tab": {
+          "type": "boolean",
+          "description": "Whether custom_url opens in a new browser tab."
+        },
+        "cta_is_active": {
+          "type": "boolean",
+          "description": "Whether the Main CTA button is displayed."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the Featured Stories section is active on the homepage."
+        },
+        "featured_stories": {
+          "type": "array",
+          "description": "Bounded ordered list (max 20) of relational FeaturedStoryItemRecord items ({ id, story_id, display_order, is_active })."
+        },
+        "storyIds": {
+          "type": "array",
+          "description": "Bounded manifest of Story document IDs (max 100)."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Public homepage visibility tag."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator who updated the configuration."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "section_label",
+        "section_title",
+        "section_description",
+        "cta_text",
+        "destination_type",
+        "open_in_new_tab",
+        "cta_is_active",
+        "is_active",
+        "featured_stories",
+        "storyIds",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityVoiceDoc": {
+      "title": "CommunityVoiceDoc",
+      "description": "Public-safe Community Feedback & Beneficiary Voice slide record with strict consent-verified publication gate and PII-masked display_name.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique Community Voice identifier."
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Beneficiary feedback or testimony quote."
+        },
+        "display_name": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Public-safe display name (real name only if consented, pseudonym, initials, or empty when hidden)."
+        },
+        "identity_display_mode": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["real_name", "pseudonym", "initials", "hidden"],
+          "description": "Identity presentation mode protecting beneficiary privacy."
+        },
+        "role_description": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Role or relationship with the community."
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Community location."
+        },
+        "project_name": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Associated WIJNA program, project, or CFM feedback channel."
+        },
+        "image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Public-safe WebP image URL (or anonymous community visual when photo display is restricted)."
+        },
+        "anonymous_image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Fallback anonymous landscape/symbol visual URL."
+        },
+        "image_alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Accessible alt text for the displayed image."
+        },
+        "image_original_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Original uploaded file name."
+        },
+        "image_size_original": {
+          "type": "integer",
+          "description": "Original uploaded file size in bytes."
+        },
+        "image_size_optimized": {
+          "type": "integer",
+          "description": "Optimized WebP file size in bytes."
+        },
+        "image_width": {
+          "type": "integer",
+          "description": "Optimized image width in pixels."
+        },
+        "image_height": {
+          "type": "integer",
+          "description": "Optimized image height in pixels."
+        },
+        "focal_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$",
+          "description": "Image focal point preset or custom coordinate."
+        },
+        "show_quote": {
+          "type": "boolean",
+          "description": "Whether the quote text is displayed."
+        },
+        "show_name": {
+          "type": "boolean",
+          "description": "Whether the display_name is displayed."
+        },
+        "show_role": {
+          "type": "boolean",
+          "description": "Whether role_description is displayed."
+        },
+        "show_location": {
+          "type": "boolean",
+          "description": "Whether location is displayed."
+        },
+        "show_project": {
+          "type": "boolean",
+          "description": "Whether project_name is displayed."
+        },
+        "consent_confirmed": {
+          "type": "boolean",
+          "description": "Mandatory flag indicating publication permission has been verified."
+        },
+        "consent_date": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "ISO date (YYYY-MM-DD) when consent was obtained."
+        },
+        "consent_type": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["written", "documented_verbal", "digital_form", "community_agreement", "none"],
+          "description": "Type of recorded publication consent."
+        },
+        "allow_real_name": {
+          "type": "boolean",
+          "description": "Whether the beneficiary consented to displaying their real name."
+        },
+        "allow_photo_display": {
+          "type": "boolean",
+          "description": "Whether the beneficiary consented to displaying their photograph."
+        },
+        "use_anonymous_photo": {
+          "type": "boolean",
+          "description": "Whether an anonymous/alternative community visual is displayed instead."
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["draft", "published", "archived"],
+          "description": "Publication workflow status ('published' requires consent_confirmed == true)."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Slide position in the Community Voices carousel."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' strictly when status == 'published' and consent_confirmed == true)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator who saved the record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "quote",
+        "display_name",
+        "identity_display_mode",
+        "role_description",
+        "location",
+        "project_name",
+        "image_url",
+        "anonymous_image_url",
+        "image_alt",
+        "image_original_name",
+        "image_size_original",
+        "image_size_optimized",
+        "image_width",
+        "image_height",
+        "focal_position",
+        "show_quote",
+        "show_name",
+        "show_role",
+        "show_location",
+        "show_project",
+        "consent_confirmed",
+        "consent_date",
+        "consent_type",
+        "allow_real_name",
+        "allow_photo_display",
+        "use_anonymous_photo",
+        "status",
+        "display_order",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityVoiceConsentDoc": {
+      "title": "CommunityVoiceConsentDoc",
+      "description": "Admin-isolated PII & Safeguarding consent record storing internal beneficiary person_name and publication_permission reference.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Matches parent CommunityVoiceDoc ID."
+        },
+        "person_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Confidential real name of the community feedback provider."
+        },
+        "publication_permission": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Internal consent documentation reference code and safeguarding notes."
+        },
+        "consent_confirmed": {
+          "type": "boolean",
+          "description": "Consent confirmation status."
+        },
+        "consent_date": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "ISO date when consent was recorded."
+        },
+        "consent_type": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["written", "documented_verbal", "digital_form", "community_agreement", "none"],
+          "description": "Recorded consent type."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "person_name",
+        "publication_permission",
+        "consent_confirmed",
+        "consent_date",
+        "consent_type",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityVoicesConfigDoc": {
+      "title": "CommunityVoicesConfigDoc",
+      "description": "Singleton global configuration for the homepage Community Feedback & Beneficiary Voices section.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": ["global"],
+          "description": "Singleton identifier ('global')."
+        },
+        "section_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Section eyebrow label (e.g. COMMUNITY FEEDBACK & BENEFICIARY VOICES)."
+        },
+        "section_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Main section headline (e.g. The Voices\\nThat Shape Our Work)."
+        },
+        "section_description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Section CFM description."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the Community Voices section is active on the public homepage."
+        },
+        "voiceIds": {
+          "type": "array",
+          "description": "Bounded ordered manifest of CommunityVoiceDoc IDs (max 60)."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Public homepage visibility tag."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "section_label",
+        "section_title",
+        "section_description",
+        "is_active",
+        "voiceIds",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ImpactProjectsConfigDoc": {
+      "title": "ImpactProjectsConfigDoc",
+      "description": "Singleton global configuration for the homepage Impact & Ongoing Projects (Our Work in Action) section with optimized desktop & mobile WebP background, focal point, and integrated Projects CTA routing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": ["global"],
+          "description": "Singleton identifier ('global')."
+        },
+        "section_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Section eyebrow label (e.g. OUR WORK IN ACTION)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Main section title (e.g. See the work. Explore the results.)."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Supporting narrative description inside the panel."
+        },
+        "background_image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Desktop-optimized WebP background image URL."
+        },
+        "background_mobile_image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Mobile-optimized WebP background image URL."
+        },
+        "background_image_alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Accessible alt text for the background image."
+        },
+        "background_focal_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$",
+          "description": "Background image focal point preset or custom coordinate."
+        },
+        "image_original_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Original uploaded file name."
+        },
+        "image_size_original": {
+          "type": "integer",
+          "description": "Original uploaded file size in bytes."
+        },
+        "image_size_optimized": {
+          "type": "integer",
+          "description": "Optimized desktop WebP file size in bytes."
+        },
+        "image_width": {
+          "type": "integer",
+          "description": "Optimized desktop image width in pixels."
+        },
+        "image_height": {
+          "type": "integer",
+          "description": "Optimized desktop image height in pixels."
+        },
+        "cta_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Call-to-action button label."
+        },
+        "cta_destination_type": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["projects_all", "impact_page", "project_category", "project_detail", "internal_page", "custom_url"],
+          "description": "Destination mode for the CTA button."
+        },
+        "cta_page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Internal page ID when cta_destination_type is internal_page, projects_all, or impact_page."
+        },
+        "cta_project_category": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Project category filter when cta_destination_type is project_category."
+        },
+        "cta_project_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Specific project ID when cta_destination_type is project_detail."
+        },
+        "cta_url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Custom/external URL when cta_destination_type is custom_url."
+        },
+        "cta_target": {
+          "type": "string",
+          "maxLength": 12,
+          "enum": ["_self", "_blank"],
+          "description": "Target window behavior (_self or _blank)."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the Impact & Ongoing Projects section is active on the homepage."
+        },
+        "pillarIds": {
+          "type": "array",
+          "description": "Bounded ordered manifest of StrategicPillarDoc IDs (max 30)."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Public homepage visibility tag."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "section_label",
+        "title",
+        "description",
+        "background_image_url",
+        "background_mobile_image_url",
+        "background_image_alt",
+        "background_focal_position",
+        "image_original_name",
+        "image_size_original",
+        "image_size_optimized",
+        "image_width",
+        "image_height",
+        "cta_text",
+        "cta_destination_type",
+        "cta_target",
+        "is_active",
+        "pillarIds",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StrategicPillarDoc": {
+      "title": "StrategicPillarDoc",
+      "description": "Content-editable Strategic Pillar carousel item with per-topic optimized Desktop & Mobile WebP background image and focal point.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique Strategic Pillar identifier."
+        },
+        "display_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "description": "Display number prefix (e.g. 01, 02, 03)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Strategic Pillar title (e.g. PROJECT QUALITY)."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320,
+          "description": "Short description displayed below the Strategic Pillar title."
+        },
+        "image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Optimized Desktop WebP background image URL dedicated to this Strategic Pillar topic."
+        },
+        "mobile_image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Optimized Mobile WebP background image URL dedicated to this Strategic Pillar topic."
+        },
+        "image_alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Accessible alt text for this Strategic Pillar background photograph."
+        },
+        "focal_position": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$",
+          "description": "Focal point preset or custom coordinate for this Strategic Pillar background image."
+        },
+        "image_original_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Original uploaded filename."
+        },
+        "image_size_original": {
+          "type": "integer",
+          "description": "Original image file size in bytes."
+        },
+        "image_size_optimized": {
+          "type": "integer",
+          "description": "Optimized Desktop WebP image file size in bytes."
+        },
+        "image_width": {
+          "type": "integer",
+          "description": "Optimized Desktop WebP width in pixels."
+        },
+        "image_height": {
+          "type": "integer",
+          "description": "Optimized Desktop WebP height in pixels."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Carousel order index."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether this Strategic Pillar is active in the public carousel."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' when is_active == true, 'admin' when inactive)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "display_number",
+        "title",
+        "description",
+        "image_url",
+        "mobile_image_url",
+        "image_alt",
+        "focal_position",
+        "image_original_name",
+        "image_size_original",
+        "image_size_optimized",
+        "image_width",
+        "image_height",
+        "display_order",
+        "is_active",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FooterSettingsDoc": {
+      "title": "FooterSettingsDoc",
+      "description": "Singleton global Footer Settings document storing organization identity, CTA configuration, legal registration text, and ordered child IDs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "enum": ["global"],
+          "description": "Singleton identifier ('global')."
+        },
+        "organization_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Organization name displayed in the global Footer."
+        },
+        "organization_description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "Short institutional description in the global Footer."
+        },
+        "logo_url": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optimized Footer organization logo URL."
+        },
+        "use_global_logo": {
+          "type": "boolean",
+          "description": "Whether Footer uses the global Website Branding logo automatically."
+        },
+        "logo_alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Accessible alt text for the Footer organization logo."
+        },
+        "logo_original_name": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Original filename of uploaded Footer logo."
+        },
+        "logo_file_size": {
+          "type": "integer",
+          "description": "Optimized Footer logo file size in bytes."
+        },
+        "logo_original_size": {
+          "type": "integer",
+          "description": "Original Footer logo file size in bytes."
+        },
+        "logo_width": {
+          "type": "integer",
+          "description": "Logo width in pixels."
+        },
+        "logo_height": {
+          "type": "integer",
+          "description": "Logo height in pixels."
+        },
+        "cta_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Primary Footer CTA button text (e.g. Partner With Us)."
+        },
+        "cta_destination_type": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["internal_page", "contact_page", "partnership_form", "custom_url"],
+          "description": "Footer CTA destination routing mode."
+        },
+        "cta_page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Target internal page ID when cta_destination_type is internal_page."
+        },
+        "cta_url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Target custom URL when cta_destination_type is custom_url."
+        },
+        "cta_open_in_new_tab": {
+          "type": "boolean",
+          "description": "Whether the Footer CTA opens in a new browser tab."
+        },
+        "cta_is_active": {
+          "type": "boolean",
+          "description": "Whether the Footer CTA button is visible."
+        },
+        "legal_information": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Legal registration and copyright statement."
+        },
+        "show_admin_link": {
+          "type": "boolean",
+          "description": "Whether to display the Admin Panel shortcut link in the bottom legal bar."
+        },
+        "admin_link_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Label text for the Admin Panel shortcut link."
+        },
+        "exploreMenuIds": {
+          "type": "array",
+          "description": "Bounded ordered manifest of FooterExploreMenuDoc IDs (max 30)."
+        },
+        "contactIds": {
+          "type": "array",
+          "description": "Bounded ordered manifest of FooterContactDoc IDs (max 10)."
+        },
+        "locationIds": {
+          "type": "array",
+          "description": "Bounded ordered manifest of OrganizationLocationDoc IDs (max 40)."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Public visibility tag."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "organization_name",
+        "organization_description",
+        "logo_url",
+        "use_global_logo",
+        "logo_alt",
+        "cta_text",
+        "cta_destination_type",
+        "cta_open_in_new_tab",
+        "cta_is_active",
+        "legal_information",
+        "show_admin_link",
+        "admin_link_label",
+        "exploreMenuIds",
+        "contactIds",
+        "locationIds",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FooterExploreMenuDoc": {
+      "title": "FooterExploreMenuDoc",
+      "description": "Ordered Explore navigation link displayed inside the global Footer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique Footer Explore menu identifier."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Menu display label (e.g. About WIJNA)."
+        },
+        "destination_type": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["internal_page", "page_section", "custom_url"],
+          "description": "Menu destination routing type."
+        },
+        "page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Selected internal page ID."
+        },
+        "section_anchor": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional target section anchor within the page."
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Custom destination URL."
+        },
+        "open_in_new_tab": {
+          "type": "boolean",
+          "description": "Whether link opens in a new browser tab."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Menu display order."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether this menu item is active in the public Footer."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' when active, 'admin' when inactive)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "destination_type",
+        "open_in_new_tab",
+        "display_order",
+        "is_active",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FooterContactDoc": {
+      "title": "FooterContactDoc",
+      "description": "Office and Feedback & Safeguarding contact card record managed centrally for the global Footer and cross-page accountability channels.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique contact card identifier."
+        },
+        "contact_type": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["office", "safeguarding"],
+          "description": "Contact channel classification (office or safeguarding)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Contact card heading (e.g. WIJNA OFFICE or FEEDBACK & SAFEGUARDING)."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Clickable tel: phone or hotline number."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Clickable mailto: email address."
+        },
+        "display_scope": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["all_pages", "footer_only"],
+          "description": "Whether safeguarding channel appears across all pages or only in the Footer."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether this contact channel is active."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' when active, 'admin' when inactive)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "contact_type",
+        "title",
+        "phone",
+        "email",
+        "display_scope",
+        "is_active",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrganizationLocationDoc": {
+      "title": "OrganizationLocationDoc",
+      "description": "Ordered WIJNA regional hub or office location displayed in the global Footer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique location identifier."
+        },
+        "location_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "City or hub name (e.g. Jakarta, Ambon, Palu, Maumere)."
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Region or designation (e.g. HQ, Maluku, Sulawesi Tengah, Flores)."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Display order in the Footer hubs bar."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether this hub location is active in the public Footer."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' when active, 'admin' when inactive)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "location_name",
+        "region",
+        "display_order",
+        "is_active",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerDoc": {
+      "title": "International Volunteer Profile Document",
+      "description": "Stores content-editable, design-locked International Volunteer profiles, focal point framing, optimized WebP photo metadata, and full stories.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier for the volunteer profile."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Full name of the international volunteer."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "URL-safe slug for the volunteer story page."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Volunteer's country of origin."
+        },
+        "service_year": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Year or period of service (e.g., '2025–2026')."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Service role or focus area."
+        },
+        "placement_location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Placement community or region in Indonesia."
+        },
+        "country_pair": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Reciprocal country pairing label (e.g., 'Brazil ↔ Indonesia')."
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "Featured short quote displayed on the volunteer card."
+        },
+        "story_title": {
+          "type": "string",
+          "maxLength": 220,
+          "description": "Full story title displayed when reading the volunteer story."
+        },
+        "story_summary": {
+          "type": "string",
+          "maxLength": 800,
+          "description": "Editorial summary of the volunteer's accompaniment journey."
+        },
+        "full_story": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "Complete multi-paragraph reflection story."
+        },
+        "story_link_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Link label (e.g., \"Read Laura's Story\")."
+        },
+        "story_url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional custom URL or internal story route override."
+        },
+        "image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Optimized WebP photo URL."
+        },
+        "original_image_url": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Archived original upload URL."
+        },
+        "image_alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280,
+          "description": "Accessible alt text for the volunteer photo."
+        },
+        "image_original_name": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Original filename of uploaded volunteer photo."
+        },
+        "image_size_original": {
+          "type": "number",
+          "description": "Original file size in bytes."
+        },
+        "image_size_optimized": {
+          "type": "number",
+          "description": "Optimized WebP file size in bytes."
+        },
+        "image_width": {
+          "type": "number",
+          "description": "Image width in pixels."
+        },
+        "image_height": {
+          "type": "number",
+          "description": "Image height in pixels."
+        },
+        "focal_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Focal point preset or 'custom:X,Y' coordinate."
+        },
+        "focal_position_x": {
+          "type": "number",
+          "description": "Horizontal focal point percentage (0..100)."
+        },
+        "focal_position_y": {
+          "type": "number",
+          "description": "Vertical focal point percentage (0..100)."
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["draft", "published", "archived"],
+          "description": "Publication lifecycle status."
+        },
+        "show_on_homepage": {
+          "type": "boolean",
+          "description": "Whether this volunteer appears in the homepage carousel when published."
+        },
+        "display_order": {
+          "type": "number",
+          "description": "1-based display order in the volunteer carousel."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' only when status == 'published', 'admin' otherwise)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "country",
+        "service_year",
+        "role",
+        "placement_location",
+        "country_pair",
+        "quote",
+        "story_title",
+        "story_summary",
+        "full_story",
+        "story_link_text",
+        "image_url",
+        "original_image_url",
+        "image_alt",
+        "image_original_name",
+        "image_size_original",
+        "image_size_optimized",
+        "image_width",
+        "image_height",
+        "focal_position",
+        "focal_position_x",
+        "focal_position_y",
+        "status",
+        "show_on_homepage",
+        "display_order",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerStatDoc": {
+      "title": "International Volunteer Program Statistic Document",
+      "description": "Stores ordered quantitative program metrics (e.g., 180+ VOLUNTEERS, 28+ COUNTRIES, 14 YRS SOLIDARITY) for the International Volunteers section.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier for the statistic item."
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Primary statistic value (e.g., '180', '28', '14')."
+        },
+        "suffix": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional suffix (e.g., '+', 'YRS')."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Uppercase metric label (e.g., 'VOLUNTEERS')."
+        },
+        "display_order": {
+          "type": "number",
+          "description": "1-based display order."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether this metric is displayed publicly."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' when active, 'admin' when inactive)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "value",
+        "suffix",
+        "label",
+        "display_order",
+        "is_active",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerSectionSettingsDoc": {
+      "title": "International Volunteers Section Settings Document",
+      "description": "Stores singleton homepage International Volunteers section heading, description, dual CTA routing, and child manifests at /volunteer_section_settings/global.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "enum": ["global"],
+          "description": "Fixed singleton ID 'global'."
+        },
+        "section_eyebrow": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Section eyebrow/label (e.g., 'Cross-Cultural Solidarity')."
+        },
+        "section_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Main section title."
+        },
+        "section_description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "Section narrative description."
+        },
+        "cta_primary_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Button 1 text (e.g., 'Meet our volunteers')."
+        },
+        "cta_primary_destination_type": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["internal_page", "volunteer_listing", "application_page", "form", "custom_url"],
+          "description": "Routing type for Button 1."
+        },
+        "cta_primary_page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Internal page ID when Button 1 uses internal_page."
+        },
+        "cta_primary_url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Custom URL when Button 1 uses custom_url."
+        },
+        "cta_primary_open_in_new_tab": {
+          "type": "boolean",
+          "description": "Whether Button 1 opens in a new browser tab."
+        },
+        "cta_primary_is_active": {
+          "type": "boolean",
+          "description": "Whether Button 1 is visible."
+        },
+        "cta_secondary_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Button 2 text (e.g., 'Become an International Volunteer')."
+        },
+        "cta_secondary_destination_type": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["internal_page", "volunteer_listing", "application_page", "form", "custom_url"],
+          "description": "Routing type for Button 2."
+        },
+        "cta_secondary_page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Internal page ID when Button 2 uses internal_page."
+        },
+        "cta_secondary_url": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Custom URL when Button 2 uses custom_url."
+        },
+        "cta_secondary_open_in_new_tab": {
+          "type": "boolean",
+          "description": "Whether Button 2 opens in a new browser tab."
+        },
+        "cta_secondary_is_active": {
+          "type": "boolean",
+          "description": "Whether Button 2 is visible."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the International Volunteers section is active on the homepage."
+        },
+        "volunteerIds": {
+          "type": "array",
+          "description": "Bounded ordered manifest of volunteer IDs (max 100)."
+        },
+        "statIds": {
+          "type": "array",
+          "description": "Bounded ordered manifest of volunteer stat IDs (max 20)."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope tag ('public' when active, 'admin' when inactive)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "section_eyebrow",
+        "section_title",
+        "section_description",
+        "cta_primary_text",
+        "cta_primary_destination_type",
+        "cta_primary_open_in_new_tab",
+        "cta_primary_is_active",
+        "cta_secondary_text",
+        "cta_secondary_destination_type",
+        "cta_secondary_open_in_new_tab",
+        "cta_secondary_is_active",
+        "is_active",
+        "volunteerIds",
+        "statIds",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamMemberDoc": {
+      "title": "TeamMemberDoc",
+      "description": "Stores WIJNA Our Team leadership, core staff, and board studio portraits and profiles.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique team member ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Full display name of the team member."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "URL-safe slug for the team member."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Institutional title or role."
+        },
+        "group": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["leadership", "core_staff", "board"],
+          "description": "Departmental group on the Our Team page."
+        },
+        "hub_location": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Regional hub or office location."
+        },
+        "focus_area": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Primary thematic or operational focus area."
+        },
+        "tenure_label": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Tenure label (e.g., 'Since 2018')."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 2400,
+          "description": "Institutional biography."
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Editorial accompaniment reflection."
+        },
+        "image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Studio portrait WebP URL."
+        },
+        "image_alt": {
+          "type": "string",
+          "maxLength": 260,
+          "description": "Accessible alt text for the studio portrait."
+        },
+        "image_original_name": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Original uploaded portrait filename."
+        },
+        "image_size_original": {
+          "type": "number",
+          "description": "Original file size in bytes."
+        },
+        "image_size_optimized": {
+          "type": "number",
+          "description": "Optimized WebP file size in bytes."
+        },
+        "image_width": {
+          "type": "number",
+          "description": "Portrait width in pixels."
+        },
+        "image_height": {
+          "type": "number",
+          "description": "Portrait height in pixels."
+        },
+        "focal_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Portrait framing alignment."
+        },
+        "photo_fit": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["cutout", "cover"],
+          "description": "Portrait framing mode ('cutout' flush studio baseline or 'cover')."
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["draft", "published", "archived"],
+          "description": "Publication lifecycle status."
+        },
+        "display_order": {
+          "type": "number",
+          "description": "Sort order on the Our Team page."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope ('public' when published, 'admin' otherwise)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "role",
+        "group",
+        "hub_location",
+        "focus_area",
+        "tenure_label",
+        "bio",
+        "quote",
+        "image_url",
+        "image_alt",
+        "image_original_name",
+        "image_size_original",
+        "image_size_optimized",
+        "image_width",
+        "image_height",
+        "focal_position",
+        "photo_fit",
+        "status",
+        "display_order",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OurTeamSettingsDoc": {
+      "title": "OurTeamSettingsDoc",
+      "description": "Singleton Our Team page configuration, section headings, CTAs, and ordered member manifest.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "enum": ["global"],
+          "description": "Singleton ID ('global')."
+        },
+        "hero_eyebrow": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Masthead eyebrow label."
+        },
+        "hero_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 220,
+          "description": "Masthead headline."
+        },
+        "hero_description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 900,
+          "description": "Masthead intro paragraph."
+        },
+        "leadership_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Leadership section kicker."
+        },
+        "leadership_heading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Leadership section heading."
+        },
+        "leadership_description": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Leadership section description."
+        },
+        "core_staff_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Core Staff section kicker."
+        },
+        "core_staff_heading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Core Staff section heading."
+        },
+        "core_staff_description": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Core Staff section description."
+        },
+        "board_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Board & Advisors section kicker."
+        },
+        "board_heading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Board & Advisors section heading."
+        },
+        "board_description": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Board & Advisors section description."
+        },
+        "cta_eyebrow": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Bottom callout eyebrow."
+        },
+        "cta_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 220,
+          "description": "Bottom callout title."
+        },
+        "cta_description": {
+          "type": "string",
+          "maxLength": 800,
+          "description": "Bottom callout description."
+        },
+        "cta_primary_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Primary CTA label."
+        },
+        "cta_primary_page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Primary CTA internal page ID."
+        },
+        "cta_secondary_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Secondary CTA label."
+        },
+        "cta_secondary_page_id": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Secondary CTA internal page ID."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the Our Team page is publicly active."
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "Bounded ordered manifest of team member IDs (max 150)."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public", "admin"],
+          "description": "Access scope ('public' when active, 'admin' otherwise)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "hero_eyebrow",
+        "hero_title",
+        "hero_description",
+        "leadership_label",
+        "leadership_heading",
+        "leadership_description",
+        "core_staff_label",
+        "core_staff_heading",
+        "core_staff_description",
+        "board_label",
+        "board_heading",
+        "board_description",
+        "cta_eyebrow",
+        "cta_title",
+        "cta_description",
+        "cta_primary_text",
+        "cta_secondary_text",
+        "is_active",
+        "memberIds",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SitePageDoc": {
+      "title": "SitePageDoc",
+      "description": "Structured CMS content bundle for WIJNA public pages (partners, policies, institutional_work, programs).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": ["partners", "policies", "institutional_work", "programs"],
+          "description": "Fixed page bundle identifier."
+        },
+        "page_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": ["partners", "policies", "institutional_work", "programs"],
+          "description": "Canonical page key matching document ID."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonically increasing revision number."
+        },
+        "content": {
+          "type": "object",
+          "description": "Native structured map containing the page's editorial records and settings."
+        },
+        "visibility": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["public"],
+          "description": "Public rendering visibility tag."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase UID of the administrator who published the page update."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "page_key",
+        "version",
+        "content",
+        "visibility",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/navigation_menus/{menuId}": {
+      "schema": "NavigationMenuItem",
+      "description": "Stores individual parent and child navigation bar items."
+    },
+    "/hero_sections/{heroId}": {
+      "schema": "HeroSectionItem",
+      "description": "Stores content-editable, design-locked Hero Section slides and bounded CTA buttons."
+    },
+    "/website_identity/{identityId}": {
+      "schema": "WebsiteIdentityConfig",
+      "description": "Stores the single global active Website Identity / Branding (Logo & Favicon) at /website_identity/global."
+    },
+    "/impact_thematic/{configId}": {
+      "schema": "ImpactThematicSectionDoc",
+      "description": "Stores global Impact & Thematic Areas section heading, active SDGs, and thematic-SDG relations at /impact_thematic/global."
+    },
+    "/thematic_areas/{areaId}": {
+      "schema": "ThematicAreaDoc",
+      "description": "Stores content-editable, design-locked Thematic Area / Strategic Focus cards."
+    },
+    "/stories/{storyId}": {
+      "schema": "StoryDoc",
+      "description": "Stores master Story Management records (published, draft, and archived stories)."
+    },
+    "/featured_stories_config/{configId}": {
+      "schema": "FeaturedStoriesConfigDoc",
+      "description": "Stores singleton homepage Featured Stories / Voices & Dispatches section settings and curated story references at /featured_stories_config/global."
+    },
+    "/community_voices/{voiceId}": {
+      "schema": "CommunityVoiceDoc",
+      "description": "Stores public-safe Community Feedback & Beneficiary Voices items gated by verified consent."
+    },
+    "/community_voices_consent/{voiceId}": {
+      "schema": "CommunityVoiceConsentDoc",
+      "description": "Stores admin-isolated PII beneficiary names and consent documentation notes."
+    },
+    "/community_voices_config/{configId}": {
+      "schema": "CommunityVoicesConfigDoc",
+      "description": "Stores singleton homepage Community Feedback & Beneficiary Voices section heading & ordered manifest at /community_voices_config/global."
+    },
+    "/impact_projects_config/{configId}": {
+      "schema": "ImpactProjectsConfigDoc",
+      "description": "Stores singleton homepage Impact & Ongoing Projects section content, background WebP & focal point, and CTA configuration at /impact_projects_config/global."
+    },
+    "/strategic_pillars/{pillarId}": {
+      "schema": "StrategicPillarDoc",
+      "description": "Stores ordered Strategic Pillar carousel items and per-topic background images for the Impact & Ongoing Projects section."
+    },
+    "/footer_settings/{configId}": {
+      "schema": "FooterSettingsDoc",
+      "description": "Stores singleton global Footer Settings (organization info, CTA, legal info, and child manifests) at /footer_settings/global."
+    },
+    "/footer_explore_menus/{menuId}": {
+      "schema": "FooterExploreMenuDoc",
+      "description": "Stores ordered Explore navigation links for the global Footer."
+    },
+    "/footer_contacts/{contactId}": {
+      "schema": "FooterContactDoc",
+      "description": "Stores WIJNA Office and Feedback & Safeguarding contact channels."
+    },
+    "/organization_locations/{locationId}": {
+      "schema": "OrganizationLocationDoc",
+      "description": "Stores ordered WIJNA regional hub and office locations."
+    },
+    "/volunteers/{volunteerId}": {
+      "schema": "VolunteerDoc",
+      "description": "Stores International Volunteer profiles, focal points, optimized WebP images, and full accompaniment stories."
+    },
+    "/volunteer_stats/{statId}": {
+      "schema": "VolunteerStatDoc",
+      "description": "Stores ordered quantitative metrics for the International Volunteers section."
+    },
+    "/volunteer_section_settings/{configId}": {
+      "schema": "VolunteerSectionSettingsDoc",
+      "description": "Stores singleton International Volunteers section settings, dual CTAs, and child manifests at /volunteer_section_settings/global."
+    },
+    "/team_members/{memberId}": {
+      "schema": "TeamMemberDoc",
+      "description": "Stores WIJNA Our Team leadership, core staff, and board profiles and studio portraits."
+    },
+    "/our_team_settings/{configId}": {
+      "schema": "OurTeamSettingsDoc",
+      "description": "Stores singleton Our Team page headings, CTAs, and ordered member manifest at /our_team_settings/global."
+    },
+    "/site_pages/{pageKey}": {
+      "schema": "SitePageDoc",
+      "description": "Stores centralized CMS page bundles for Partners, Our Policy, Vision/Mission & Publications, and Programs (GSL & Faith-Based Partner)."
+    },
+    "/site_config/{configId}": {
+      "schema": "NavigationIndex",
+      "description": "Stores bounded manifest index documents (navigation and hero_index)."
+    },
+    "/admins/{adminId}": {
+      "schema": "AdminRoleDoc",
+      "description": "Trusted administrator registry keyed by Firebase UID."
+    }
+  }
+}

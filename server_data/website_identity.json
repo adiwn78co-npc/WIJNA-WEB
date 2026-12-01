@@ -1,0 +1,21 @@
+{
+  "id": "global",
+  "site_name": "WIJNA — Wahana Wijnamurti Indonesia",
+  "logo_url": "/branding/wijna-logo.svg",
+  "logo_original_name": "wijna-logo.svg",
+  "logo_file_size": 512,
+  "logo_original_size": 512,
+  "logo_width": 220,
+  "logo_height": 56,
+  "logo_mime_type": "image/svg+xml",
+  "favicon_url": "/branding/wijna-favicon.svg",
+  "favicon_16_url": "/branding/wijna-favicon.svg",
+  "favicon_32_url": "/branding/wijna-favicon.svg",
+  "apple_touch_icon_url": "/branding/wijna-favicon.svg",
+  "shortcut_icon_192_url": "/branding/wijna-favicon.svg",
+  "favicon_original_name": "wijna-favicon.svg",
+  "favicon_file_size": 342,
+  "favicon_original_size": 342,
+  "favicon_mime_type": "image/svg+xml",
+  "updated_at": "2026-11-12T07:50:57.706Z"
+}

@@ -1,0 +1,289 @@
+[
+  {
+    "id": "media-pillar-01",
+    "name": "pillar-local-action.webp",
+    "url": "/branding/pillars/pillar-local-action.webp",
+    "mimeType": "image/webp",
+    "sizeBytes": 233176,
+    "width": 1376,
+    "height": 768,
+    "altText": "Community farmers and women leaders holding agroecology seedlings together on terraced hills in Central Sulawesi",
+    "caption": "Strategic Pillar 01 — Local Action (Optimized WebP)",
+    "category": "Homepage Banners",
+    "uploadedAt": "2026-08-20T08:00:00.000Z",
+    "usedIn": [
+      {
+        "type": "strategic-pillar",
+        "title": "01 — LOCAL ACTION",
+        "id": "pillar-sp-01"
+      }
+    ]
+  },
+  {
+    "id": "media-pillar-02",
+    "name": "pillar-project-quality.webp",
+    "url": "/branding/pillars/pillar-project-quality.webp",
+    "mimeType": "image/webp",
+    "sizeBytes": 233574,
+    "width": 1376,
+    "height": 768,
+    "altText": "Facilitators and village youth collaborating around a community resource map in an open-air bamboo hall in Maluku",
+    "caption": "Strategic Pillar 02 — Project Quality (Optimized WebP)",
+    "category": "Homepage Banners",
+    "uploadedAt": "2026-08-20T08:00:00.000Z",
+    "usedIn": [
+      {
+        "type": "strategic-pillar",
+        "title": "02 — PROJECT QUALITY",
+        "id": "pillar-sp-02"
+      }
+    ]
+  },
+  {
+    "id": "media-pillar-03",
+    "name": "pillar-learning-impact.webp",
+    "url": "/branding/pillars/pillar-learning-impact.webp",
+    "mimeType": "image/webp",
+    "sizeBytes": 204158,
+    "width": 1376,
+    "height": 768,
+    "altText": "Women elders, community facilitators, and young learners sharing field notes in a sunlit wooden pavilion in Flores",
+    "caption": "Strategic Pillar 03 — From Learning to Impact (Optimized WebP)",
+    "category": "Homepage Banners",
+    "uploadedAt": "2026-08-20T08:00:00.000Z",
+    "usedIn": [
+      {
+        "type": "strategic-pillar",
+        "title": "03 — FROM LEARNING TO IMPACT",
+        "id": "pillar-sp-03"
+      }
+    ]
+  },
+  {
+    "id": "media-brand-mwddh7u8-h91",
+    "name": "wijnaweb.png",
+    "url": "/uploads/logo-1794477343471-wijnaweb.webp",
+    "mimeType": "image/webp",
+    "sizeBytes": 11998,
+    "width": 207,
+    "height": 180,
+    "altText": "WIJNA Website Logo (WebP)",
+    "caption": "Optimized WebP Website Logo",
+    "category": "Organization Branding",
+    "uploadedAt": "2026-11-12T09:55:43.472Z",
+    "usedIn": [
+      {
+        "type": "identity",
+        "title": "Website Identity Logo",
+        "id": "global"
+      }
+    ]
+  },
+  {
+    "id": "media-brand-mwddgtey-k2r",
+    "name": "wijnaweb.png",
+    "url": "/uploads/logo-1794477324777-wijnaweb.webp",
+    "mimeType": "image/webp",
+    "sizeBytes": 11998,
+    "width": 207,
+    "height": 180,
+    "altText": "WIJNA Website Logo (WebP)",
+    "caption": "Optimized WebP Website Logo",
+    "category": "Organization Branding",
+    "uploadedAt": "2026-11-12T09:55:24.778Z",
+    "usedIn": []
+  },
+  {
+    "id": "media-brand-logo-primary",
+    "name": "wijna-logo.svg",
+    "url": "/branding/wijna-logo.svg",
+    "mimeType": "image/svg+xml",
+    "sizeBytes": 512,
+    "width": 220,
+    "height": 56,
+    "altText": "WIJNA Primary Website Logo (SVG)",
+    "caption": "Official scalable SVG logo for WIJNA Navigation Bar",
+    "category": "Organization Branding",
+    "uploadedAt": "2026-01-01T00:00:00.000Z",
+    "usedIn": []
+  },
+  {
+    "id": "media-brand-logo-alt",
+    "name": "wijna-logo-alt.svg",
+    "url": "/branding/wijna-logo-alt.svg",
+    "mimeType": "image/svg+xml",
+    "sizeBytes": 648,
+    "width": 240,
+    "height": 56,
+    "altText": "WIJNA Indonesia Emblem Logo (SVG)",
+    "caption": "Alternate official WIJNA Indonesia SVG lockup",
+    "category": "Organization Branding",
+    "uploadedAt": "2026-01-01T00:00:00.000Z",
+    "usedIn": []
+  },
+  {
+    "id": "media-brand-favicon-primary",
+    "name": "wijna-favicon.svg",
+    "url": "/branding/wijna-favicon.svg",
+    "mimeType": "image/svg+xml",
+    "sizeBytes": 342,
+    "width": 64,
+    "height": 64,
+    "altText": "WIJNA Website Icon / Favicon (SVG)",
+    "caption": "Official square emblem icon for browser tabs and shortcuts",
+    "category": "Organization Branding",
+    "uploadedAt": "2026-01-01T00:00:00.000Z",
+    "usedIn": [
+      {
+        "type": "identity",
+        "title": "Website Favicon",
+        "id": "global"
+      }
+    ]
+  },
+  {
+    "id": "media-01",
+    "name": "ambon-fishing.jpg",
+    "url": "https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=75&w=1200&auto=format&fit=crop",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 1420000,
+    "width": 2070,
+    "height": 1380,
+    "altText": "Traditional wooden fishing outrigger in Ambon Bay at dawn",
+    "caption": "Inter-village maritime cooperative in Maluku",
+    "category": "Homepage Banners",
+    "uploadedAt": "2026-01-10T12:00:00.000Z",
+    "usedIn": [
+      {
+        "type": "slide",
+        "title": "Story 01: Ambon Peace",
+        "id": "01"
+      }
+    ]
+  },
+  {
+    "id": "media-02",
+    "name": "sigi-agriculture.jpg",
+    "url": "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?q=75&w=2069&auto=format&fit=crop",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 1650000,
+    "width": 2069,
+    "height": 1379,
+    "altText": "Lush green agricultural terraces in Sigi Valley, Central Sulawesi",
+    "caption": "Women farmer seed banks in Sigi",
+    "category": "Program Documentation",
+    "uploadedAt": "2026-01-11T14:30:00.000Z",
+    "usedIn": [
+      {
+        "type": "slide",
+        "title": "Story 02: Sigi Agroecology",
+        "id": "02"
+      }
+    ]
+  },
+  {
+    "id": "media-03",
+    "name": "sikka-weaving.jpg",
+    "url": "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?q=75&w=1200&auto=format&fit=crop",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 1890000,
+    "width": 2000,
+    "height": 1333,
+    "altText": "Hands of an elder weaver weaving traditional ikat cloth in Flores",
+    "caption": "Cultural heritage preservation in Flores",
+    "category": "Community Photography",
+    "uploadedAt": "2026-01-12T09:15:00.000Z",
+    "usedIn": [
+      {
+        "type": "slide",
+        "title": "Story 03: Flores Weaving",
+        "id": "03"
+      }
+    ]
+  },
+  {
+    "id": "media-04",
+    "name": "papua-forest.jpg",
+    "url": "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=75&w=1200&auto=format&fit=crop",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 2100000,
+    "width": 2000,
+    "height": 1333,
+    "altText": "Canopy of virgin customary rainforest in Keerom, Papua",
+    "caption": "Customary forest protection in Papua",
+    "category": "Program Documentation",
+    "uploadedAt": "2026-01-14T11:00:00.000Z",
+    "usedIn": [
+      {
+        "type": "slide",
+        "title": "Story 04: Keerom Forest",
+        "id": "04"
+      }
+    ]
+  },
+  {
+    "id": "media-05",
+    "name": "youth-dialogue.jpg",
+    "url": "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=75&w=1200&auto=format&fit=crop",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 1750000,
+    "width": 2000,
+    "height": 1333,
+    "altText": "Young Indonesian grassroots changemakers collaborating in open circle",
+    "caption": "Youth peacebuilding network in Indonesia",
+    "category": "Stories & Testimonials",
+    "uploadedAt": "2026-01-15T15:20:00.000Z",
+    "usedIn": [
+      {
+        "type": "slide",
+        "title": "Story 05: Youth Circle",
+        "id": "05"
+      }
+    ]
+  },
+  {
+    "id": "media-06",
+    "name": "impact-slogan-01.jpg",
+    "url": "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?q=75&w=1200&auto=format&fit=crop",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 1540000,
+    "width": 2000,
+    "height": 1333,
+    "altText": "Community members holding seedlings for agroecology",
+    "caption": "See Our Impact hero banner",
+    "category": "Homepage Banners",
+    "uploadedAt": "2026-01-20T10:00:00.000Z",
+    "usedIn": [
+      {
+        "type": "slogan",
+        "title": "01 — SEE OUR IMPACT",
+        "id": "slogan-01"
+      },
+      {
+        "type": "thematic_area",
+        "title": "Area 01: Climate, Peace & Security",
+        "id": "thematic-area-01"
+      }
+    ]
+  },
+  {
+    "id": "media-07",
+    "name": "clara-volunteer-portrait.jpg",
+    "url": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=75&w=800&auto=format&fit=crop",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 980000,
+    "width": 1000,
+    "height": 1200,
+    "altText": "Clara Müller volunteer immersion in Flores",
+    "caption": "Global Shared Learning Volunteer Program",
+    "category": "Volunteer Photography",
+    "uploadedAt": "2026-02-05T11:00:00.000Z",
+    "usedIn": [
+      {
+        "type": "volunteer",
+        "title": "Clara Müller",
+        "id": "vol-01"
+      }
+    ]
+  }
+]

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "fmenu-about",
+    "label": "About WIJNA",
+    "destination_type": "internal_page",
+    "page_id": "about-us",
+    "section_anchor": null,
+    "url": null,
+    "open_in_new_tab": false,
+    "display_order": 1,
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  },
+  {
+    "id": "fmenu-stories",
+    "label": "Community Stories",
+    "destination_type": "internal_page",
+    "page_id": "our-stories",
+    "section_anchor": null,
+    "url": null,
+    "open_in_new_tab": false,
+    "display_order": 2,
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  },
+  {
+    "id": "fmenu-impact",
+    "label": "Impact & Reach",
+    "destination_type": "internal_page",
+    "page_id": "impact",
+    "section_anchor": null,
+    "url": null,
+    "open_in_new_tab": false,
+    "display_order": 3,
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  },
+  {
+    "id": "fmenu-contact",
+    "label": "Contact & Hubs",
+    "destination_type": "internal_page",
+    "page_id": "contact",
+    "section_anchor": null,
+    "url": null,
+    "open_in_new_tab": false,
+    "display_order": 4,
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  }
+]

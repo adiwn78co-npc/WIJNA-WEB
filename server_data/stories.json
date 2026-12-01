@@ -1,0 +1,326 @@
+[
+  {
+    "id": "story-01",
+    "title": "They built their future together.",
+    "slug": "they-built-their-future-together",
+    "category": "Peace · Community Development",
+    "theme": "Agroecology & Shared Water Stewardship",
+    "location": "Central Sulawesi, Indonesia",
+    "publication_date": "2026-08-20",
+    "formatted_date": "August 2026",
+    "short_summary": "In the hills of Central Sulawesi, neighboring villages that once experienced historical tension now gather regularly to coordinate shared clean water infrastructure, heirloom seed banks, and community grain reserves.",
+    "full_content": "In September 2018, when the major earthquake and soil liquefaction struck Sigi Valley in Central Sulawesi, vital irrigation canals and riverbanks that had fed local families for generations were severely damaged. Wahana Wijnamurti Indonesia (WIJNA), working in close kinship with local customary councils and women farming collectives, began by listening to village elders and young mothers envisioning a dignified, self-reliant future.\n\nTo restore the irrigation lines, neighboring Muslim and Christian farmer groups formed joint Gotong Royong working rotas. Together, women farmers founded the Lumbung Benih Berdaulat (Sovereign Seed Bank), preserving 14 native drought-resilient rice and tuber varieties stored in traditional woven granaries.\n\nOver four years of localized accompaniment, more than 85 hectares of farmland transitioned away from costly synthetic chemicals—reducing seasonal agricultural debt by 62% while eliminating inter-village water disputes along the shared canals.",
+    "author": "Ibu Nurhayati & Denny Kristianto",
+    "author_role": "Community Agroecology Organizer & WIJNA Field Lead",
+    "story_type": "Field Story",
+    "featured_image_url": "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1440&q=78",
+    "featured_image_caption": "Lembah Sigi, Sulawesi Tengah — Pertemuan kelompok tani perempuan dan tokoh masyarakat desa merencanakan lumbung benih lokal dan pemulihan saluran irigasi bersama.",
+    "featured_image_credit": "Photo: WIJNA / Denny Kristianto",
+    "image_alt": "Indonesian community leaders and neighbors gathering to build local village infrastructure and peace",
+    "image_original_name": "central-sulawesi-community-peace.jpg",
+    "image_size_original": 1620000,
+    "image_size_optimized": 204800,
+    "image_width": 1600,
+    "image_height": 1067,
+    "focal_position": "custom:50,20",
+    "gallery_images": [
+      {
+        "id": "story01-slide-2",
+        "image_url": "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?q=75&w=1200&auto=format&fit=crop",
+        "image_alt": "Lush green terraced organic rice paddies in Sigi Valley, Central Sulawesi",
+        "caption": "Hamparan sawah agroekologi bebas pupuk kimia di Lembah Sigi yang kembali subur setelah pemulihan jaringan pengairan desa.",
+        "credit": "Photo: WIJNA / Denny Kristianto"
+      },
+      {
+        "id": "story01-slide-3",
+        "image_url": "/branding/pillars/pillar-local-action.webp",
+        "image_alt": "Women farmers holding indigenous rice seedlings on terraced hills",
+        "caption": "Kolektif petani perempuan Jono Oge menumbuhkan kembali 14 varietas benih padi dan palawija warisan leluhur di Lumbung Benih Berdaulat.",
+        "credit": "Photo: WIJNA Field Archive"
+      }
+    ],
+    "inline_images": [
+      {
+        "id": "story01-inline-1",
+        "image_url": "/branding/pillars/pillar-local-action.webp",
+        "image_alt": "Women farmers in Jono Oge examining native drought-resilient rice seeds",
+        "caption": "Kelompok petani perempuan di Desa Jono Oge, Lembah Sigi, bersama pendamping lapangan WIJNA merawat dan menyeleksi 14 varietas benih padi lokal tahan kekeringan di Lumbung Benih Berdaulat agar keluarga petani terbebas dari jerat utang pupuk kimia.",
+        "credit": "WIJNA photo/Denny Kristianto",
+        "after_paragraph": 2
+      }
+    ],
+    "status": "published",
+    "created_at": "2026-08-20T08:00:00.000Z",
+    "updated_at": "2026-08-20T08:00:00.000Z"
+  },
+  {
+    "id": "story-02",
+    "title": "Restoring living reefs and village fisherfolk trust.",
+    "slug": "sasi-laut-flores",
+    "category": "Climate & Ecological Resilience",
+    "theme": "Customary Marine Governance",
+    "location": "East Nusa Tenggara, Indonesia",
+    "publication_date": "2026-07-10",
+    "formatted_date": "July 2026",
+    "short_summary": "Coastal customary councils in Flores established customary marine protection zones (Sasi Laut) that have increased reef fish stocks by 40% while safeguarding coastal waters.",
+    "full_content": "For over two decades, the coral reefs of Solor Strait suffered from industrial trawling and over-harvesting by outside fleets. Local artisanal fisher families, relying on wooden outriggers, spent long hours at sea for dwindling catches.\n\nCustomary councils (Kewang) and women dried-fish cooperatives across 14 coastal hamlets in East Flores and Lembata decided to revitalize Sasi Laut—their ancestral seasonal marine sanctuary law. During closing rituals, elders plant woven palm markers along the reef crest while youth teams operate solar-powered observation huts and patrol skiffs.\n\nWhen Sasi periods open ceremonially, sustainable fish biomass rebounds by more than 40%, strengthening household livelihoods and inter-village coastal solidarity.",
+    "author": "Mama Bernadetha & Yulius Boli",
+    "author_role": "Fisherwomen Cooperative Leader & WIJNA NTT Program Officer",
+    "story_type": "Impact Story",
+    "featured_image_url": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1440&q=78",
+    "featured_image_caption": "Selat Solor, Flores Timur — Kawasan perairan pesisir tempat lembaga adat Kewang memberlakukan wilayah lindung terumbu karang Sasi Laut.",
+    "featured_image_credit": "Photo: WIJNA / Yulius Boli",
+    "image_alt": "Coastal community members working together on marine conservation in East Nusa Tenggara",
+    "image_original_name": "flores-sasi-laut-reefs.jpg",
+    "image_size_original": 1580000,
+    "image_size_optimized": 198400,
+    "image_width": 1600,
+    "image_height": 1067,
+    "focal_position": "custom:50,35",
+    "gallery_images": [
+      {
+        "id": "story02-slide-2",
+        "image_url": "/branding/pillars/pillar-learning-impact.webp",
+        "image_alt": "Women elders and community facilitators sharing coastal conservation notes",
+        "caption": "Diskusi pemantauan hasil tangkapan berkelanjutan bersama kelompok nelayan perempuan dan tetua adat di Lembata dan Flores Timur.",
+        "credit": "Photo: WIJNA / Yulius Boli"
+      },
+      {
+        "id": "story02-slide-3",
+        "image_url": "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=78",
+        "image_alt": "Traditional wooden fishing outrigger patrolling marine sanctuary zone",
+        "caption": "Patroli pesisir terpadu menggunakan perahu tradisional untuk menjaga kawasan pemijahan ikan selama masa tutup Sasi berlangsung.",
+        "credit": "Photo: WIJNA Field Archive"
+      }
+    ],
+    "inline_images": [
+      {
+        "id": "story02-inline-1",
+        "image_url": "/branding/pillars/pillar-learning-impact.webp",
+        "image_alt": "Coastal fisherwomen cooperative and Kewang elders documenting seasonal Sasi Laut catch recovery",
+        "caption": "Anggota koperasi nelayan perempuan dan tetua adat Kewang di pesisir Flores Timur mencatat perkembangan pemulihan ekosistem terumbu karang serta pembagian hasil tangkapan berkelanjutan selama masa buka Sasi Laut.",
+        "credit": "WIJNA photo/Yulius Boli",
+        "after_paragraph": 2
+      }
+    ],
+    "status": "published",
+    "created_at": "2026-07-10T08:00:00.000Z",
+    "updated_at": "2026-07-10T08:00:00.000Z"
+  },
+  {
+    "id": "story-03",
+    "title": "Women weavers reclaiming traditional peace narratives.",
+    "slug": "tenun-gandong-maluku",
+    "category": "Women & Cultural Heritage",
+    "theme": "Indigenous Weaving & Women-Led Peace",
+    "location": "Maluku Islands, Indonesia",
+    "publication_date": "2026-06-18",
+    "formatted_date": "June 2026",
+    "short_summary": "Through sacred textile patterns blending motifs from Christian and Muslim traditions, women weavers in Maluku create Tenun Gandong cloths that serve as living peace covenants.",
+    "full_content": "In Maluku culture, woven cloth is a living medium of diplomacy, oral memory, and kinship covenant. Sitting side-by-side on bamboo verandas, master weavers Ibu Rahma from Batumerah and Ibu Elsye from Passo initiated an inter-village weaving guild uniting over 120 women artisans and youth apprentices.\n\nUsing natural botanical dyes harvested sustainably from forest leaves and roots—indigo, secang, and turmeric—they combined clove-flower motifs with maritime anchor symbols into a unified textile named Tenun Gandong.\n\nDirect fair-trade partnerships channel proceeds directly into community peace education circles and village maternal health initiatives.",
+    "author": "Ibu Rahma & Ibu Elsye",
+    "author_role": "Master Weavers & Cultural Peace Custodians",
+    "story_type": "Field Story",
+    "featured_image_url": "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1440&q=78",
+    "featured_image_caption": "Kepulauan Maluku — Para penenun perempuan dari desa Kristen dan Muslim duduk bersama dalam lingkar solidaritas Tenun Gandong.",
+    "featured_image_credit": "Photo: WIJNA / Denny Kristianto",
+    "image_alt": "Indonesian women artisans collaborating in a weaving circle and sharing interfaith dialogue",
+    "image_original_name": "maluku-tenun-gandong-weavers.jpg",
+    "image_size_original": 1490000,
+    "image_size_optimized": 186200,
+    "image_width": 1600,
+    "image_height": 1067,
+    "focal_position": "center",
+    "gallery_images": [
+      {
+        "id": "story03-slide-2",
+        "image_url": "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=1200&q=78",
+        "image_alt": "Close-up of traditional handloom weaving threads with natural botanical dyes",
+        "caption": "Benang kapas diwarnai secara alami menggunakan daun nila, kayu secang, dan kunyit hutan sebelum ditenun menjadi kain perjanjian damai.",
+        "credit": "Photo: WIJNA Field Archive"
+      },
+      {
+        "id": "story03-slide-3",
+        "image_url": "/branding/pillars/pillar-learning-impact.webp",
+        "image_alt": "Senior artisans mentoring youth weavers inside community bamboo hall",
+        "caption": "Pewarisan teknik tenun sekaligus dialog sejarah perdamaian kepada penenun muda lintas kampung di Pulau Ambon dan Saparua.",
+        "credit": "Photo: WIJNA Field Archive"
+      }
+    ],
+    "inline_images": [
+      {
+        "id": "story03-inline-1",
+        "image_url": "/branding/pillars/pillar-learning-impact.webp",
+        "image_alt": "Master weavers from Batumerah and Passo sharing natural botanical dye techniques with youth apprentices",
+        "caption": "Penenun senior dari negeri Batumerah dan Passo mendampingi generasi muda meracik pewarna alami daun nila dan kayu secang sambil merawat ingatan perjanjian persaudaraan Pela Gandong.",
+        "credit": "WIJNA photo/Denny Kristianto",
+        "after_paragraph": 2
+      }
+    ],
+    "status": "published",
+    "created_at": "2026-06-18T08:00:00.000Z",
+    "updated_at": "2026-06-18T08:00:00.000Z"
+  },
+  {
+    "id": "story-04",
+    "title": "Youth-led early warning circles in disaster zones.",
+    "slug": "youth-early-warning-marapi",
+    "category": "Humanitarian Response & Youth",
+    "theme": "Disaster Resilience & First Responders",
+    "location": "West Sumatra, Indonesia",
+    "publication_date": "2026-05-12",
+    "formatted_date": "May 2026",
+    "short_summary": "In landslide-prone valleys around Mount Marapi, young volunteers map inclusive evacuation corridors and operate solar-powered VHF radio networks protecting 12 mountain hamlets.",
+    "full_content": "When cold lava lahars and flash floods swept through highland river valleys around Mount Marapi in West Sumatra, cellular towers failed and remote hamlets were isolated. Youth in Nagari Bukit Batabuah organized rapid community preparedness brigades rather than waiting passively for external relief.\n\nAccompanied by WIJNA, they installed solar-powered VHF radio repeaters and trained more than 350 rural youth in disability-inclusive evacuation mapping—ensuring elderly residents, children, and persons with disabilities have designated safe corridors and community first responders.",
+    "author": "Andi Pratama & Siti Rahmawati",
+    "author_role": "Youth Disaster Response Captains",
+    "story_type": "Community Dispatch",
+    "featured_image_url": "https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1440&q=78",
+    "featured_image_caption": "Sumatera Barat — Tim relawan muda mengoordinasikan jalur evakuasi warga dan frekuensi radio peringatan dini di kawasan rawan lahar dingin Gunung Marapi.",
+    "featured_image_credit": "Photo: WIJNA / Denny Kristianto",
+    "image_alt": "Young Indonesian community facilitators coordinating emergency evacuation routes and shelter preparedness",
+    "image_original_name": "marapi-youth-early-warning.jpg",
+    "image_size_original": 1510000,
+    "image_size_optimized": 191500,
+    "image_width": 1600,
+    "image_height": 1067,
+    "focal_position": "center",
+    "gallery_images": [
+      {
+        "id": "story04-slide-2",
+        "image_url": "/branding/pillars/pillar-project-quality.webp",
+        "image_alt": "Community facilitators and youth reviewing participatory village hazard map",
+        "caption": "Pemetaan titik kumpul aman dan jalur aksesibilitas bagi lansia serta penyandang disabilitas bersama warga nagari.",
+        "credit": "Photo: WIJNA Field Archive"
+      },
+      {
+        "id": "story04-slide-3",
+        "image_url": "https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?auto=format&fit=crop&w=1200&q=78",
+        "image_alt": "Youth response volunteers preparing emergency kits",
+        "caption": "Simulasi tanggap darurat berbasis komunitas yang mengandalkan sistem peringatan dini radio VHF bertenaga surya.",
+        "credit": "Photo: WIJNA Field Archive"
+      }
+    ],
+    "inline_images": [
+      {
+        "id": "story04-inline-1",
+        "image_url": "/branding/pillars/pillar-project-quality.webp",
+        "image_alt": "Youth disaster preparedness brigade mapping inclusive evacuation routes around Mount Marapi",
+        "caption": "Relawan muda Nagari Bukit Batabuah bersama warga menyusun peta jalur evakuasi ramah lansia dan penyandang disabilitas yang terhubung langsung dengan pos komunikasi radio VHF bertenaga surya di lereng Gunung Marapi.",
+        "credit": "WIJNA photo/Andi Pratama",
+        "after_paragraph": 1
+      }
+    ],
+    "status": "published",
+    "created_at": "2026-05-12T08:00:00.000Z",
+    "updated_at": "2026-05-12T08:00:00.000Z"
+  },
+  {
+    "id": "story-05",
+    "title": "From seeds to sovereignty: Indigenous agroecology.",
+    "slug": "indigenous-agroecology-papua",
+    "category": "Food Sovereignty & Peace",
+    "theme": "Indigenous Forestry & Tuber Seed Banks",
+    "location": "West Papua, Indonesia",
+    "publication_date": "2026-04-14",
+    "formatted_date": "April 2026",
+    "short_summary": "Customary clans protect ancestral polyculture forest gardens and preserve 28 heirloom tuber cultivars to safeguard nutritional autonomy and ecological peace.",
+    "full_content": "In lush rainforest valleys across Papua, customary clans have stewarded polyculture forest gardens for centuries. Facing extractive land pressures, women clan elders established the Lumbung Pangan Adat (Customary Food Sanctuary).\n\nCombining participatory GPS boundary mapping with intergenerational ethnobotanical documentation, eight customary clans actively conserve 28 native sweet potato, taro, and sago varieties—ensuring every household remains nutritionally sovereign while keeping ancestral forests intact.",
+    "author": "Mama Agustina Warkawani & Paulus Tebay",
+    "author_role": "Customary Clan Steward & WIJNA Papua Lead",
+    "story_type": "Field Story",
+    "featured_image_url": "https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&w=1440&q=78",
+    "featured_image_caption": "Keerom, Papua — Ibu-ibu penjaga marga adat merawat kebun hutan pangan polikultur dan membudidayakan 28 varietas ubi jalar serta keladi endemik.",
+    "featured_image_credit": "Photo: WIJNA / Paulus Tebay",
+    "image_alt": "Papuan farming family cultivating endemic sweet potato varieties and forest gardens",
+    "image_original_name": "papua-indigenous-agroecology.jpg",
+    "image_size_original": 1560000,
+    "image_size_optimized": 194000,
+    "image_width": 1600,
+    "image_height": 1067,
+    "focal_position": "center",
+    "gallery_images": [
+      {
+        "id": "story05-slide-2",
+        "image_url": "/branding/pillars/pillar-local-action.webp",
+        "image_alt": "Community farmers carrying native forest food seedlings",
+        "caption": "Pendokumentasian pengetahuan etnobotani lintas generasi untuk melindungi kedaulatan pangan delapan marga adat.",
+        "credit": "Photo: WIJNA / Paulus Tebay"
+      },
+      {
+        "id": "story05-slide-3",
+        "image_url": "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=78",
+        "image_alt": "Ecological forest soil restoration in Papua",
+        "caption": "Pemetaan batas wilayah hutan adat secara partisipatif guna mencegah alih fungsi lahan ekstraktif dan menjaga kelestarian ekosistem hutan.",
+        "credit": "Photo: WIJNA Field Archive"
+      }
+    ],
+    "inline_images": [
+      {
+        "id": "story05-inline-1",
+        "image_url": "/branding/pillars/pillar-local-action.webp",
+        "image_alt": "Customary clan women stewards conserving heirloom tuber varieties in Papua forest gardens",
+        "caption": "Para ibu penjaga marga adat di Keerom mendokumentasikan dan menanam kembali 28 varietas ubi jalar, keladi, serta sagu warisan leluhur di kebun hutan pangan polikultur guna menjaga kedaulatan gizi keluarga.",
+        "credit": "WIJNA photo/Paulus Tebay",
+        "after_paragraph": 1
+      }
+    ],
+    "status": "published",
+    "created_at": "2026-04-14T08:00:00.000Z",
+    "updated_at": "2026-04-14T08:00:00.000Z"
+  },
+  {
+    "id": "story-06",
+    "title": "Peace begins with the courage to listen: The Ambon Maritime Cooperative.",
+    "slug": "voices-of-peace-ambon",
+    "category": "Peacebuilding & Youth",
+    "theme": "Interfaith Maritime Solidarity",
+    "location": "Ambon Bay, Maluku",
+    "publication_date": "2026-02-15",
+    "formatted_date": "February 2026",
+    "short_summary": "Young Christian and Muslim boat captains along Ambon Bay co-founded solar-powered cold storage hubs, revitalizing Pela Gandong peace covenants through shared maritime livelihoods.",
+    "full_content": "Along the harbors of Ambon Bay, young boat captains and fish vendors gathered in WIJNA Ruang Cerita Bersama (Shared Story Circles) to talk openly about fuel costs, middlemen monopolies, and rough monsoon seas.\n\nMoving from dialogue into tangible cooperation, Christian and Muslim youth established shared solar-powered cold storage facilities on the border between Passo and Batumerah—raising fisher household incomes by 38% while training 60 young captains as rapid community peace mediators.",
+    "author": "Rev. Pieter Tuhumena & Ustadz Farhan Latuconsina",
+    "author_role": "Interfaith Dialogue Coordinators",
+    "story_type": "Field Story",
+    "featured_image_url": "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1440&q=78",
+    "featured_image_caption": "Teluk Ambon, Maluku — Para nakhoda muda Kristen dan Muslim melaut berdampingan saat fajar sebagai wujud nyata solidaritas maritim Pela Gandong.",
+    "featured_image_credit": "Photo: WIJNA / Mona Salampessy",
+    "image_alt": "Traditional wooden fishing outrigger in Ambon Bay at dawn with golden sun rays over water",
+    "image_original_name": "ambon-maritime-peace-cooperative.jpg",
+    "image_size_original": 1470000,
+    "image_size_optimized": 182300,
+    "image_width": 1600,
+    "image_height": 1067,
+    "focal_position": "center",
+    "gallery_images": [
+      {
+        "id": "story06-slide-2",
+        "image_url": "/branding/pillars/pillar-project-quality.webp",
+        "image_alt": "Maluku youth facilitators mapping cooperative maritime trade routes",
+        "caption": "Pengelolaan bersama gudang pendingin bertenaga surya di perbatasan Passo dan Batumerah yang meningkatkan pendapatan keluarga nelayan hingga 38%.",
+        "credit": "Photo: WIJNA / Mona Salampessy"
+      },
+      {
+        "id": "story06-slide-3",
+        "image_url": "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=78",
+        "image_alt": "Youth dialogue circle fostering mutual understanding",
+        "caption": "Pelatihan mediasi konflik damai bagi 60 nakhoda muda sebagai garda komunikasi cepat pencegah kesalahpahaman di tingkat komunitas.",
+        "credit": "Photo: WIJNA Field Archive"
+      }
+    ],
+    "inline_images": [
+      {
+        "id": "story06-inline-1",
+        "image_url": "/branding/pillars/pillar-project-quality.webp",
+        "image_alt": "Young Christian and Muslim boat captains coordinating shared solar cold storage operations in Ambon Bay",
+        "caption": "Nakhoda muda lintas iman dari pesisir Passo dan Batumerah memeriksa jadwal penyimpanan ikan di fasilitas gudang pendingin bertenaga surya bersama yang memperkuat ekonomi keluarga nelayan sekaligus menjaga perdamaian Teluk Ambon.",
+        "credit": "WIJNA photo/Mona Salampessy",
+        "after_paragraph": 1
+      }
+    ],
+    "status": "published",
+    "created_at": "2026-02-15T08:00:00.000Z",
+    "updated_at": "2026-02-15T08:00:00.000Z"
+  }
+]

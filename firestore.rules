@@ -1,0 +1,2739 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'youare31@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedSuperAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function dataTypeStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidNavigationMenuItem(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'title',
+          'parent_id',
+          'destination_type',
+          'page_id',
+          'custom_url',
+          'open_in_new_tab',
+          'menu_order',
+          'font_family',
+          'font_size',
+          'font_weight',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'parent_id',
+          'destination_type',
+          'page_id',
+          'custom_url',
+          'open_in_new_tab',
+          'menu_order',
+          'font_family',
+          'font_size',
+          'font_weight',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && (data.parent_id == null || (isValidId(data.parent_id) && data.parent_id != data.id))
+        && data.destination_type is string && data.destination_type.size() <= 20
+        && data.destination_type in ['internal_page', 'custom_url', 'dropdown_only']
+        && (data.page_id == null || (data.page_id is string && data.page_id.size() >= 1 && data.page_id.size() <= 160))
+        && (data.custom_url == null || (data.custom_url is string && data.custom_url.size() >= 1 && data.custom_url.size() <= 500))
+        && data.open_in_new_tab is bool
+        && data.menu_order is int && data.menu_order >= 0 && data.menu_order <= 1000
+        && data.font_family is string && data.font_family.size() <= 30
+        && data.font_family in ['plus-jakarta', 'newsreader', 'dm-sans', 'outfit', 'lora']
+        && data.font_size is string && data.font_size.size() <= 10
+        && data.font_size in ['12px', '13px', '14px', '15px', '16px', '18px']
+        && data.font_weight is string && data.font_weight.size() <= 20
+        && data.font_weight in ['normal', 'medium', 'semibold', 'bold', 'extrabold']
+        && data.is_active is bool
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHeroCtaMap(btn) {
+      return btn is map
+        && btn.keys().hasAll([
+          'id',
+          'hero_id',
+          'button_text',
+          'destination_type',
+          'page_id',
+          'custom_url',
+          'open_in_new_tab',
+          'display_order',
+          'is_active'
+        ])
+        && btn.keys().hasOnly([
+          'id',
+          'hero_id',
+          'button_text',
+          'destination_type',
+          'page_id',
+          'custom_url',
+          'open_in_new_tab',
+          'display_order',
+          'is_active'
+        ])
+        && isValidId(btn.id)
+        && isValidId(btn.hero_id)
+        && btn.button_text is string && btn.button_text.size() >= 1 && btn.button_text.size() <= 60
+        && btn.destination_type is string && btn.destination_type.size() <= 20
+        && btn.destination_type in ['internal_page', 'custom_url']
+        && (btn.page_id == null || (btn.page_id is string && dataTypeStringBounded(btn.page_id, 1, 160)))
+        && (btn.custom_url == null || (btn.custom_url is string && dataTypeStringBounded(btn.custom_url, 1, 500)))
+        && btn.open_in_new_tab is bool
+        && btn.display_order is int && btn.display_order >= 0 && btn.display_order <= 20
+        && btn.is_active is bool;
+    }
+
+    function isValidHeroSectionItem(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'slide_number',
+          'title',
+          'description',
+          'image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'image_focal_position',
+          'display_order',
+          'is_active',
+          'cta_buttons',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'slide_number',
+          'title',
+          'description',
+          'image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'image_focal_position',
+          'display_order',
+          'is_active',
+          'cta_buttons',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.slide_number is string && data.slide_number.size() >= 1 && data.slide_number.size() <= 10
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 600
+        && data.image_url is string && data.image_url.size() >= 1 && data.image_url.size() <= 1000
+        && data.image_alt is string && data.image_alt.size() >= 1 && data.image_alt.size() <= 240
+        && data.image_original_name is string && data.image_original_name.size() >= 1 && data.image_original_name.size() <= 240
+        && data.image_size_original is int && data.image_size_original >= 0 && data.image_size_original <= 50000000
+        && data.image_size_optimized is int && data.image_size_optimized >= 0 && data.image_size_optimized <= 50000000
+        && data.image_width is int && data.image_width >= 0 && data.image_width <= 10000
+        && data.image_height is int && data.image_height >= 0 && data.image_height <= 10000
+        && data.image_focal_position is string && data.image_focal_position.size() >= 1 && data.image_focal_position.size() <= 40
+        && data.image_focal_position.matches('^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$')
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 100
+        && data.is_active is bool
+        && data.cta_buttons is list && data.cta_buttons.size() <= 4
+        && (data.cta_buttons.size() < 1 || isValidHeroCtaMap(data.cta_buttons[0]))
+        && (data.cta_buttons.size() < 2 || isValidHeroCtaMap(data.cta_buttons[1]))
+        && (data.cta_buttons.size() < 3 || isValidHeroCtaMap(data.cta_buttons[2]))
+        && (data.cta_buttons.size() < 4 || isValidHeroCtaMap(data.cta_buttons[3]))
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWebsiteIdentityConfig(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'site_name',
+          'logo_url',
+          'logo_original_name',
+          'logo_file_size',
+          'logo_original_size',
+          'logo_width',
+          'logo_height',
+          'logo_mime_type',
+          'favicon_url',
+          'favicon_16_url',
+          'favicon_32_url',
+          'apple_touch_icon_url',
+          'shortcut_icon_192_url',
+          'favicon_original_name',
+          'favicon_file_size',
+          'favicon_original_size',
+          'favicon_mime_type',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'site_name',
+          'logo_url',
+          'logo_original_name',
+          'logo_file_size',
+          'logo_original_size',
+          'logo_width',
+          'logo_height',
+          'logo_mime_type',
+          'favicon_url',
+          'favicon_16_url',
+          'favicon_32_url',
+          'apple_touch_icon_url',
+          'shortcut_icon_192_url',
+          'favicon_original_name',
+          'favicon_file_size',
+          'favicon_original_size',
+          'favicon_mime_type',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() == 6 && data.id == 'global'
+        && data.site_name is string && data.site_name.size() >= 1 && data.site_name.size() <= 140
+        && data.logo_url is string && data.logo_url.size() <= 1000
+        && data.logo_original_name is string && data.logo_original_name.size() <= 240
+        && data.logo_file_size is int && data.logo_file_size >= 0 && data.logo_file_size <= 20000000
+        && data.logo_original_size is int && data.logo_original_size >= 0 && data.logo_original_size <= 20000000
+        && data.logo_width is int && data.logo_width >= 0 && data.logo_width <= 10000
+        && data.logo_height is int && data.logo_height >= 0 && data.logo_height <= 10000
+        && data.logo_mime_type is string && data.logo_mime_type.size() <= 80
+        && data.favicon_url is string && data.favicon_url.size() >= 1 && data.favicon_url.size() <= 1000
+        && data.favicon_16_url is string && data.favicon_16_url.size() >= 1 && data.favicon_16_url.size() <= 1000
+        && data.favicon_32_url is string && data.favicon_32_url.size() >= 1 && data.favicon_32_url.size() <= 1000
+        && data.apple_touch_icon_url is string && data.apple_touch_icon_url.size() >= 1 && data.apple_touch_icon_url.size() <= 1000
+        && data.shortcut_icon_192_url is string && data.shortcut_icon_192_url.size() >= 1 && data.shortcut_icon_192_url.size() <= 1000
+        && data.favicon_original_name is string && data.favicon_original_name.size() >= 1 && data.favicon_original_name.size() <= 240
+        && data.favicon_file_size is int && data.favicon_file_size >= 0 && data.favicon_file_size <= 10000000
+        && data.favicon_original_size is int && data.favicon_original_size >= 0 && data.favicon_original_size <= 10000000
+        && data.favicon_mime_type is string && data.favicon_mime_type.size() >= 1 && data.favicon_mime_type.size() <= 80
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDisplayedSdgMap(sdg) {
+      return sdg is map
+        && sdg.keys().hasAll(['id', 'sdg_number', 'display_order', 'is_active'])
+        && sdg.keys().hasOnly(['id', 'sdg_number', 'display_order', 'is_active'])
+        && isValidId(sdg.id)
+        && sdg.sdg_number is int && sdg.sdg_number >= 1 && sdg.sdg_number <= 17
+        && sdg.display_order is int && sdg.display_order >= 0 && sdg.display_order <= 50
+        && sdg.is_active is bool;
+    }
+
+    function isValidSdgRelationMap(rel) {
+      return rel is map
+        && rel.keys().hasAll(['id', 'thematic_area_id', 'sdg_number', 'display_order', 'is_active'])
+        && rel.keys().hasOnly(['id', 'thematic_area_id', 'sdg_number', 'display_order', 'is_active'])
+        && isValidId(rel.id)
+        && isValidId(rel.thematic_area_id)
+        && rel.sdg_number is int && rel.sdg_number >= 1 && rel.sdg_number <= 17
+        && rel.display_order is int && rel.display_order >= 0 && rel.display_order <= 50
+        && rel.is_active is bool;
+    }
+
+    function isValidImpactThematicSectionDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'section_title',
+          'section_subtitle',
+          'is_active',
+          'areaIds',
+          'sdgs',
+          'sdg_relations',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'section_title',
+          'section_subtitle',
+          'is_active',
+          'areaIds',
+          'sdgs',
+          'sdg_relations',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() == 6 && data.id == 'global'
+        && data.section_title is string && data.section_title.size() >= 1 && data.section_title.size() <= 180
+        && data.section_subtitle is string && data.section_subtitle.size() <= 360
+        && data.is_active is bool
+        && data.areaIds is list && data.areaIds.size() <= 10
+        && (data.areaIds.size() == 0 || (data.areaIds[0] is string && data.areaIds[0].size() <= 128))
+        && data.sdgs is list && data.sdgs.size() <= 17
+        && (data.sdgs.size() == 0 || isValidDisplayedSdgMap(data.sdgs[0]))
+        && data.sdg_relations is list && data.sdg_relations.size() <= 51
+        && (data.sdg_relations.size() == 0 || isValidSdgRelationMap(data.sdg_relations[0]))
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidThematicAreaDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'area_number',
+          'label',
+          'title',
+          'description',
+          'image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'destination_type',
+          'page_id',
+          'custom_url',
+          'open_in_new_tab',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'area_number',
+          'label',
+          'title',
+          'description',
+          'image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'destination_type',
+          'page_id',
+          'custom_url',
+          'open_in_new_tab',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.area_number is string && data.area_number.size() >= 1 && data.area_number.size() <= 10
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 600
+        && data.image_url is string && data.image_url.size() >= 1 && data.image_url.size() <= 1000
+        && data.image_alt is string && data.image_alt.size() >= 1 && data.image_alt.size() <= 240
+        && data.image_original_name is string && data.image_original_name.size() >= 1 && data.image_original_name.size() <= 240
+        && data.image_size_original is int && data.image_size_original >= 0 && data.image_size_original <= 50000000
+        && data.image_size_optimized is int && data.image_size_optimized >= 0 && data.image_size_optimized <= 50000000
+        && data.image_width is int && data.image_width >= 0 && data.image_width <= 10000
+        && data.image_height is int && data.image_height >= 0 && data.image_height <= 10000
+        && data.focal_position is string && data.focal_position.size() >= 1 && data.focal_position.size() <= 40
+        && data.focal_position.matches('^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$')
+        && data.destination_type is string && data.destination_type.size() <= 20
+        && data.destination_type in ['internal_page', 'custom_url', 'none']
+        && (data.page_id == null || (data.page_id is string && dataTypeStringBounded(data.page_id, 1, 160)))
+        && (data.custom_url == null || (data.custom_url is string && dataTypeStringBounded(data.custom_url, 1, 500)))
+        && data.open_in_new_tab is bool
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 100
+        && data.is_active is bool
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoryGallerySlideMap(slide) {
+      return slide is map
+        && slide.keys().hasAll(['id', 'image_url', 'image_alt', 'caption', 'credit'])
+        && slide.keys().hasOnly(['id', 'image_url', 'image_alt', 'caption', 'credit'])
+        && isValidId(slide.id)
+        && slide.image_url is string && slide.image_url.size() >= 1 && slide.image_url.size() <= 1000
+        && slide.image_alt is string && slide.image_alt.size() <= 240
+        && slide.caption is string && slide.caption.size() <= 600
+        && slide.credit is string && slide.credit.size() <= 160;
+    }
+
+    function isValidStoryInlineImageMap(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'image_url', 'image_alt', 'caption', 'credit', 'after_paragraph'])
+        && item.keys().hasOnly(['id', 'image_url', 'image_alt', 'caption', 'credit', 'after_paragraph'])
+        && isValidId(item.id)
+        && item.image_url is string && item.image_url.size() >= 1 && item.image_url.size() <= 1000
+        && item.image_alt is string && item.image_alt.size() <= 240
+        && item.caption is string && item.caption.size() <= 800
+        && item.credit is string && item.credit.size() <= 160
+        && item.after_paragraph is int && item.after_paragraph >= 1 && item.after_paragraph <= 50;
+    }
+
+    function isValidStoryDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'title',
+          'slug',
+          'category',
+          'theme',
+          'location',
+          'publication_date',
+          'formatted_date',
+          'short_summary',
+          'full_content',
+          'author',
+          'author_role',
+          'story_type',
+          'featured_image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'status',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'slug',
+          'category',
+          'theme',
+          'location',
+          'publication_date',
+          'formatted_date',
+          'short_summary',
+          'full_content',
+          'author',
+          'author_role',
+          'story_type',
+          'featured_image_url',
+          'featured_image_caption',
+          'featured_image_credit',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'gallery_images',
+          'inline_images',
+          'status',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 220
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 180
+        && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+        && data.theme is string && data.theme.size() <= 140
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 140
+        && data.publication_date is string && data.publication_date.size() >= 1 && data.publication_date.size() <= 20
+        && data.formatted_date is string && data.formatted_date.size() >= 1 && data.formatted_date.size() <= 60
+        && data.short_summary is string && data.short_summary.size() >= 1 && data.short_summary.size() <= 1000
+        && data.full_content is string && data.full_content.size() >= 1 && data.full_content.size() <= 50000
+        && data.author is string && data.author.size() <= 160
+        && data.author_role is string && data.author_role.size() <= 180
+        && data.story_type is string && data.story_type.size() >= 1 && data.story_type.size() <= 60
+        && data.featured_image_url is string && data.featured_image_url.size() >= 1 && data.featured_image_url.size() <= 1000
+        && (!('featured_image_caption' in data) || (data.featured_image_caption is string && data.featured_image_caption.size() <= 600))
+        && (!('featured_image_credit' in data) || (data.featured_image_credit is string && data.featured_image_credit.size() <= 160))
+        && data.image_alt is string && data.image_alt.size() >= 1 && data.image_alt.size() <= 240
+        && data.image_original_name is string && data.image_original_name.size() >= 1 && data.image_original_name.size() <= 240
+        && data.image_size_original is int && data.image_size_original >= 0 && data.image_size_original <= 50000000
+        && data.image_size_optimized is int && data.image_size_optimized >= 0 && data.image_size_optimized <= 50000000
+        && data.image_width is int && data.image_width >= 0 && data.image_width <= 10000
+        && data.image_height is int && data.image_height >= 0 && data.image_height <= 10000
+        && data.focal_position is string && data.focal_position.size() >= 1 && data.focal_position.size() <= 40
+        && data.focal_position.matches('^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$')
+        && (!('gallery_images' in data) || (
+          data.gallery_images is list
+          && data.gallery_images.size() <= 8
+          && (data.gallery_images.size() < 1 || isValidStoryGallerySlideMap(data.gallery_images[0]))
+          && (data.gallery_images.size() < 2 || isValidStoryGallerySlideMap(data.gallery_images[1]))
+          && (data.gallery_images.size() < 3 || isValidStoryGallerySlideMap(data.gallery_images[2]))
+          && (data.gallery_images.size() < 4 || isValidStoryGallerySlideMap(data.gallery_images[3]))
+          && (data.gallery_images.size() < 5 || isValidStoryGallerySlideMap(data.gallery_images[4]))
+          && (data.gallery_images.size() < 6 || isValidStoryGallerySlideMap(data.gallery_images[5]))
+          && (data.gallery_images.size() < 7 || isValidStoryGallerySlideMap(data.gallery_images[6]))
+          && (data.gallery_images.size() < 8 || isValidStoryGallerySlideMap(data.gallery_images[7]))
+        ))
+        && (!('inline_images' in data) || (
+          data.inline_images is list
+          && data.inline_images.size() <= 6
+          && (data.inline_images.size() < 1 || isValidStoryInlineImageMap(data.inline_images[0]))
+          && (data.inline_images.size() < 2 || isValidStoryInlineImageMap(data.inline_images[1]))
+          && (data.inline_images.size() < 3 || isValidStoryInlineImageMap(data.inline_images[2]))
+          && (data.inline_images.size() < 4 || isValidStoryInlineImageMap(data.inline_images[3]))
+          && (data.inline_images.size() < 5 || isValidStoryInlineImageMap(data.inline_images[4]))
+          && (data.inline_images.size() < 6 || isValidStoryInlineImageMap(data.inline_images[5]))
+        ))
+        && data.status is string && data.status.size() <= 16
+        && data.status in ['draft', 'published', 'archived']
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.status == 'published' && data.visibility == 'public') || (data.status != 'published' && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeaturedStoryJoinMap(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'story_id', 'display_order', 'is_active'])
+        && item.keys().hasOnly(['id', 'story_id', 'display_order', 'is_active'])
+        && isValidId(item.id)
+        && isValidId(item.story_id)
+        && item.display_order is int && item.display_order >= 0 && item.display_order <= 100
+        && item.is_active is bool;
+    }
+
+    function isValidFeaturedStoriesConfigDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'section_label',
+          'section_title',
+          'section_description',
+          'cta_text',
+          'destination_type',
+          'page_id',
+          'custom_url',
+          'open_in_new_tab',
+          'cta_is_active',
+          'is_active',
+          'featured_stories',
+          'storyIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'section_label',
+          'section_title',
+          'section_description',
+          'cta_text',
+          'destination_type',
+          'page_id',
+          'custom_url',
+          'open_in_new_tab',
+          'cta_is_active',
+          'is_active',
+          'featured_stories',
+          'storyIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() == 6 && data.id == 'global'
+        && data.section_label is string && data.section_label.size() >= 1 && data.section_label.size() <= 80
+        && data.section_title is string && data.section_title.size() >= 1 && data.section_title.size() <= 180
+        && data.section_description is string && data.section_description.size() >= 1 && data.section_description.size() <= 600
+        && data.cta_text is string && data.cta_text.size() >= 1 && data.cta_text.size() <= 80
+        && data.destination_type is string && data.destination_type.size() <= 20
+        && data.destination_type in ['internal_page', 'custom_url']
+        && (data.page_id == null || (data.page_id is string && dataTypeStringBounded(data.page_id, 1, 160)))
+        && (data.custom_url == null || (data.custom_url is string && dataTypeStringBounded(data.custom_url, 1, 500)))
+        && data.open_in_new_tab is bool
+        && data.cta_is_active is bool
+        && data.is_active is bool
+        && data.featured_stories is list && data.featured_stories.size() <= 20
+        && (data.featured_stories.size() == 0 || isValidFeaturedStoryJoinMap(data.featured_stories[0]))
+        && data.storyIds is list && data.storyIds.size() <= 100
+        && (data.storyIds.size() == 0 || (data.storyIds[0] is string && data.storyIds[0].size() <= 128))
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityVoiceDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'quote',
+          'display_name',
+          'identity_display_mode',
+          'role_description',
+          'location',
+          'project_name',
+          'image_url',
+          'anonymous_image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'show_quote',
+          'show_name',
+          'show_role',
+          'show_location',
+          'show_project',
+          'consent_confirmed',
+          'consent_date',
+          'consent_type',
+          'allow_real_name',
+          'allow_photo_display',
+          'use_anonymous_photo',
+          'status',
+          'display_order',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'quote',
+          'display_name',
+          'identity_display_mode',
+          'role_description',
+          'location',
+          'project_name',
+          'image_url',
+          'anonymous_image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'show_quote',
+          'show_name',
+          'show_role',
+          'show_location',
+          'show_project',
+          'consent_confirmed',
+          'consent_date',
+          'consent_type',
+          'allow_real_name',
+          'allow_photo_display',
+          'use_anonymous_photo',
+          'status',
+          'display_order',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.quote is string && data.quote.size() >= 1 && data.quote.size() <= 1200
+        && data.display_name is string && data.display_name.size() <= 160
+        && data.identity_display_mode is string && data.identity_display_mode.size() <= 24
+        && data.identity_display_mode in ['real_name', 'pseudonym', 'initials', 'hidden']
+        && data.role_description is string && data.role_description.size() <= 180
+        && data.location is string && data.location.size() <= 140
+        && data.project_name is string && data.project_name.size() <= 180
+        && data.image_url is string && data.image_url.size() >= 1 && data.image_url.size() <= 1000
+        && data.anonymous_image_url is string && data.anonymous_image_url.size() >= 1 && data.anonymous_image_url.size() <= 1000
+        && data.image_alt is string && data.image_alt.size() >= 1 && data.image_alt.size() <= 240
+        && data.image_original_name is string && data.image_original_name.size() >= 1 && data.image_original_name.size() <= 240
+        && data.image_size_original is int && data.image_size_original >= 0 && data.image_size_original <= 50000000
+        && data.image_size_optimized is int && data.image_size_optimized >= 0 && data.image_size_optimized <= 50000000
+        && data.image_width is int && data.image_width >= 0 && data.image_width <= 10000
+        && data.image_height is int && data.image_height >= 0 && data.image_height <= 10000
+        && data.focal_position is string && data.focal_position.size() >= 1 && data.focal_position.size() <= 40
+        && data.focal_position.matches('^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$')
+        && data.show_quote is bool
+        && data.show_name is bool
+        && data.show_role is bool
+        && data.show_location is bool
+        && data.show_project is bool
+        && data.consent_confirmed is bool
+        && data.consent_date is string && data.consent_date.size() <= 20
+        && data.consent_type is string && data.consent_type.size() <= 32
+        && data.consent_type in ['written', 'documented_verbal', 'digital_form', 'community_agreement', 'none']
+        && data.allow_real_name is bool
+        && data.allow_photo_display is bool
+        && data.use_anonymous_photo is bool
+        && (data.allow_real_name == true || data.identity_display_mode != 'real_name')
+        && data.status is string && data.status.size() <= 16
+        && data.status in ['draft', 'published', 'archived']
+        && (data.status != 'published' || (data.consent_confirmed == true && data.consent_date.size() >= 1 && data.consent_type != 'none'))
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 100
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.status == 'published' && data.consent_confirmed == true && data.visibility == 'public') || ((data.status != 'published' || data.consent_confirmed != true) && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityVoiceConsentDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'person_name',
+          'publication_permission',
+          'consent_confirmed',
+          'consent_date',
+          'consent_type',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'person_name',
+          'publication_permission',
+          'consent_confirmed',
+          'consent_date',
+          'consent_type',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.person_name is string && data.person_name.size() >= 1 && data.person_name.size() <= 160
+        && data.publication_permission is string && data.publication_permission.size() <= 500
+        && data.consent_confirmed is bool
+        && data.consent_date is string && data.consent_date.size() <= 20
+        && data.consent_type is string && data.consent_type.size() <= 32
+        && data.consent_type in ['written', 'documented_verbal', 'digital_form', 'community_agreement', 'none']
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityVoicesConfigDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'section_label',
+          'section_title',
+          'section_description',
+          'is_active',
+          'voiceIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'section_label',
+          'section_title',
+          'section_description',
+          'is_active',
+          'voiceIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() == 6 && data.id == 'global'
+        && data.section_label is string && data.section_label.size() >= 1 && data.section_label.size() <= 80
+        && data.section_title is string && data.section_title.size() >= 1 && data.section_title.size() <= 180
+        && data.section_description is string && data.section_description.size() >= 1 && data.section_description.size() <= 600
+        && data.is_active is bool
+        && data.voiceIds is list && data.voiceIds.size() <= 60
+        && (data.voiceIds.size() == 0 || (data.voiceIds[0] is string && data.voiceIds[0].size() <= 128))
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidImpactProjectsConfigDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'section_label',
+          'title',
+          'description',
+          'background_image_url',
+          'background_mobile_image_url',
+          'background_image_alt',
+          'background_focal_position',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'cta_text',
+          'cta_destination_type',
+          'cta_page_id',
+          'cta_project_category',
+          'cta_project_id',
+          'cta_url',
+          'cta_target',
+          'is_active',
+          'pillarIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'section_label',
+          'title',
+          'description',
+          'background_image_url',
+          'background_mobile_image_url',
+          'background_image_alt',
+          'background_focal_position',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'cta_text',
+          'cta_destination_type',
+          'cta_page_id',
+          'cta_project_category',
+          'cta_project_id',
+          'cta_url',
+          'cta_target',
+          'is_active',
+          'pillarIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() == 6 && data.id == 'global'
+        && data.section_label is string && data.section_label.size() >= 1 && data.section_label.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 600
+        && data.background_image_url is string && data.background_image_url.size() >= 1 && data.background_image_url.size() <= 1000
+        && data.background_mobile_image_url is string && data.background_mobile_image_url.size() >= 1 && data.background_mobile_image_url.size() <= 1000
+        && data.background_image_alt is string && data.background_image_alt.size() >= 1 && data.background_image_alt.size() <= 240
+        && data.background_focal_position is string && data.background_focal_position.size() >= 1 && data.background_focal_position.size() <= 40
+        && data.background_focal_position.matches('^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$')
+        && data.image_original_name is string && data.image_original_name.size() >= 1 && data.image_original_name.size() <= 240
+        && data.image_size_original is int && data.image_size_original >= 0 && data.image_size_original <= 50000000
+        && data.image_size_optimized is int && data.image_size_optimized >= 0 && data.image_size_optimized <= 50000000
+        && data.image_width is int && data.image_width >= 0 && data.image_width <= 10000
+        && data.image_height is int && data.image_height >= 0 && data.image_height <= 10000
+        && data.cta_text is string && data.cta_text.size() >= 1 && data.cta_text.size() <= 100
+        && data.cta_destination_type is string && data.cta_destination_type.size() <= 24
+        && data.cta_destination_type in ['projects_all', 'impact_page', 'project_category', 'project_detail', 'internal_page', 'custom_url']
+        && (data.cta_page_id == null || (data.cta_page_id is string && dataTypeStringBounded(data.cta_page_id, 1, 160)))
+        && (data.cta_project_category == null || (data.cta_project_category is string && dataTypeStringBounded(data.cta_project_category, 1, 80)))
+        && (data.cta_project_id == null || (data.cta_project_id is string && dataTypeStringBounded(data.cta_project_id, 1, 128)))
+        && (data.cta_url == null || (data.cta_url is string && dataTypeStringBounded(data.cta_url, 1, 500)))
+        && data.cta_target is string && data.cta_target.size() <= 12
+        && data.cta_target in ['_self', '_blank']
+        && data.is_active is bool
+        && data.pillarIds is list && data.pillarIds.size() <= 30
+        && (data.pillarIds.size() == 0 || (data.pillarIds[0] is string && data.pillarIds[0].size() <= 128))
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStrategicPillarDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'display_number',
+          'title',
+          'description',
+          'image_url',
+          'mobile_image_url',
+          'image_alt',
+          'focal_position',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'display_number',
+          'title',
+          'description',
+          'image_url',
+          'mobile_image_url',
+          'image_alt',
+          'focal_position',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.display_number is string && data.display_number.size() >= 1 && data.display_number.size() <= 12
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 320
+        && data.image_url is string && data.image_url.size() >= 1 && data.image_url.size() <= 1000
+        && data.mobile_image_url is string && data.mobile_image_url.size() >= 1 && data.mobile_image_url.size() <= 1000
+        && data.image_alt is string && data.image_alt.size() >= 1 && data.image_alt.size() <= 240
+        && data.focal_position is string && data.focal_position.size() <= 40
+        && data.focal_position.matches('^(top-left|top-center|top-right|center-left|center|center-right|bottom-left|bottom-center|bottom-right|custom:[0-9]{1,3},[0-9]{1,3})$')
+        && data.image_original_name is string && data.image_original_name.size() >= 1 && data.image_original_name.size() <= 240
+        && data.image_size_original is int && data.image_size_original >= 0 && data.image_size_original <= 50000000
+        && data.image_size_optimized is int && data.image_size_optimized >= 0 && data.image_size_optimized <= 50000000
+        && data.image_width is int && data.image_width >= 0 && data.image_width <= 10000
+        && data.image_height is int && data.image_height >= 0 && data.image_height <= 10000
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 100
+        && data.is_active is bool
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.is_active == true && data.visibility == 'public') || (data.is_active == false && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFooterSettingsDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'organization_name',
+          'organization_description',
+          'logo_url',
+          'use_global_logo',
+          'logo_alt',
+          'logo_original_name',
+          'logo_file_size',
+          'logo_original_size',
+          'logo_width',
+          'logo_height',
+          'cta_text',
+          'cta_destination_type',
+          'cta_page_id',
+          'cta_url',
+          'cta_open_in_new_tab',
+          'cta_is_active',
+          'legal_information',
+          'show_admin_link',
+          'admin_link_label',
+          'exploreMenuIds',
+          'contactIds',
+          'locationIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'organization_name',
+          'organization_description',
+          'logo_url',
+          'use_global_logo',
+          'logo_alt',
+          'logo_original_name',
+          'logo_file_size',
+          'logo_original_size',
+          'logo_width',
+          'logo_height',
+          'cta_text',
+          'cta_destination_type',
+          'cta_page_id',
+          'cta_url',
+          'cta_open_in_new_tab',
+          'cta_is_active',
+          'legal_information',
+          'show_admin_link',
+          'admin_link_label',
+          'exploreMenuIds',
+          'contactIds',
+          'locationIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() == 6 && data.id == 'global'
+        && data.organization_name is string && data.organization_name.size() >= 1 && data.organization_name.size() <= 160
+        && data.organization_description is string && data.organization_description.size() >= 1 && data.organization_description.size() <= 800
+        && data.logo_url is string && data.logo_url.size() <= 1000
+        && data.use_global_logo is bool
+        && data.logo_alt is string && data.logo_alt.size() >= 1 && data.logo_alt.size() <= 200
+        && data.logo_original_name is string && data.logo_original_name.size() <= 240
+        && data.logo_file_size is int && data.logo_file_size >= 0 && data.logo_file_size <= 20000000
+        && data.logo_original_size is int && data.logo_original_size >= 0 && data.logo_original_size <= 20000000
+        && data.logo_width is int && data.logo_width >= 0 && data.logo_width <= 5000
+        && data.logo_height is int && data.logo_height >= 0 && data.logo_height <= 5000
+        && data.cta_text is string && data.cta_text.size() >= 1 && data.cta_text.size() <= 100
+        && data.cta_destination_type is string && data.cta_destination_type.size() <= 32
+        && data.cta_destination_type in ['internal_page', 'contact_page', 'partnership_form', 'custom_url']
+        && (data.cta_page_id == null || (data.cta_page_id is string && data.cta_page_id.size() >= 1 && data.cta_page_id.size() <= 160))
+        && (data.cta_url == null || (data.cta_url is string && data.cta_url.size() >= 1 && data.cta_url.size() <= 500))
+        && data.cta_open_in_new_tab is bool
+        && data.cta_is_active is bool
+        && data.legal_information is string && data.legal_information.size() >= 1 && data.legal_information.size() <= 600
+        && data.show_admin_link is bool
+        && data.admin_link_label is string && data.admin_link_label.size() >= 1 && data.admin_link_label.size() <= 80
+        && data.exploreMenuIds is list && data.exploreMenuIds.size() <= 30
+        && (data.exploreMenuIds.size() == 0 || (data.exploreMenuIds[0] is string && data.exploreMenuIds[0].size() <= 128))
+        && data.contactIds is list && data.contactIds.size() <= 10
+        && (data.contactIds.size() == 0 || (data.contactIds[0] is string && data.contactIds[0].size() <= 128))
+        && data.locationIds is list && data.locationIds.size() <= 40
+        && (data.locationIds.size() == 0 || (data.locationIds[0] is string && data.locationIds[0].size() <= 128))
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFooterExploreMenuDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'label',
+          'destination_type',
+          'page_id',
+          'section_anchor',
+          'url',
+          'open_in_new_tab',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'label',
+          'destination_type',
+          'page_id',
+          'section_anchor',
+          'url',
+          'open_in_new_tab',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 100
+        && data.destination_type is string && data.destination_type.size() <= 32
+        && data.destination_type in ['internal_page', 'page_section', 'custom_url']
+        && (data.page_id == null || (data.page_id is string && data.page_id.size() >= 1 && data.page_id.size() <= 160))
+        && (data.section_anchor == null || (data.section_anchor is string && data.section_anchor.size() >= 1 && data.section_anchor.size() <= 120))
+        && (data.url == null || (data.url is string && data.url.size() >= 1 && data.url.size() <= 500))
+        && data.open_in_new_tab is bool
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 100
+        && data.is_active is bool
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.is_active == true && data.visibility == 'public') || (data.is_active == false && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFooterContactDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'contact_type',
+          'title',
+          'phone',
+          'email',
+          'display_scope',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'contact_type',
+          'title',
+          'phone',
+          'email',
+          'display_scope',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.contact_type is string && data.contact_type.size() <= 24
+        && data.contact_type in ['office', 'safeguarding']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 60
+        && data.email is string && data.email.size() >= 1 && data.email.size() <= 160
+        && data.display_scope is string && data.display_scope.size() <= 24
+        && data.display_scope in ['all_pages', 'footer_only']
+        && data.is_active is bool
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.is_active == true && data.visibility == 'public') || (data.is_active == false && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrganizationLocationDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'location_name',
+          'region',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'location_name',
+          'region',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.location_name is string && data.location_name.size() >= 1 && data.location_name.size() <= 100
+        && data.region is string && data.region.size() <= 100
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 100
+        && data.is_active is bool
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.is_active == true && data.visibility == 'public') || (data.is_active == false && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVolunteerDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'name',
+          'slug',
+          'country',
+          'service_year',
+          'role',
+          'placement_location',
+          'country_pair',
+          'quote',
+          'story_title',
+          'story_summary',
+          'full_story',
+          'story_link_text',
+          'story_url',
+          'image_url',
+          'original_image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'focal_position_x',
+          'focal_position_y',
+          'status',
+          'show_on_homepage',
+          'display_order',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'slug',
+          'country',
+          'service_year',
+          'role',
+          'placement_location',
+          'country_pair',
+          'quote',
+          'story_title',
+          'story_summary',
+          'full_story',
+          'story_link_text',
+          'story_url',
+          'image_url',
+          'original_image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'focal_position_x',
+          'focal_position_y',
+          'status',
+          'show_on_homepage',
+          'display_order',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160
+        && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 100
+        && data.service_year is string && data.service_year.size() >= 1 && data.service_year.size() <= 60
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 140
+        && data.placement_location is string && data.placement_location.size() >= 1 && data.placement_location.size() <= 140
+        && data.country_pair is string && data.country_pair.size() >= 1 && data.country_pair.size() <= 140
+        && data.quote is string && data.quote.size() >= 1 && data.quote.size() <= 800
+        && data.story_title is string && data.story_title.size() <= 220
+        && data.story_summary is string && data.story_summary.size() <= 800
+        && data.full_story is string && data.full_story.size() <= 20000
+        && data.story_link_text is string && data.story_link_text.size() >= 1 && data.story_link_text.size() <= 120
+        && (data.story_url == null || (data.story_url is string && data.story_url.size() >= 1 && data.story_url.size() <= 500))
+        && data.image_url is string && data.image_url.size() >= 1 && data.image_url.size() <= 1000
+        && data.original_image_url is string && data.original_image_url.size() <= 1000
+        && data.image_alt is string && data.image_alt.size() >= 1 && data.image_alt.size() <= 280
+        && data.image_original_name is string && data.image_original_name.size() <= 240
+        && data.image_size_original is int && data.image_size_original >= 0 && data.image_size_original <= 30000000
+        && data.image_size_optimized is int && data.image_size_optimized >= 0 && data.image_size_optimized <= 20000000
+        && data.image_width is int && data.image_width >= 0 && data.image_width <= 12000
+        && data.image_height is int && data.image_height >= 0 && data.image_height <= 12000
+        && data.focal_position is string && data.focal_position.size() >= 1 && data.focal_position.size() <= 40
+        && data.focal_position_x is int && data.focal_position_x >= 0 && data.focal_position_x <= 100
+        && data.focal_position_y is int && data.focal_position_y >= 0 && data.focal_position_y <= 100
+        && data.status is string && data.status.size() <= 16 && data.status in ['draft', 'published', 'archived']
+        && data.show_on_homepage is bool
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 500
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.status == 'published' && data.visibility == 'public') || (data.status in ['draft', 'archived'] && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVolunteerStatDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'value',
+          'suffix',
+          'label',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'value',
+          'suffix',
+          'label',
+          'display_order',
+          'is_active',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.value is string && data.value.size() >= 1 && data.value.size() <= 40
+        && data.suffix is string && data.suffix.size() <= 20
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 100
+        && data.is_active is bool
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.is_active == true && data.visibility == 'public') || (data.is_active == false && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVolunteerSectionSettingsDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'section_eyebrow',
+          'section_title',
+          'section_description',
+          'cta_primary_text',
+          'cta_primary_destination_type',
+          'cta_primary_page_id',
+          'cta_primary_url',
+          'cta_primary_open_in_new_tab',
+          'cta_primary_is_active',
+          'cta_secondary_text',
+          'cta_secondary_destination_type',
+          'cta_secondary_page_id',
+          'cta_secondary_url',
+          'cta_secondary_open_in_new_tab',
+          'cta_secondary_is_active',
+          'is_active',
+          'volunteerIds',
+          'statIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'section_eyebrow',
+          'section_title',
+          'section_description',
+          'cta_primary_text',
+          'cta_primary_destination_type',
+          'cta_primary_page_id',
+          'cta_primary_url',
+          'cta_primary_open_in_new_tab',
+          'cta_primary_is_active',
+          'cta_secondary_text',
+          'cta_secondary_destination_type',
+          'cta_secondary_page_id',
+          'cta_secondary_url',
+          'cta_secondary_open_in_new_tab',
+          'cta_secondary_is_active',
+          'is_active',
+          'volunteerIds',
+          'statIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() == 6 && data.id == 'global'
+        && data.section_eyebrow is string && data.section_eyebrow.size() >= 1 && data.section_eyebrow.size() <= 120
+        && data.section_title is string && data.section_title.size() >= 1 && data.section_title.size() <= 200
+        && data.section_description is string && data.section_description.size() >= 1 && data.section_description.size() <= 800
+        && data.cta_primary_text is string && data.cta_primary_text.size() >= 1 && data.cta_primary_text.size() <= 100
+        && data.cta_primary_destination_type is string && data.cta_primary_destination_type.size() <= 32
+        && data.cta_primary_destination_type in ['internal_page', 'volunteer_listing', 'application_page', 'form', 'custom_url']
+        && (data.cta_primary_page_id == null || (data.cta_primary_page_id is string && data.cta_primary_page_id.size() >= 1 && data.cta_primary_page_id.size() <= 160))
+        && (data.cta_primary_url == null || (data.cta_primary_url is string && data.cta_primary_url.size() >= 1 && data.cta_primary_url.size() <= 500))
+        && data.cta_primary_open_in_new_tab is bool
+        && data.cta_primary_is_active is bool
+        && data.cta_secondary_text is string && data.cta_secondary_text.size() >= 1 && data.cta_secondary_text.size() <= 100
+        && data.cta_secondary_destination_type is string && data.cta_secondary_destination_type.size() <= 32
+        && data.cta_secondary_destination_type in ['internal_page', 'volunteer_listing', 'application_page', 'form', 'custom_url']
+        && (data.cta_secondary_page_id == null || (data.cta_secondary_page_id is string && data.cta_secondary_page_id.size() >= 1 && data.cta_secondary_page_id.size() <= 160))
+        && (data.cta_secondary_url == null || (data.cta_secondary_url is string && data.cta_secondary_url.size() >= 1 && data.cta_secondary_url.size() <= 500))
+        && data.cta_secondary_open_in_new_tab is bool
+        && data.cta_secondary_is_active is bool
+        && data.is_active is bool
+        && data.volunteerIds is list && data.volunteerIds.size() <= 100
+        && (data.volunteerIds.size() == 0 || (data.volunteerIds[0] is string && data.volunteerIds[0].size() <= 128))
+        && data.statIds is list && data.statIds.size() <= 20
+        && (data.statIds.size() == 0 || (data.statIds[0] is string && data.statIds[0].size() <= 128))
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.is_active == true && data.visibility == 'public') || (data.is_active == false && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMemberDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'name',
+          'slug',
+          'role',
+          'group',
+          'hub_location',
+          'focus_area',
+          'tenure_label',
+          'bio',
+          'quote',
+          'image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'photo_fit',
+          'status',
+          'display_order',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'slug',
+          'role',
+          'group',
+          'hub_location',
+          'focus_area',
+          'tenure_label',
+          'bio',
+          'quote',
+          'image_url',
+          'image_alt',
+          'image_original_name',
+          'image_size_original',
+          'image_size_optimized',
+          'image_width',
+          'image_height',
+          'focal_position',
+          'photo_fit',
+          'status',
+          'display_order',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160
+        && data.slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$')
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 180
+        && data.group is string && data.group.size() <= 24 && data.group in ['leadership', 'core_staff', 'board']
+        && data.hub_location is string && data.hub_location.size() <= 160
+        && data.focus_area is string && data.focus_area.size() <= 240
+        && data.tenure_label is string && data.tenure_label.size() <= 80
+        && data.bio is string && data.bio.size() <= 2400
+        && data.quote is string && data.quote.size() <= 600
+        && data.image_url is string && data.image_url.size() >= 1 && data.image_url.size() <= 500
+        && data.image_alt is string && data.image_alt.size() <= 260
+        && data.image_original_name is string && data.image_original_name.size() <= 240
+        && data.image_size_original is number && data.image_size_original >= 0 && data.image_size_original <= 50000000
+        && data.image_size_optimized is number && data.image_size_optimized >= 0 && data.image_size_optimized <= 50000000
+        && data.image_width is number && data.image_width >= 0 && data.image_width <= 10000
+        && data.image_height is number && data.image_height >= 0 && data.image_height <= 10000
+        && data.focal_position is string && data.focal_position.size() >= 1 && data.focal_position.size() <= 40
+        && data.photo_fit is string && data.photo_fit.size() <= 16 && data.photo_fit in ['cutout', 'cover']
+        && data.status is string && data.status.size() <= 16 && data.status in ['draft', 'published', 'archived']
+        && data.display_order is int && data.display_order >= 0 && data.display_order <= 500
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.status == 'published' && data.visibility == 'public') || (data.status != 'published' && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOurTeamSettingsDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'hero_eyebrow',
+          'hero_title',
+          'hero_description',
+          'leadership_label',
+          'leadership_heading',
+          'leadership_description',
+          'core_staff_label',
+          'core_staff_heading',
+          'core_staff_description',
+          'board_label',
+          'board_heading',
+          'board_description',
+          'cta_eyebrow',
+          'cta_title',
+          'cta_description',
+          'cta_primary_text',
+          'cta_secondary_text',
+          'is_active',
+          'memberIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'hero_eyebrow',
+          'hero_title',
+          'hero_description',
+          'leadership_label',
+          'leadership_heading',
+          'leadership_description',
+          'core_staff_label',
+          'core_staff_heading',
+          'core_staff_description',
+          'board_label',
+          'board_heading',
+          'board_description',
+          'cta_eyebrow',
+          'cta_title',
+          'cta_description',
+          'cta_primary_text',
+          'cta_primary_page_id',
+          'cta_secondary_text',
+          'cta_secondary_page_id',
+          'is_active',
+          'memberIds',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() == 6 && data.id == 'global'
+        && data.hero_eyebrow is string && data.hero_eyebrow.size() >= 1 && data.hero_eyebrow.size() <= 120
+        && data.hero_title is string && data.hero_title.size() >= 1 && data.hero_title.size() <= 220
+        && data.hero_description is string && data.hero_description.size() >= 1 && data.hero_description.size() <= 900
+        && data.leadership_label is string && data.leadership_label.size() >= 1 && data.leadership_label.size() <= 120
+        && data.leadership_heading is string && data.leadership_heading.size() >= 1 && data.leadership_heading.size() <= 160
+        && data.leadership_description is string && data.leadership_description.size() <= 600
+        && data.core_staff_label is string && data.core_staff_label.size() >= 1 && data.core_staff_label.size() <= 120
+        && data.core_staff_heading is string && data.core_staff_heading.size() >= 1 && data.core_staff_heading.size() <= 160
+        && data.core_staff_description is string && data.core_staff_description.size() <= 600
+        && data.board_label is string && data.board_label.size() >= 1 && data.board_label.size() <= 120
+        && data.board_heading is string && data.board_heading.size() >= 1 && data.board_heading.size() <= 160
+        && data.board_description is string && data.board_description.size() <= 600
+        && data.cta_eyebrow is string && data.cta_eyebrow.size() >= 1 && data.cta_eyebrow.size() <= 120
+        && data.cta_title is string && data.cta_title.size() >= 1 && data.cta_title.size() <= 220
+        && data.cta_description is string && data.cta_description.size() <= 800
+        && data.cta_primary_text is string && data.cta_primary_text.size() >= 1 && data.cta_primary_text.size() <= 100
+        && (!('cta_primary_page_id' in data) || data.cta_primary_page_id == null || (data.cta_primary_page_id is string && data.cta_primary_page_id.size() >= 1 && data.cta_primary_page_id.size() <= 160))
+        && data.cta_secondary_text is string && data.cta_secondary_text.size() >= 1 && data.cta_secondary_text.size() <= 100
+        && (!('cta_secondary_page_id' in data) || data.cta_secondary_page_id == null || (data.cta_secondary_page_id is string && data.cta_secondary_page_id.size() >= 1 && data.cta_secondary_page_id.size() <= 160))
+        && data.is_active is bool
+        && data.memberIds is list && data.memberIds.size() <= 150
+        && (data.memberIds.size() == 0 || (data.memberIds[0] is string && data.memberIds[0].size() <= 128))
+        && data.visibility is string && data.visibility.size() <= 16
+        && ((data.is_active == true && data.visibility == 'public') || (data.is_active == false && data.visibility == 'admin'))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSitePageDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'id',
+          'page_key',
+          'version',
+          'content',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'page_key',
+          'version',
+          'content',
+          'visibility',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 32
+        && data.id in ['partners', 'policies', 'institutional_work', 'programs']
+        && data.page_key is string && data.page_key.size() >= 1 && data.page_key.size() <= 32
+        && data.page_key == data.id
+        && data.version is int && data.version >= 1 && data.version <= 100000
+        && data.content is map && data.content.size() >= 1 && data.content.size() <= 8
+        && (
+          (data.page_key == 'partners' && data.content.keys().hasOnly(['settings', 'categories', 'ngoPartners', 'grantPartners', 'updatedAt']))
+          || (data.page_key == 'policies' && data.content.keys().hasOnly(['settings', 'stats', 'policies', 'updatedAt']))
+          || (data.page_key == 'institutional_work' && data.content.keys().hasOnly(['visionStatement', 'missionStatements', 'whatWeDoItems', 'workPillars', 'publications', 'updatedAt']))
+          || (data.page_key == 'programs' && data.content.keys().hasOnly(['gsl', 'faithBasedPartner', 'updatedAt']))
+        )
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNavigationIndex(data) {
+      return isSignedIn()
+        && data.keys().hasAll(['id', 'menuIds', 'visibility', 'authorUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'menuIds', 'visibility', 'authorUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.menuIds is list && data.menuIds.size() <= 60
+        && (data.menuIds.size() == 0 || (data.menuIds[0] is string && data.menuIds[0].size() <= 128))
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility == 'public'
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRoleDoc(data) {
+      return isSignedIn()
+        && data.keys().hasAll(['uid', 'role', 'authorUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'role', 'authorUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.role is string && data.role.size() <= 20 && data.role in ['super_admin', 'admin']
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules: /navigation_menus/{menuId}
+    match /navigation_menus/{menuId} {
+      allow get: if isValidId(menuId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(menuId)
+        && isValidNavigationMenuItem(incoming())
+        && incoming().id == menuId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (incoming().parent_id == null || exists(/databases/$(database)/documents/navigation_menus/$(incoming().parent_id)));
+
+      allow update: if isValidNavigationMenuItem(incoming())
+        && isValidId(menuId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (incoming().parent_id == null || exists(/databases/$(database)/documents/navigation_menus/$(incoming().parent_id)))
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'parent_id',
+            'destination_type',
+            'page_id',
+            'custom_url',
+            'open_in_new_tab',
+            'menu_order',
+            'font_family',
+            'font_size',
+            'font_weight',
+            'is_active',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(menuId) && isAdmin();
+    }
+
+    // 5. Collection Rules: /hero_sections/{heroId}
+    match /hero_sections/{heroId} {
+      allow get: if isValidId(heroId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(heroId)
+        && isValidHeroSectionItem(incoming())
+        && incoming().id == heroId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidHeroSectionItem(incoming())
+        && isValidId(heroId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'slide_number',
+            'title',
+            'description',
+            'image_url',
+            'image_alt',
+            'image_original_name',
+            'image_size_original',
+            'image_size_optimized',
+            'image_width',
+            'image_height',
+            'image_focal_position',
+            'display_order',
+            'is_active',
+            'cta_buttons',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(heroId) && isAdmin();
+    }
+
+    // 6. Collection Rules: /website_identity/{identityId} (Single Active Global Config)
+    match /website_identity/{identityId} {
+      allow get: if isValidId(identityId) && identityId == 'global' && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(identityId)
+        && identityId == 'global'
+        && isValidWebsiteIdentityConfig(incoming())
+        && incoming().id == identityId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidWebsiteIdentityConfig(incoming())
+        && isValidId(identityId)
+        && identityId == 'global'
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'site_name',
+            'logo_url',
+            'logo_original_name',
+            'logo_file_size',
+            'logo_original_size',
+            'logo_width',
+            'logo_height',
+            'logo_mime_type',
+            'favicon_url',
+            'favicon_16_url',
+            'favicon_32_url',
+            'apple_touch_icon_url',
+            'shortcut_icon_192_url',
+            'favicon_original_name',
+            'favicon_file_size',
+            'favicon_original_size',
+            'favicon_mime_type',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 7. Collection Rules: /impact_thematic/{configId} (Singleton Global Section & SDGs Config)
+    match /impact_thematic/{configId} {
+      allow get: if isValidId(configId) && configId == 'global' && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'global'
+        && isValidImpactThematicSectionDoc(incoming())
+        && incoming().id == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidImpactThematicSectionDoc(incoming())
+        && isValidId(configId)
+        && configId == 'global'
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'section_title',
+            'section_subtitle',
+            'is_active',
+            'areaIds',
+            'sdgs',
+            'sdg_relations',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 8. Collection Rules: /thematic_areas/{areaId}
+    match /thematic_areas/{areaId} {
+      allow get: if isValidId(areaId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(areaId)
+        && isValidThematicAreaDoc(incoming())
+        && incoming().id == areaId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidThematicAreaDoc(incoming())
+        && isValidId(areaId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'area_number',
+            'label',
+            'title',
+            'description',
+            'image_url',
+            'image_alt',
+            'image_original_name',
+            'image_size_original',
+            'image_size_optimized',
+            'image_width',
+            'image_height',
+            'focal_position',
+            'destination_type',
+            'page_id',
+            'custom_url',
+            'open_in_new_tab',
+            'display_order',
+            'is_active',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(areaId) && isAdmin();
+    }
+
+    // 9. Collection Rules: /stories/{storyId} (Master Story Management)
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && ((existing().status == 'published' && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(storyId)
+        && isValidStoryDoc(incoming())
+        && incoming().id == storyId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidStoryDoc(incoming())
+        && isValidId(storyId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'slug',
+            'category',
+            'theme',
+            'location',
+            'publication_date',
+            'formatted_date',
+            'short_summary',
+            'full_content',
+            'author',
+            'author_role',
+            'story_type',
+            'featured_image_url',
+            'featured_image_caption',
+            'featured_image_credit',
+            'image_alt',
+            'image_original_name',
+            'image_size_original',
+            'image_size_optimized',
+            'image_width',
+            'image_height',
+            'focal_position',
+            'gallery_images',
+            'inline_images',
+            'status',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(storyId) && isAdmin();
+    }
+
+    // 10. Collection Rules: /featured_stories_config/{configId} (Singleton Global Featured Section Config)
+    match /featured_stories_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'global' && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'global'
+        && isValidFeaturedStoriesConfigDoc(incoming())
+        && incoming().id == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidFeaturedStoriesConfigDoc(incoming())
+        && isValidId(configId)
+        && configId == 'global'
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'section_label',
+            'section_title',
+            'section_description',
+            'cta_text',
+            'destination_type',
+            'page_id',
+            'custom_url',
+            'open_in_new_tab',
+            'cta_is_active',
+            'is_active',
+            'featured_stories',
+            'storyIds',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 11. Collection Rules: /community_voices/{voiceId} (Public-safe Beneficiary Voices with Consent Hard Gate)
+    match /community_voices/{voiceId} {
+      allow get: if isValidId(voiceId) && ((existing().status == 'published' && existing().consent_confirmed == true && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(voiceId)
+        && isValidCommunityVoiceDoc(incoming())
+        && incoming().id == voiceId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidCommunityVoiceDoc(incoming())
+        && isValidId(voiceId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'quote',
+            'display_name',
+            'identity_display_mode',
+            'role_description',
+            'location',
+            'project_name',
+            'image_url',
+            'anonymous_image_url',
+            'image_alt',
+            'image_original_name',
+            'image_size_original',
+            'image_size_optimized',
+            'image_width',
+            'image_height',
+            'focal_position',
+            'show_quote',
+            'show_name',
+            'show_role',
+            'show_location',
+            'show_project',
+            'consent_confirmed',
+            'consent_date',
+            'consent_type',
+            'allow_real_name',
+            'allow_photo_display',
+            'use_anonymous_photo',
+            'status',
+            'display_order',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(voiceId) && isAdmin();
+    }
+
+    // 12. Collection Rules: /community_voices_consent/{voiceId} (Admin-Isolated PII & Safeguarding Consent Records)
+    match /community_voices_consent/{voiceId} {
+      allow get: if isSignedIn() && isValidId(voiceId) && isAdmin();
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(voiceId)
+        && isValidCommunityVoiceConsentDoc(incoming())
+        && incoming().id == voiceId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/community_voices/$(voiceId));
+
+      allow update: if isValidCommunityVoiceConsentDoc(incoming())
+        && isValidId(voiceId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/community_voices/$(voiceId))
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'person_name',
+            'publication_permission',
+            'consent_confirmed',
+            'consent_date',
+            'consent_type',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(voiceId) && isAdmin();
+    }
+
+    // 13. Collection Rules: /community_voices_config/{configId} (Singleton Global Community Voices Section Config)
+    match /community_voices_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'global' && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'global'
+        && isValidCommunityVoicesConfigDoc(incoming())
+        && incoming().id == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidCommunityVoicesConfigDoc(incoming())
+        && isValidId(configId)
+        && configId == 'global'
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'section_label',
+            'section_title',
+            'section_description',
+            'is_active',
+            'voiceIds',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 13b. Collection Rules: /impact_projects_config/{configId} (Singleton Global Impact & Ongoing Projects Section Config)
+    match /impact_projects_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'global' && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'global'
+        && isValidImpactProjectsConfigDoc(incoming())
+        && incoming().id == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidImpactProjectsConfigDoc(incoming())
+        && isValidId(configId)
+        && configId == 'global'
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'section_label',
+            'title',
+            'description',
+            'background_image_url',
+            'background_mobile_image_url',
+            'background_image_alt',
+            'background_focal_position',
+            'image_original_name',
+            'image_size_original',
+            'image_size_optimized',
+            'image_width',
+            'image_height',
+            'cta_text',
+            'cta_destination_type',
+            'cta_page_id',
+            'cta_project_category',
+            'cta_project_id',
+            'cta_url',
+            'cta_target',
+            'is_active',
+            'pillarIds',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 13c. Collection Rules: /strategic_pillars/{pillarId} (Ordered Strategic Pillars Carousel Items + Per-Topic Background WebP)
+    match /strategic_pillars/{pillarId} {
+      allow get: if isValidId(pillarId) && ((existing().is_active == true && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(pillarId)
+        && isValidStrategicPillarDoc(incoming())
+        && incoming().id == pillarId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidStrategicPillarDoc(incoming())
+        && isValidId(pillarId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'display_number',
+            'title',
+            'description',
+            'image_url',
+            'mobile_image_url',
+            'image_alt',
+            'focal_position',
+            'image_original_name',
+            'image_size_original',
+            'image_size_optimized',
+            'image_width',
+            'image_height',
+            'display_order',
+            'is_active',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(pillarId) && isAdmin();
+    }
+
+    // 13d. Collection Rules: /footer_settings/{configId} (Singleton Global Footer Settings)
+    match /footer_settings/{configId} {
+      allow get: if isValidId(configId) && configId == 'global' && (existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'global'
+        && isValidFooterSettingsDoc(incoming())
+        && incoming().id == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidFooterSettingsDoc(incoming())
+        && isValidId(configId)
+        && configId == 'global'
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'organization_name',
+            'organization_description',
+            'logo_url',
+            'use_global_logo',
+            'logo_alt',
+            'logo_original_name',
+            'logo_file_size',
+            'logo_original_size',
+            'logo_width',
+            'logo_height',
+            'cta_text',
+            'cta_destination_type',
+            'cta_page_id',
+            'cta_url',
+            'cta_open_in_new_tab',
+            'cta_is_active',
+            'legal_information',
+            'show_admin_link',
+            'admin_link_label',
+            'exploreMenuIds',
+            'contactIds',
+            'locationIds',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 13e. Collection Rules: /footer_explore_menus/{menuId} (Ordered Footer Explore Navigation Links)
+    match /footer_explore_menus/{menuId} {
+      allow get: if isValidId(menuId) && ((existing().is_active == true && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(menuId)
+        && isValidFooterExploreMenuDoc(incoming())
+        && incoming().id == menuId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidFooterExploreMenuDoc(incoming())
+        && isValidId(menuId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'label',
+            'destination_type',
+            'page_id',
+            'section_anchor',
+            'url',
+            'open_in_new_tab',
+            'display_order',
+            'is_active',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(menuId) && isAdmin();
+    }
+
+    // 13f. Collection Rules: /footer_contacts/{contactId} (WIJNA Office & Feedback/Safeguarding Contacts)
+    match /footer_contacts/{contactId} {
+      allow get: if isValidId(contactId) && ((existing().is_active == true && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(contactId)
+        && isValidFooterContactDoc(incoming())
+        && incoming().id == contactId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidFooterContactDoc(incoming())
+        && isValidId(contactId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'contact_type',
+            'title',
+            'phone',
+            'email',
+            'display_scope',
+            'is_active',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(contactId) && isAdmin();
+    }
+
+    // 13g. Collection Rules: /organization_locations/{locationId} (Ordered WIJNA Hubs & Locations)
+    match /organization_locations/{locationId} {
+      allow get: if isValidId(locationId) && ((existing().is_active == true && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(locationId)
+        && isValidOrganizationLocationDoc(incoming())
+        && incoming().id == locationId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidOrganizationLocationDoc(incoming())
+        && isValidId(locationId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'location_name',
+            'region',
+            'display_order',
+            'is_active',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(locationId) && isAdmin();
+    }
+
+    // 13h. Collection Rules: /volunteers/{volunteerId} (International Volunteer Profiles & Stories)
+    match /volunteers/{volunteerId} {
+      allow get: if isValidId(volunteerId) && ((existing().status == 'published' && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(volunteerId)
+        && isValidVolunteerDoc(incoming())
+        && incoming().id == volunteerId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidVolunteerDoc(incoming())
+        && isValidId(volunteerId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'slug',
+            'country',
+            'service_year',
+            'role',
+            'placement_location',
+            'country_pair',
+            'quote',
+            'story_title',
+            'story_summary',
+            'full_story',
+            'story_link_text',
+            'story_url',
+            'image_url',
+            'original_image_url',
+            'image_alt',
+            'image_original_name',
+            'image_size_original',
+            'image_size_optimized',
+            'image_width',
+            'image_height',
+            'focal_position',
+            'focal_position_x',
+            'focal_position_y',
+            'status',
+            'show_on_homepage',
+            'display_order',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(volunteerId) && isAdmin();
+    }
+
+    // 13i. Collection Rules: /volunteer_stats/{statId} (International Volunteer Program Metrics)
+    match /volunteer_stats/{statId} {
+      allow get: if isValidId(statId) && ((existing().is_active == true && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(statId)
+        && isValidVolunteerStatDoc(incoming())
+        && incoming().id == statId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidVolunteerStatDoc(incoming())
+        && isValidId(statId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'value',
+            'suffix',
+            'label',
+            'display_order',
+            'is_active',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(statId) && isAdmin();
+    }
+
+    // 13j. Collection Rules: /volunteer_section_settings/{configId} (Singleton Volunteer Section Config)
+    match /volunteer_section_settings/{configId} {
+      allow get: if isValidId(configId) && configId == 'global' && ((existing().is_active == true && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'global'
+        && isValidVolunteerSectionSettingsDoc(incoming())
+        && incoming().id == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidVolunteerSectionSettingsDoc(incoming())
+        && isValidId(configId)
+        && configId == 'global'
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'section_eyebrow',
+            'section_title',
+            'section_description',
+            'cta_primary_text',
+            'cta_primary_destination_type',
+            'cta_primary_page_id',
+            'cta_primary_url',
+            'cta_primary_open_in_new_tab',
+            'cta_primary_is_active',
+            'cta_secondary_text',
+            'cta_secondary_destination_type',
+            'cta_secondary_page_id',
+            'cta_secondary_url',
+            'cta_secondary_open_in_new_tab',
+            'cta_secondary_is_active',
+            'is_active',
+            'volunteerIds',
+            'statIds',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 13k. Collection Rules: /team_members/{memberId} (Our Team Leadership, Core Staff & Board)
+    match /team_members/{memberId} {
+      allow get: if isValidId(memberId) && ((existing().status == 'published' && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(memberId)
+        && isValidTeamMemberDoc(incoming())
+        && incoming().id == memberId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidTeamMemberDoc(incoming())
+        && isValidId(memberId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'slug',
+            'role',
+            'group',
+            'hub_location',
+            'focus_area',
+            'tenure_label',
+            'bio',
+            'quote',
+            'image_url',
+            'image_alt',
+            'image_original_name',
+            'image_size_original',
+            'image_size_optimized',
+            'image_width',
+            'image_height',
+            'focal_position',
+            'photo_fit',
+            'status',
+            'display_order',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(memberId) && isAdmin();
+    }
+
+    // 13l. Collection Rules: /our_team_settings/{configId} (Singleton Our Team Page Config)
+    match /our_team_settings/{configId} {
+      allow get: if isValidId(configId) && configId == 'global' && ((existing().is_active == true && existing().visibility == 'public') || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'global'
+        && isValidOurTeamSettingsDoc(incoming())
+        && incoming().id == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidOurTeamSettingsDoc(incoming())
+        && isValidId(configId)
+        && configId == 'global'
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'hero_eyebrow',
+            'hero_title',
+            'hero_description',
+            'leadership_label',
+            'leadership_heading',
+            'leadership_description',
+            'core_staff_label',
+            'core_staff_heading',
+            'core_staff_description',
+            'board_label',
+            'board_heading',
+            'board_description',
+            'cta_eyebrow',
+            'cta_title',
+            'cta_description',
+            'cta_primary_text',
+            'cta_primary_page_id',
+            'cta_secondary_text',
+            'cta_secondary_page_id',
+            'is_active',
+            'memberIds',
+            'visibility',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 13m. Collection Rules: /site_pages/{pageKey} (Centralized Public Page CMS Bundles)
+    match /site_pages/{pageKey} {
+      allow get: if isValidId(pageKey)
+        && pageKey in ['partners', 'policies', 'institutional_work', 'programs']
+        && (resource == null || existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(pageKey)
+        && pageKey in ['partners', 'policies', 'institutional_work', 'programs']
+        && isValidSitePageDoc(incoming())
+        && incoming().id == pageKey
+        && incoming().page_key == pageKey
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidSitePageDoc(incoming())
+        && isValidId(pageKey)
+        && pageKey in ['partners', 'policies', 'institutional_work', 'programs']
+        && incoming().id == existing().id
+        && incoming().page_key == existing().page_key
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'version',
+            'content',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // 14. Collection Rules: /site_config/{configId}
+    match /site_config/{configId} {
+      allow get: if isValidId(configId) && (resource == null || existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && isValidNavigationIndex(incoming())
+        && incoming().id == configId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidNavigationIndex(incoming())
+        && isValidId(configId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'menuIds',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(configId) && isAdmin();
+    }
+
+    // 15. Collection Rules: /admins/{adminId}
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isBootstrappedSuperAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(adminId)
+        && isValidAdminRoleDoc(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isBootstrappedSuperAdmin();
+
+      allow update: if isValidAdminRoleDoc(incoming())
+        && isValidId(adminId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isBootstrappedSuperAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'role',
+            'authorUid',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() && isValidId(adminId) && isAdmin() && isBootstrappedSuperAdmin();
+    }
+  }
+}

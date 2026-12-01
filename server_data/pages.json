@@ -1,0 +1,629 @@
+[
+  {
+    "id": "page-envisioning-future",
+    "title": "Envisioning a Better Future: Restoring Dignity, Agroecology and Community Peace in Sigi Valley",
+    "slug": "envisioning-better-future",
+    "category": "Project Story",
+    "labelId": "label-project-story",
+    "labelName": "Project Story",
+    "projectId": "proj-agroecology",
+    "projectName": "Customary Agroecology & Sigi Basin Restoration",
+    "excerpt": "After earthquakes, soil liquefaction, and decades of commercial chemical dependency, smallholder farming families in Central Sulawesi are rebuilding their soil, renewing customary solidarity, and reclaiming food sovereignty.",
+    "featuredImage": "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?q=75&w=2069&auto=format&fit=crop",
+    "featuredImageAlt": "Terraced organic rice fields in Sigi Valley during golden afternoon harvest",
+    "featuredImageCaption": "Sigi Valley, Central Sulawesi — Farmer collectives cultivating organic heirloom rice using customary bio-fertilizers and zero synthetic chemicals.",
+    "featuredImageCredit": "Photo: WIJNA / Denny Kristianto",
+    "author": "Ibu Nurhayati & Denny Kristianto",
+    "authorRole": "Community Agroecology Organizer & Field Lead",
+    "authorAvatarUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=75&w=400&auto=format&fit=crop",
+    "authorBio": "Nurhayati leads the Women Farmer Seed Guardians in Sigi. Denny Kristianto has accompanied grassroots community resilience programs across Eastern Indonesia since 2018.",
+    "photographerName": "Denny Kristianto",
+    "photographerCredit": "WIJNA / Denny Kristianto",
+    "organization": "Yayasan Wahana Wijnamurti Indonesia",
+    "location": "Sigi Valley, Central Sulawesi",
+    "region": "Central Sulawesi",
+    "country": "Indonesia",
+    "date": "20 August 2026",
+    "publishedDateISO": "2026-08-20",
+    "readTimeMinutes": 5,
+    "status": "published",
+    "featured": true,
+    "placements": [
+      "homepage_featured",
+      "stories_drawer",
+      "impact_section"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "When the ground liquefied beneath Sigi in 2018, it shattered not only irrigation canals and wooden homes, but also the fragile illusion that chemical-dependent monoculture could guarantee food security. As commercial supply chains collapsed, farming families discovered that chemical fertilizers had left their soil compacted and dead. In the midst of rubble and grief, women elders opened their grandmothers’ woven bamboo baskets, distributing heirloom seed varieties that had survived in the highlands for three centuries."
+      },
+      {
+        "id": "b2",
+        "type": "blockquote",
+        "content": "Our land was broken open, but our memories remained intact. The soil does not need synthetic poisons to feed our children; it only needs our respect, our native seeds, and our collective hands working without fear.",
+        "quoteAuthor": "Ibu Nurhayati",
+        "quoteRole": "Head of Women Farmer Seed Guardians"
+      },
+      {
+        "id": "b3",
+        "type": "heading",
+        "headingLevel": "h2",
+        "content": "Reclaiming Soil Biology: The Indigenous Microorganism Commons"
+      },
+      {
+        "id": "b4",
+        "type": "paragraph",
+        "content": "Together with WIJNA agroecology facilitators, twelve farmer groups established community bio-fertilizer kitchens in village pavilions. Utilizing bamboo leaf litter, discarded coconut water, and forest rhizosphere bacteria, they fermented indigenous liquid bio-fertilizers. Within two harvest cycles, soil organic carbon rebounded from 0.8% to 3.4%, and yield per hectare exceeded chemical benchmarks by 28%."
+      },
+      {
+        "id": "b5",
+        "type": "image",
+        "imageUrl": "https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=1200&q=75",
+        "imageAlt": "Hands cradling harvested organic rice grains in Sigi",
+        "imageCaption": "Heirloom black and red rice varieties cultivated without chemical pesticides, Sigi Valley.",
+        "imageCredit": "Photo: WIJNA Field Archive"
+      },
+      {
+        "id": "b6",
+        "type": "keyTakeaways",
+        "items": [
+          "Over 14 drought-resilient heirloom varieties systematically cataloged and banked in community granaries.",
+          "Zero synthetic pesticides utilized across 85 hectares of organic village cultivation.",
+          "Community emergency grain reserve supplying 420 families with nutritional security."
+        ]
+      }
+    ],
+    "tags": [
+      "Agroecology",
+      "Food Sovereignty",
+      "Disaster Recovery",
+      "Central Sulawesi"
+    ],
+    "relatedStorySlugs": [
+      "voices-of-peace-ambon",
+      "sasi-laut-flores",
+      "indigenous-agroecology-papua"
+    ],
+    "createdAt": "2026-08-15T08:00:00.000Z",
+    "updatedAt": "2026-08-20T10:30:00.000Z",
+    "publishedAt": "2026-08-20T10:30:00.000Z"
+  },
+  {
+    "id": "page-ambon-peace",
+    "title": "Voices of Peace: Ambon Maritime Cooperative",
+    "slug": "voices-of-peace-ambon",
+    "category": "Community Story",
+    "labelId": "label-community-story",
+    "labelName": "Community Story",
+    "projectId": "proj-peacebuilding",
+    "projectName": "Community Peacebuilding Initiative",
+    "excerpt": "How former polarized youth groups in Ambon formed joint maritime cooperative enterprises, turning historic divisions into economic unity.",
+    "featuredImage": "https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=75&w=1200&auto=format&fit=crop",
+    "featuredImageAlt": "Fishermen casting nets at sunrise over Ambon Bay",
+    "featuredImageCaption": "Ambon Bay, Maluku — Inter-village artisanal fishing cooperative navigating shared coastal waters.",
+    "featuredImageCredit": "Photo: WIJNA / Pieter Tuhumena",
+    "author": "Rev. Pieter Tuhumena",
+    "authorRole": "Peace Facilitator",
+    "organization": "Maluku Inter-Faith Alliance & WIJNA",
+    "location": "Ambon, Maluku",
+    "region": "Maluku",
+    "country": "Indonesia",
+    "date": "14 August 2026",
+    "publishedDateISO": "2026-08-14",
+    "readTimeMinutes": 4,
+    "status": "published",
+    "featured": true,
+    "placements": [
+      "homepage_featured",
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "For decades, the waters of Ambon Bay supported generations of fisherfolk who lived peacefully under the customary alliance of Pela Gandong. However, past communal conflicts left deep scars and divided fishing grounds. In 2022, young community organizers began sitting together by the harbor, discovering that common economic challenges mattered far more than inherited prejudices."
+      },
+      {
+        "id": "b2",
+        "type": "blockquote",
+        "content": "When we fish in the same deep waters and face the same storms, the only thing that saves the boat is trusting the person at the helm beside you.",
+        "quoteAuthor": "Bapak Marcus Patty",
+        "quoteRole": "Village Fisher Elder, Passo-Batumerah Alliance"
+      },
+      {
+        "id": "b3",
+        "type": "pillars",
+        "pillars": [
+          {
+            "number": "01",
+            "title": "Shared Fishery Cooperatives",
+            "text": "Joint cold-storage facilities managed rotationally by Muslim and Christian youth."
+          },
+          {
+            "number": "02",
+            "title": "Traditional Customary Pela Revival",
+            "text": "Re-affirming ancestral peace covenants through community rituals and maritime stewardship."
+          },
+          {
+            "number": "03",
+            "title": "Youth Conflict De-escalation",
+            "text": "Training 60+ boat captains as rapid mediation focal points across the bay."
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "Peacebuilding",
+      "Maluku",
+      "Customary Pela",
+      "Youth Leadership"
+    ],
+    "relatedStorySlugs": [
+      "envisioning-better-future",
+      "sasi-laut-flores",
+      "tenun-gandong-maluku"
+    ],
+    "createdAt": "2026-08-10T08:00:00.000Z",
+    "updatedAt": "2026-08-14T10:30:00.000Z",
+    "publishedAt": "2026-08-14T10:30:00.000Z"
+  },
+  {
+    "id": "page-sasi-flores",
+    "title": "Guarding the Marine Commons: Customary Sasi Laut in East Flores",
+    "slug": "sasi-laut-flores",
+    "category": "Field Dispatch",
+    "labelId": "label-field-dispatch",
+    "labelName": "Field Dispatch",
+    "projectId": "proj-sasi-marine",
+    "projectName": "Customary Sasi Laut & Marine Commons Stewardship",
+    "excerpt": "Revitalizing customary marine conservation laws in East Flores where artisanal fishers enforce seasonal harvesting closures to preserve reef ecosystems.",
+    "featuredImage": "https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?auto=format&fit=crop&w=1200&q=75",
+    "featuredImageAlt": "Artisanal outrigger wooden canoe resting on shallow coral waters in East Flores",
+    "featuredImageCaption": "East Flores — Customary fishing territory protected under traditional Sasi Laut covenants.",
+    "featuredImageCredit": "Photo: WIJNA Documentation",
+    "author": "Maria Goreti & Laurensius Fernandez",
+    "authorRole": "Customary Marine Advocates",
+    "organization": "Lembaga Adat Nelayan Tradisional Flores Timur",
+    "location": "East Flores, Nusa Tenggara Timur",
+    "region": "Nusa Tenggara Timur",
+    "country": "Indonesia",
+    "date": "08 August 2026",
+    "publishedDateISO": "2026-08-08",
+    "readTimeMinutes": 5,
+    "status": "published",
+    "featured": true,
+    "placements": [
+      "homepage_featured",
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "In the coastal settlements of East Flores, the sea is not viewed merely as a resource to extract, but as an ancestral relative entitled to sacred rest. For generations, the customary law of Sasi Laut governed marine harvesting, designating strict multi-month closures where no hook or net could enter the reef."
+      },
+      {
+        "id": "b2",
+        "type": "blockquote",
+        "content": "When we declare Sasi closed, the reef breathes again. When we open Sasi together, every household receives their rightful share in joy.",
+        "quoteAuthor": "Mama Theresia Lamablawa",
+        "quoteRole": "Village Elder & Weaving Keeper"
+      }
+    ],
+    "tags": [
+      "Marine Conservation",
+      "Customary Sasi",
+      "Flores",
+      "Field Dispatch"
+    ],
+    "relatedStorySlugs": [
+      "voices-of-peace-ambon",
+      "tenun-gandong-maluku"
+    ],
+    "createdAt": "2026-08-01T08:00:00.000Z",
+    "updatedAt": "2026-08-08T10:30:00.000Z",
+    "publishedAt": "2026-08-08T10:30:00.000Z"
+  },
+  {
+    "id": "page-tenun-gandong",
+    "title": "Tenun Gandong: Women Weaving Pluralism and Memory in Seram",
+    "slug": "tenun-gandong-maluku",
+    "category": "Community Story",
+    "labelId": "label-community-story",
+    "labelName": "Community Story",
+    "projectId": "proj-weaving-culture",
+    "projectName": "Women Cultural Heritage & Natural Dyes Stewardship",
+    "excerpt": "In post-conflict villages of Seram Island, Christian and Muslim master weavers sit at shared back-strap looms to revive botanical dyes and ancestral geometric motifs.",
+    "featuredImage": "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?q=75&w=1200&auto=format&fit=crop",
+    "featuredImageAlt": "Master weaver hands carefully sorting naturally dyed indigo yarn on backstrap loom",
+    "featuredImageCaption": "Seram Island, Maluku — Natural indigo and mahogany bark threads woven in ancestral solidarity.",
+    "featuredImageCredit": "Photo: WIJNA / Clara Müller",
+    "author": "Mama Martha Salampessy & Aminah Latuconsina",
+    "authorRole": "Master Weavers",
+    "organization": "Sanggar Tenun Gandong Seram",
+    "location": "Seram Island, Maluku",
+    "region": "Maluku",
+    "country": "Indonesia",
+    "date": "28 July 2026",
+    "publishedDateISO": "2026-07-28",
+    "readTimeMinutes": 5,
+    "status": "published",
+    "featured": true,
+    "placements": [
+      "homepage_featured",
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "On the wooden verandas of Hitu and Laha in Seram Island, the rhythmic clack of backstrap looms is more than artisan craft: it is a living peace agreement woven in indigo and wild ginger bark."
+      }
+    ],
+    "tags": [
+      "Women Weavers",
+      "Cultural Heritage",
+      "Maluku",
+      "Peacebuilding"
+    ],
+    "relatedStorySlugs": [
+      "voices-of-peace-ambon",
+      "sasi-laut-flores"
+    ],
+    "createdAt": "2026-07-20T08:00:00.000Z",
+    "updatedAt": "2026-07-28T10:30:00.000Z",
+    "publishedAt": "2026-07-28T10:30:00.000Z"
+  },
+  {
+    "id": "page-marapi-youth",
+    "title": "Rising from the Ash: Youth-Led Volcano Early Warning at Mount Marapi",
+    "slug": "youth-early-warning-marapi",
+    "category": "Impact Story",
+    "labelId": "label-impact-story",
+    "labelName": "Impact Story",
+    "projectId": "proj-volcano-early-warning",
+    "projectName": "Youth Volcano Early Warning & Community Disaster Resilience",
+    "excerpt": "Equipped with VHF handheld radios, slope monitoring sensors, and indigenous meteorological signs, village youth built a community-run safety umbrella.",
+    "featuredImage": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=75",
+    "featuredImageAlt": "Volcanic mountain ridge with dense customary pine forest in West Sumatra",
+    "featuredImageCaption": "Nagari Marapi, West Sumatra — Youth radio monitoring team overlooking volcano ridges.",
+    "featuredImageCredit": "Photo: WIJNA Disaster Response Team",
+    "author": "Rahmat Hidayat & Sarah Chen",
+    "authorRole": "Community Disaster Resilience Coordinator & Volunteer",
+    "organization": "Jaringan Relawan Siaga Nagari Marapi",
+    "location": "Mount Marapi, West Sumatra",
+    "region": "West Sumatra",
+    "country": "Indonesia",
+    "date": "12 July 2026",
+    "publishedDateISO": "2026-07-12",
+    "readTimeMinutes": 4,
+    "status": "published",
+    "featured": true,
+    "placements": [
+      "homepage_featured",
+      "impact_section"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "When Mount Marapi rumbles in West Sumatra, government sirens often do not reach remote slope hamlets tucked between river valleys. In response, village youth established a volunteer radio network paired with customary evacuation routes."
+      }
+    ],
+    "tags": [
+      "Disaster Resilience",
+      "Youth Early Warning",
+      "West Sumatra"
+    ],
+    "relatedStorySlugs": [
+      "envisioning-better-future",
+      "sasi-laut-flores"
+    ],
+    "createdAt": "2026-07-05T08:00:00.000Z",
+    "updatedAt": "2026-07-12T10:30:00.000Z",
+    "publishedAt": "2026-07-12T10:30:00.000Z"
+  },
+  {
+    "id": "page-papua-agroforestry",
+    "title": "Walking With the Forest: Customary Agroforestry in Keerom, Papua",
+    "slug": "indigenous-agroecology-papua",
+    "category": "Field Dispatch",
+    "labelId": "label-field-dispatch",
+    "labelName": "Field Dispatch",
+    "projectId": "proj-peacebuilding",
+    "projectName": "Community Peacebuilding Initiative",
+    "excerpt": "Indigenous youth in Keerom combine ancestral botanical mapping with participatory digital mapping to protect biodiversity hotspots against industrial encroachment.",
+    "featuredImage": "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=75&w=1200&auto=format&fit=crop",
+    "featuredImageAlt": "Towering rainforest canopy and ancient trees in Keerom customary lands",
+    "featuredImageCaption": "Keerom Customary Forest, Papua — Protecting sacred watershed trees and vanilla polyculture.",
+    "featuredImageCredit": "Photo: WIJNA Papua Hub",
+    "author": "Yohanes Tafor & WIJNA Papua Team",
+    "authorRole": "Customary Land Advocate",
+    "organization": "Aliansi Masyarakat Adat Keerom",
+    "location": "Keerom Regency, Papua",
+    "region": "Papua",
+    "country": "Indonesia",
+    "date": "25 June 2026",
+    "publishedDateISO": "2026-06-25",
+    "readTimeMinutes": 5,
+    "status": "published",
+    "featured": true,
+    "placements": [
+      "homepage_featured",
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "In the deep customary forests of Keerom near the border of Papua New Guinea, young indigenous guardians are documenting wild sago varieties, medicinal canopy vines, and sustainable shade-grown vanilla groves."
+      }
+    ],
+    "tags": [
+      "Agroforestry",
+      "Papua",
+      "Indigenous Sovereignty",
+      "Biodiversity"
+    ],
+    "relatedStorySlugs": [
+      "envisioning-better-future",
+      "sasi-laut-flores"
+    ],
+    "createdAt": "2026-06-18T08:00:00.000Z",
+    "updatedAt": "2026-06-25T10:30:00.000Z",
+    "publishedAt": "2026-06-25T10:30:00.000Z"
+  },
+  {
+    "id": "page-clara-volunteer",
+    "title": "Walking in Kinship: Clara Müller’s Volunteer Journey in Flores",
+    "slug": "clara-muller-flores-volunteer",
+    "category": "Volunteer Story",
+    "labelId": "label-volunteer-story",
+    "labelName": "Volunteer Story",
+    "projectId": "proj-volunteer-exchange",
+    "projectName": "Global Shared Learning & Reciprocal Solidarity",
+    "excerpt": "Clara Müller spent 12 months with the women weavers of Sikka, documenting natural dye flora and learning how traditional motifs carry ancestral cosmologies.",
+    "featuredImage": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=75&w=800&auto=format&fit=crop",
+    "featuredImageAlt": "Portrait of Clara Müller smiling in woven ikat scarf in Flores",
+    "featuredImageCaption": "Maumere, Flores — Clara Müller learning natural indigo vat preparation with Mama Theresia.",
+    "featuredImageCredit": "Photo: Eirene Peace Corps / WIJNA",
+    "author": "Clara Müller",
+    "authorRole": "International Volunteer from Germany",
+    "organization": "Eirene Peace Corps & WIJNA",
+    "location": "Maumere, East Nusa Tenggara",
+    "region": "Nusa Tenggara Timur",
+    "country": "Indonesia",
+    "date": "10 June 2026",
+    "publishedDateISO": "2026-06-10",
+    "readTimeMinutes": 6,
+    "status": "published",
+    "featured": true,
+    "placements": [
+      "volunteers_section",
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "I arrived in Maumere thinking I was there to help document botanical plants. Within two weeks, Mama Theresia took my hands and showed me that natural dyes are not just chemistry—they are a prayer of gratitude to the earth."
+      },
+      {
+        "id": "b2",
+        "type": "blockquote",
+        "content": "Volunteering with WIJNA is never about being a savior. It is about sitting on the bamboo mat, listening with an open heart, and allowing yourself to be transformed.",
+        "quoteAuthor": "Clara Müller",
+        "quoteRole": "Volunteer 2024–2025"
+      }
+    ],
+    "tags": [
+      "International Volunteer",
+      "Flores",
+      "Cultural Exchange",
+      "Natural Dyes"
+    ],
+    "relatedStorySlugs": [
+      "tenun-gandong-maluku",
+      "sasi-laut-flores"
+    ],
+    "createdAt": "2026-06-01T08:00:00.000Z",
+    "updatedAt": "2026-06-10T10:30:00.000Z",
+    "publishedAt": "2026-06-10T10:30:00.000Z"
+  },
+  {
+    "id": "page-marcus-volunteer",
+    "title": "Learning from the Ocean: Marcus Thorne’s Accompaniment in Ambon",
+    "slug": "marcus-thorne-volunteer",
+    "category": "Volunteer Story",
+    "labelId": "label-volunteer-story",
+    "labelName": "Volunteer Story",
+    "projectId": "proj-volunteer-exchange",
+    "projectName": "Global Shared Learning & Reciprocal Solidarity",
+    "excerpt": "Canadian volunteer Marcus Thorne lived alongside artisanal fishers in Ambon, facilitating maritime mapping and learning deep lessons in patience and hospitality.",
+    "featuredImage": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=75&w=800&auto=format&fit=crop",
+    "featuredImageAlt": "Portrait of Marcus Thorne on wooden fishing pier in Ambon",
+    "featuredImageCaption": "Ambon Bay — Marcus Thorne collaborating on community participatory maritime mapping.",
+    "featuredImageCredit": "Photo: WIJNA Maluku Hub",
+    "author": "Marcus Thorne",
+    "authorRole": "International Volunteer from Canada",
+    "organization": "MCC & WIJNA",
+    "location": "Ambon Bay, Maluku",
+    "region": "Maluku",
+    "country": "Indonesia",
+    "date": "22 May 2026",
+    "publishedDateISO": "2026-05-22",
+    "readTimeMinutes": 5,
+    "status": "published",
+    "featured": false,
+    "placements": [
+      "volunteers_section",
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "Living for eight months in a small coastal fishing village taught me that real community strength is not measured in physical infrastructure, but in the unconditional warmth with which neighbors welcome the stranger."
+      }
+    ],
+    "tags": [
+      "Volunteer Story",
+      "Maluku",
+      "Cross-Cultural",
+      "Marine Mapping"
+    ],
+    "relatedStorySlugs": [
+      "voices-of-peace-ambon",
+      "clara-muller-flores-volunteer"
+    ],
+    "createdAt": "2026-05-15T08:00:00.000Z",
+    "updatedAt": "2026-05-22T10:30:00.000Z",
+    "publishedAt": "2026-05-22T10:30:00.000Z"
+  },
+  {
+    "id": "page-learning-muria",
+    "title": "Learning Through Dialogue: Interfaith Youth Circles in Mount Muria",
+    "slug": "learning-dialogue-muria",
+    "category": "Learning",
+    "labelId": "label-learning",
+    "labelName": "Learning",
+    "projectId": "proj-peacebuilding",
+    "projectName": "Community Peacebuilding Initiative",
+    "excerpt": "Key evaluative findings from two years of facilitated interfaith coffee plantation work circles between Islamic and Christian boarding schools in Central Java.",
+    "featuredImage": "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=75&w=1200&auto=format&fit=crop",
+    "featuredImageAlt": "Youth participants laughing in a circle surrounded by shade-grown coffee bushes",
+    "featuredImageCaption": "Mount Muria, Central Java — Joint agroforestry cultivation breaking down historical stereotypes.",
+    "featuredImageCredit": "Photo: WIJNA Learning Unit",
+    "author": "Ahmad Fauzi & Denny Kristianto",
+    "authorRole": "Participatory Research Fellows",
+    "organization": "WIJNA Applied Learning Unit",
+    "location": "Mount Muria, Central Java",
+    "region": "Central Java",
+    "country": "Indonesia",
+    "date": "05 May 2026",
+    "publishedDateISO": "2026-05-05",
+    "readTimeMinutes": 4,
+    "status": "published",
+    "featured": false,
+    "placements": [
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "When theological debates stall, working shoulder to shoulder in organic coffee terraces dissolves inter-group friction. Our multi-year participatory evaluation reveals how tangible shared tasks build durable social bonds."
+      }
+    ],
+    "tags": [
+      "Learning",
+      "Interfaith Dialogue",
+      "Participatory Research",
+      "Central Java"
+    ],
+    "relatedStorySlugs": [
+      "voices-of-peace-ambon",
+      "envisioning-better-future"
+    ],
+    "createdAt": "2026-04-28T08:00:00.000Z",
+    "updatedAt": "2026-05-05T10:30:00.000Z",
+    "publishedAt": "2026-05-05T10:30:00.000Z"
+  },
+  {
+    "id": "page-reflection-ecology",
+    "title": "Living Between Sacred Water and Living Soil: A Customary Biocultural Reflection",
+    "slug": "reflection-customary-ecology",
+    "category": "Reflection",
+    "labelId": "label-reflection",
+    "labelName": "Reflection",
+    "projectId": "proj-agroecology",
+    "projectName": "Customary Agroecology & Sigi Basin Restoration",
+    "excerpt": "An editorial reflection on how customary spiritualities across the Indonesian archipelago frame human beings as stewards and custodians of the ecological commons.",
+    "featuredImage": "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?q=75&w=1200&auto=format&fit=crop",
+    "featuredImageAlt": "Clean mountain river flowing through customary sacred grove",
+    "featuredImageCaption": "Sacred watershed grove preserved by indigenous forest bylaws.",
+    "featuredImageCredit": "Photo: WIJNA Field Archive",
+    "author": "Denny Kristianto",
+    "authorRole": "Field Coordinator & Editorial Lead",
+    "organization": "Yayasan Wahana Wijnamurti Indonesia",
+    "location": "Yogyakarta & Jakarta",
+    "region": "Java",
+    "country": "Indonesia",
+    "date": "18 April 2026",
+    "publishedDateISO": "2026-04-18",
+    "readTimeMinutes": 4,
+    "status": "published",
+    "featured": false,
+    "placements": [
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "Across centuries, Indonesian customary wisdom has held that soil is not a commodity and water is not a private asset. In our modern rush toward development, rediscovering this reverence is the foundational first step toward lasting peace."
+      }
+    ],
+    "tags": [
+      "Reflection",
+      "Biocultural Ethics",
+      "Peace Philosophy"
+    ],
+    "relatedStorySlugs": [
+      "envisioning-better-future",
+      "indigenous-agroecology-papua"
+    ],
+    "createdAt": "2026-04-10T08:00:00.000Z",
+    "updatedAt": "2026-04-18T10:30:00.000Z",
+    "publishedAt": "2026-04-18T10:30:00.000Z"
+  },
+  {
+    "id": "page-update-seed-prep",
+    "title": "Field Brief: Dry Season Seed Granary Preparedness Across Central Sulawesi",
+    "slug": "update-dry-season-seed-prep",
+    "category": "Update",
+    "labelId": "label-update",
+    "labelName": "Update",
+    "projectId": "proj-agroecology",
+    "projectName": "Customary Agroecology & Sigi Basin Restoration",
+    "excerpt": "Twelve farmer collectives in Sigi completed solar grain storage upgrades to safeguard 8 metric tons of drought-resistant seeds ahead of forecasted El Niño cycles.",
+    "featuredImage": "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=75",
+    "featuredImageAlt": "Golden grain storage bags lined up in village community cooperative",
+    "featuredImageCaption": "Sigi Seed Bank — Solar-dried heirloom grain storage facility.",
+    "featuredImageCredit": "Photo: WIJNA Field Brief",
+    "author": "WIJNA Field Communications",
+    "authorRole": "Disaster Preparedness Desk",
+    "organization": "Yayasan Wahana Wijnamurti Indonesia",
+    "location": "Sigi Valley, Central Sulawesi",
+    "region": "Central Sulawesi",
+    "country": "Indonesia",
+    "date": "02 April 2026",
+    "publishedDateISO": "2026-04-02",
+    "readTimeMinutes": 3,
+    "status": "published",
+    "featured": false,
+    "placements": [
+      "stories_drawer"
+    ],
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "content": "In anticipation of the extended dry season, women seed guardians in Sigi have completed community grain silo inspections and moisture tests across five village hubs, securing essential food reserves."
+      }
+    ],
+    "tags": [
+      "Update",
+      "Seed Bank",
+      "Climate Adaptation"
+    ],
+    "relatedStorySlugs": [
+      "envisioning-better-future"
+    ],
+    "createdAt": "2026-03-28T08:00:00.000Z",
+    "updatedAt": "2026-04-02T10:30:00.000Z",
+    "publishedAt": "2026-04-02T10:30:00.000Z"
+  }
+]

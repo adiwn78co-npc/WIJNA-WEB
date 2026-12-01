@@ -1,0 +1,212 @@
+[
+  {
+    "id": "hero-slide-01",
+    "slide_number": "01",
+    "title": "Walking Together for Peace and Resilience",
+    "description": "Wahana Wijnamurti Indonesia works alongside communities and partners across Indonesia to strengthen peace, resilience, dignity, and sustainable change.",
+    "image_url": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1440&q=78",
+    "image_alt": "Indonesian rural landscape and community living in harmony",
+    "image_original_name": "ntt-community-resilience.jpg",
+    "image_size_original": 1842600,
+    "image_size_optimized": 248400,
+    "image_width": 1920,
+    "image_height": 1280,
+    "image_focal_position": "center",
+    "display_order": 1,
+    "is_active": true,
+    "cta_buttons": [
+      {
+        "id": "cta-01-primary",
+        "hero_id": "hero-slide-01",
+        "button_text": "Partner With Us",
+        "destination_type": "internal_page",
+        "page_id": "give-peace-a-chance",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 1,
+        "is_active": true
+      },
+      {
+        "id": "cta-01-secondary",
+        "hero_id": "hero-slide-01",
+        "button_text": "Our Vision & Mission",
+        "destination_type": "internal_page",
+        "page_id": "about",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 2,
+        "is_active": true
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "hero-slide-02",
+    "slide_number": "02",
+    "title": "We Walk With Local Communities",
+    "description": "WIJNA works alongside communities, local organizations, faith communities, and partners to understand local realities, strengthen local leadership, and develop sustainable responses.",
+    "image_url": "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1440&q=78",
+    "image_alt": "Community members engaged in deep listening and participatory dialogue in Indonesia",
+    "image_original_name": "sulawesi-listening-circle.jpg",
+    "image_size_original": 1620400,
+    "image_size_optimized": 218900,
+    "image_width": 1920,
+    "image_height": 1280,
+    "image_focal_position": "center",
+    "display_order": 2,
+    "is_active": true,
+    "cta_buttons": [
+      {
+        "id": "cta-02-primary",
+        "hero_id": "hero-slide-02",
+        "button_text": "Partner With Us",
+        "destination_type": "internal_page",
+        "page_id": "give-peace-a-chance",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 1,
+        "is_active": true
+      },
+      {
+        "id": "cta-02-secondary",
+        "hero_id": "hero-slide-02",
+        "button_text": "Learn More",
+        "destination_type": "internal_page",
+        "page_id": "about",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 2,
+        "is_active": true
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "hero-slide-03",
+    "slide_number": "03",
+    "title": "From Crisis Response to Lasting Peace",
+    "description": "WIJNA works across humanitarian response, peacebuilding, community development, capacity strengthening, and research and learning.",
+    "image_url": "https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1440&q=78",
+    "image_alt": "Humanitarian and community resilience work in rural Indonesia",
+    "image_original_name": "west-sumatra-crisis-response.jpg",
+    "image_size_original": 1945200,
+    "image_size_optimized": 264100,
+    "image_width": 1920,
+    "image_height": 1280,
+    "image_focal_position": "center",
+    "display_order": 3,
+    "is_active": true,
+    "cta_buttons": [
+      {
+        "id": "cta-03-primary",
+        "hero_id": "hero-slide-03",
+        "button_text": "Partner With Us",
+        "destination_type": "internal_page",
+        "page_id": "give-peace-a-chance",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 1,
+        "is_active": true
+      },
+      {
+        "id": "cta-03-secondary",
+        "hero_id": "hero-slide-03",
+        "button_text": "What We Do",
+        "destination_type": "internal_page",
+        "page_id": "about",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 2,
+        "is_active": true
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "hero-slide-04",
+    "slide_number": "04",
+    "title": "Peace Begins With the Courage to Listen",
+    "description": "Change begins when people have space to tell their stories, listen to one another, and shape solutions together.",
+    "image_url": "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1440&q=78",
+    "image_alt": "A quiet, heartfelt community dialogue circle in an Indonesian village",
+    "image_original_name": "maluku-dialogue-circle.jpg",
+    "image_size_original": 1589000,
+    "image_size_optimized": 204500,
+    "image_width": 1920,
+    "image_height": 1280,
+    "image_focal_position": "center",
+    "display_order": 4,
+    "is_active": true,
+    "cta_buttons": [
+      {
+        "id": "cta-04-primary",
+        "hero_id": "hero-slide-04",
+        "button_text": "Partner With Us",
+        "destination_type": "internal_page",
+        "page_id": "give-peace-a-chance",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 1,
+        "is_active": true
+      },
+      {
+        "id": "cta-04-secondary",
+        "hero_id": "hero-slide-04",
+        "button_text": "Read Our Stories",
+        "destination_type": "internal_page",
+        "page_id": "stories",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 2,
+        "is_active": true
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "hero-slide-05",
+    "slide_number": "05",
+    "title": "We Believe in Walking Further Together",
+    "description": "Sustainable change is built through relationships with communities, local organizations, faith communities, international partners, donors, government, researchers, and civil society.",
+    "image_url": "https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1440&q=78",
+    "image_alt": "A diverse group of partners, community leaders, and advocates standing together",
+    "image_original_name": "wijna-partnerships-network.jpg",
+    "image_size_original": 1712800,
+    "image_size_optimized": 229600,
+    "image_width": 1920,
+    "image_height": 1280,
+    "image_focal_position": "center",
+    "display_order": 5,
+    "is_active": true,
+    "cta_buttons": [
+      {
+        "id": "cta-05-primary",
+        "hero_id": "hero-slide-05",
+        "button_text": "Partner With Us",
+        "destination_type": "internal_page",
+        "page_id": "give-peace-a-chance",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 1,
+        "is_active": true
+      },
+      {
+        "id": "cta-05-secondary",
+        "hero_id": "hero-slide-05",
+        "button_text": "Explore Partnerships",
+        "destination_type": "internal_page",
+        "page_id": "faith-based-partner",
+        "custom_url": null,
+        "open_in_new_tab": false,
+        "display_order": 2,
+        "is_active": true
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+]

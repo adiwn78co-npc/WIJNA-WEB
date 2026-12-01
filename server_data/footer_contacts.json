@@ -1,0 +1,24 @@
+[
+  {
+    "id": "contact-office",
+    "contact_type": "office",
+    "title": "WIJNA OFFICE",
+    "phone": "+62-21-3192-4890",
+    "email": "office@wijna.org",
+    "display_scope": "footer_only",
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  },
+  {
+    "id": "contact-safeguarding",
+    "contact_type": "safeguarding",
+    "title": "FEEDBACK & SAFEGUARDING",
+    "phone": "+62-811-9456-2026",
+    "email": "safeguarding@wijna.org",
+    "display_scope": "all_pages",
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  }
+]

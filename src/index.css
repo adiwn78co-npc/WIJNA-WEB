@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-dm-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outfit: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-lora: "Lora", Georgia, Cambria, serif;
+  --color-mcc-teal: #27A5BD;
+  --color-mcc-teal-dark: #1E8A9E;
+  --color-mcc-olive: #3C5D24;
+  --color-mcc-olive-dark: #2C461A;
+  --color-mcc-gold: #F8B416;
+  --color-mcc-gold-hover: #E5A209;
+  --color-mcc-charcoal: #221F1F;
+  --color-mcc-warm-bg: #F9F8F4;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: #221F1F;
+    background-color: #FFFFFF;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-sans);
+  }
+}
+
+/* Custom editorial text link with warm MCC underline */
+.editorial-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #FFFFFF;
+  text-decoration: none;
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.editorial-link::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: #F8B416;
+  transition: width 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.editorial-link:hover {
+  color: #F8B416;
+}
+
+.editorial-link:hover::after {
+  width: 100%;
+}
+
+.editorial-link-dark {
+  color: #221F1F;
+}
+
+.editorial-link-dark:hover {
+  color: #1E8A9E;
+}
+
+.editorial-link-dark::after {
+  background: #27A5BD;
+}
+
+@keyframes carouselProgress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-carousel-progress {
+  animation: carouselProgress 6.5s linear infinite;
+}
+
+/* Smooth continuous vertical collage motion (GPU-composited) */
+@keyframes collageScrollUp {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes collageScrollDown {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.collage-track-up {
+  animation: collageScrollUp 34s linear infinite;
+  will-change: transform;
+}
+
+.collage-track-down {
+  animation: collageScrollDown 38s linear infinite;
+  will-change: transform;
+}
+
+.collage-stage:hover .collage-track-up,
+.collage-stage:hover .collage-track-down {
+  animation-play-state: paused;
+}
+
+/* Smooth continuous rightward marquee for Grant Partners */
+@keyframes grantMarqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.grant-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: grantMarqueeRight 42s linear infinite;
+  will-change: transform;
+}
+
+.grant-marquee-stage:hover .grant-marquee-track,
+.grant-marquee-stage[data-paused='true'] .grant-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collage-track-up,
+  .collage-track-down,
+  .grant-marquee-track {
+    animation: none;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-headline-shadow {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.32);
+}
+
+.testimony-photo-scrim {
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.18) 38%,
+    rgba(0, 0, 0, 0) 68%
+  );
+}
+
+/* Responsive Hero Image Focal Point & Interactive Pin Utilities */
+.hero-focal-img {
+  object-fit: cover;
+  object-position: var(--focal-x, 50%) var(--focal-y, 50%);
+}
+
+.focal-pin {
+  left: var(--pin-x, 50%);
+  top: var(--pin-y, 50%);
+}
+
+.focal-x-0 { --focal-x: 0%; --pin-x: 0%; }
+.focal-x-5 { --focal-x: 5%; --pin-x: 5%; }
+.focal-x-10 { --focal-x: 10%; --pin-x: 10%; }
+.focal-x-15 { --focal-x: 15%; --pin-x: 15%; }
+.focal-x-20 { --focal-x: 20%; --pin-x: 20%; }
+.focal-x-25 { --focal-x: 25%; --pin-x: 25%; }
+.focal-x-30 { --focal-x: 30%; --pin-x: 30%; }
+.focal-x-35 { --focal-x: 35%; --pin-x: 35%; }
+.focal-x-40 { --focal-x: 40%; --pin-x: 40%; }
+.focal-x-45 { --focal-x: 45%; --pin-x: 45%; }
+.focal-x-50 { --focal-x: 50%; --pin-x: 50%; }
+.focal-x-55 { --focal-x: 55%; --pin-x: 55%; }
+.focal-x-60 { --focal-x: 60%; --pin-x: 60%; }
+.focal-x-65 { --focal-x: 65%; --pin-x: 65%; }
+.focal-x-70 { --focal-x: 70%; --pin-x: 70%; }
+.focal-x-75 { --focal-x: 75%; --pin-x: 75%; }
+.focal-x-80 { --focal-x: 80%; --pin-x: 80%; }
+.focal-x-85 { --focal-x: 85%; --pin-x: 85%; }
+.focal-x-90 { --focal-x: 90%; --pin-x: 90%; }
+.focal-x-95 { --focal-x: 95%; --pin-x: 95%; }
+.focal-x-100 { --focal-x: 100%; --pin-x: 100%; }
+
+.focal-y-0 { --focal-y: 0%; --pin-y: 0%; }
+.focal-y-5 { --focal-y: 5%; --pin-y: 5%; }
+.focal-y-10 { --focal-y: 10%; --pin-y: 10%; }
+.focal-y-15 { --focal-y: 15%; --pin-y: 15%; }
+.focal-y-20 { --focal-y: 20%; --pin-y: 20%; }
+.focal-y-25 { --focal-y: 25%; --pin-y: 25%; }
+.focal-y-30 { --focal-y: 30%; --pin-y: 30%; }
+.focal-y-35 { --focal-y: 35%; --pin-y: 35%; }
+.focal-y-40 { --focal-y: 40%; --pin-y: 40%; }
+.focal-y-45 { --focal-y: 45%; --pin-y: 45%; }
+.focal-y-50 { --focal-y: 50%; --pin-y: 50%; }
+.focal-y-55 { --focal-y: 55%; --pin-y: 55%; }
+.focal-y-60 { --focal-y: 60%; --pin-y: 60%; }
+.focal-y-65 { --focal-y: 65%; --pin-y: 65%; }
+.focal-y-70 { --focal-y: 70%; --pin-y: 70%; }
+.focal-y-75 { --focal-y: 75%; --pin-y: 75%; }
+.focal-y-80 { --focal-y: 80%; --pin-y: 80%; }
+.focal-y-85 { --focal-y: 85%; --pin-y: 85%; }
+.focal-y-90 { --focal-y: 90%; --pin-y: 90%; }
+.focal-y-95 { --focal-y: 95%; --pin-y: 95%; }
+.focal-y-100 { --focal-y: 100%; --pin-y: 100%; }

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "loc-jakarta",
+    "location_name": "Jakarta",
+    "region": "HQ",
+    "display_order": 1,
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  },
+  {
+    "id": "loc-ambon",
+    "location_name": "Ambon",
+    "region": "Maluku",
+    "display_order": 2,
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  },
+  {
+    "id": "loc-palu",
+    "location_name": "Palu",
+    "region": "Sulawesi Tengah",
+    "display_order": 3,
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  },
+  {
+    "id": "loc-maumere",
+    "location_name": "Maumere",
+    "region": "Flores",
+    "display_order": 4,
+    "is_active": true,
+    "created_at": "2026-08-22T08:00:00.000Z",
+    "updated_at": "2026-11-12T14:47:22.126Z"
+  }
+]

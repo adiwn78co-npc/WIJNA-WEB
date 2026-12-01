@@ -1,0 +1,21 @@
+{
+  "id": "global",
+  "section_eyebrow": "Cross-Cultural Solidarity",
+  "section_title": "International volunteers walking together.",
+  "section_description": "International volunteers walk alongside Indonesian communities—bringing their talents, learning from indigenous wisdom, and building joyful reciprocal friendships.",
+  "cta_primary_text": "Meet our volunteers",
+  "cta_primary_destination_type": "volunteer_listing",
+  "cta_primary_page_id": "volunteers",
+  "cta_primary_url": null,
+  "cta_primary_open_in_new_tab": false,
+  "cta_primary_is_active": true,
+  "cta_secondary_text": "Become an International Volunteer",
+  "cta_secondary_destination_type": "application_page",
+  "cta_secondary_page_id": "global-service-learning",
+  "cta_secondary_url": null,
+  "cta_secondary_open_in_new_tab": false,
+  "cta_secondary_is_active": true,
+  "is_active": true,
+  "created_at": "2026-08-22T09:00:00.000Z",
+  "updated_at": "2026-11-12T17:51:11.016Z"
+}

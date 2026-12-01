@@ -1,0 +1,48 @@
+{
+  "section": {
+    "id": "global",
+    "section_label": "Voices & Dispatches",
+    "section_title": "Stories of peace and resilience.",
+    "section_description": "Listen to inspiring dispatches from the changemakers and grassroots communities we walk alongside across Indonesia.",
+    "cta_text": "See all stories",
+    "destination_type": "internal_page",
+    "page_id": "stories",
+    "custom_url": null,
+    "open_in_new_tab": false,
+    "cta_is_active": true,
+    "is_active": true,
+    "updated_at": "2026-08-20T08:00:00.000Z"
+  },
+  "featured_stories": [
+    {
+      "id": "feat-item-01",
+      "story_id": "story-01",
+      "display_order": 1,
+      "is_active": true
+    },
+    {
+      "id": "feat-item-02",
+      "story_id": "story-02",
+      "display_order": 2,
+      "is_active": true
+    },
+    {
+      "id": "feat-item-03",
+      "story_id": "story-03",
+      "display_order": 3,
+      "is_active": true
+    },
+    {
+      "id": "feat-item-04",
+      "story_id": "story-04",
+      "display_order": 4,
+      "is_active": true
+    },
+    {
+      "id": "feat-item-05",
+      "story_id": "story-05",
+      "display_order": 5,
+      "is_active": true
+    }
+  ]
+}

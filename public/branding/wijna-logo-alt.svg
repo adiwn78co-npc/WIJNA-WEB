@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56" fill="none">
+  <rect x="4" y="6" width="44" height="44" rx="12" fill="#165B68"/>
+  <path d="M14.8 19.5H18.9L21.9 31.8L25.3 19.5H28.7L32.1 31.8L35.1 19.5H39.2L34.2 37.5H30.3L27 25.9L23.7 37.5H19.8L14.8 19.5Z" fill="#F8B416"/>
+  <text x="60" y="34" fill="#165B68" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" letter-spacing="-0.4">WIJNA</text>
+  <text x="61" y="46" fill="#57534E" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="700" letter-spacing="1.4">INDONESIA</text>
+</svg>
