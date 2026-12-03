@@ -1,0 +1,26 @@
+[
+  {
+    "uid": "super-admin-root",
+    "email": "youare31@gmail.com",
+    "displayName": "WIJNA Super Administrator",
+    "username": "admin",
+    "role": "super_admin",
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "uid": "admin-editorial-lead",
+    "email": "denny@wijna.org",
+    "displayName": "Denny Kristianto",
+    "username": "denny",
+    "role": "admin",
+    "createdAt": "2026-01-15T08:00:00.000Z"
+  },
+  {
+    "uid": "editor-field-comms",
+    "email": "editorial@wijna.org",
+    "displayName": "WIJNA Field Communications Desk",
+    "username": "editor",
+    "role": "editor",
+    "createdAt": "2026-02-01T09:30:00.000Z"
+  }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "label-field-dispatch",
+    "name": "Field Dispatch",
+    "slug": "field-dispatch",
+    "description": "Real-time reports, oral testimonies, and dispatches directly from community facilitators.",
+    "color": "#1565C0"
+  },
+  {
+    "id": "label-community-story",
+    "name": "Community Story",
+    "slug": "community-story",
+    "description": "Narratives centering indigenous leaders, farmer collectives, and village elders.",
+    "color": "#00796B"
+  },
+  {
+    "id": "label-project-story",
+    "name": "Project Story",
+    "slug": "project-story",
+    "description": "In-depth accounts of multi-year programmatic initiatives and milestones.",
+    "color": "#92400E"
+  },
+  {
+    "id": "label-impact-story",
+    "name": "Impact Story",
+    "slug": "impact-story",
+    "description": "Measurable social, environmental, and institutional transformations.",
+    "color": "#C5192D"
+  },
+  {
+    "id": "label-volunteer-story",
+    "name": "Volunteer Story",
+    "slug": "volunteer-story",
+    "description": "First-person reflections from international and local volunteers walking alongside communities.",
+    "color": "#7B1FA2"
+  },
+  {
+    "id": "label-learning",
+    "name": "Learning",
+    "slug": "learning",
+    "description": "Evaluative insights, methodology discoveries, and participatory research findings.",
+    "color": "#E65100"
+  },
+  {
+    "id": "label-reflection",
+    "name": "Reflection",
+    "slug": "reflection",
+    "description": "Philosophical essays, peace theology, and customary ethic contemplations.",
+    "color": "#00689D"
+  },
+  {
+    "id": "label-update",
+    "name": "Update",
+    "slug": "update",
+    "description": "Announcements, rapid field developments, and programmatic briefs.",
+    "color": "#455A64"
+  }
+]

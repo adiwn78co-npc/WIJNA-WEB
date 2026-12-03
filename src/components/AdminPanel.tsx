@@ -27,8 +27,11 @@ import {
   CheckCircle2,
   Menu,
   X,
+  Languages,
+  Wrench,
 } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
+import { BilingualSectionKey, SupportedLanguage } from '../types/i18n';
 import { AdminOverviewDashboard } from './admin/AdminOverviewDashboard';
 import { NavigationBarManager } from './admin/NavigationBarManager';
 import { HeroSectionManager } from './admin/HeroSectionManager';
@@ -48,6 +51,8 @@ import { FaithBasedPartnerManager } from './admin/FaithBasedPartnerManager';
 import { MediaLibraryManager } from './admin/MediaLibraryManager';
 import { InquiriesManager } from './admin/InquiriesManager';
 import { SystemGovernanceManager } from './admin/SystemGovernanceManager';
+import { BilingualModuleEditor } from './admin/BilingualModuleEditor';
+import { MaintenanceModeManager } from './admin/MaintenanceModeManager';
 
 interface AdminPanelProps {
   onBackToSite: () => void;
@@ -71,6 +76,8 @@ type AdminModuleId =
   | 'inquiries'
   | 'media-library'
   | 'footer-contact'
+  | 'bilingual'
+  | 'maintenance-mode'
   | 'website-settings'
   | 'system-governance';
 
@@ -92,8 +99,27 @@ const MODULE_TITLES: Record<AdminModuleId, string> = {
   inquiries: 'Inquiries & Document Requests Inbox',
   'media-library': 'Central Media Library',
   'footer-contact': 'Footer & Contact Information Management',
+  bilingual: 'Bilingual Content Manager (EN / ID)',
+  'maintenance-mode': 'Website Maintenance Mode',
   'website-settings': 'Website Settings / Branding & Icons',
   'system-governance': 'System Governance, Users & Cloud Sync',
+};
+
+const MODULE_TO_BILINGUAL_SECTION: Partial<Record<AdminModuleId, BilingualSectionKey>> = {
+  navigation: 'navigation',
+  hero: 'hero',
+  'impact-thematic': 'thematic',
+  'featured-stories': 'stories',
+  'community-voices': 'voices',
+  partners: 'partners',
+  policies: 'policies',
+  'institutional-work': 'institutional',
+  'gsl-program': 'gsl',
+  'faith-based-partner': 'faithPartner',
+  'our-team': 'team',
+  'international-volunteers': 'volunteers',
+  'impact-projects': 'impact',
+  'footer-contact': 'footer',
 };
 
 const resolveModuleFromHash = (rawHash: string): AdminModuleId => {
@@ -112,6 +138,9 @@ const resolveModuleFromHash = (rawHash: string): AdminModuleId => {
   if (hash.includes('media')) return 'media-library';
   if (hash.includes('governance') || hash.includes('users') || hash.includes('audit'))
     return 'system-governance';
+  if (hash.includes('bilingual') || hash.includes('i18n') || hash.includes('language'))
+    return 'bilingual';
+  if (hash.includes('maintenance')) return 'maintenance-mode';
   if (hash.includes('navigation')) return 'navigation';
   if (hash.includes('hero')) return 'hero';
   return 'overview';
@@ -121,6 +150,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToSite }) => {
   const {
     user,
     inquiries,
+    maintenanceConfig,
     login,
     loginWithGoogle,
     setupInitialPassword,
@@ -132,6 +162,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToSite }) => {
     resolveModuleFromHash(window.location.hash)
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [adminEditingLang, setAdminEditingLang] = useState<SupportedLanguage>('id');
+  const [bilingualFocusSection, setBilingualFocusSection] =
+    useState<BilingualSectionKey>('navigation');
 
   // Auth Gate state
   const [hasConfiguredPassword, setHasConfiguredPassword] = useState<boolean>(true);
@@ -467,6 +500,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToSite }) => {
     {
       label: 'System & Governance',
       items: [
+        { id: 'bilingual', label: 'Bilingual (EN / ID)', icon: Languages },
+        { id: 'maintenance-mode', label: 'Website Maintenance', icon: Wrench },
         { id: 'website-settings', label: 'Branding & Icons', icon: Settings2 },
         { id: 'system-governance', label: 'Users, Audit & Cloud', icon: Shield },
       ],
@@ -475,6 +510,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToSite }) => {
 
   const handleSelectModule = (id: AdminModuleId) => {
     setActiveModule(id);
+    setMobileMenuOpen(false);
+  };
+
+  const contextualBilingualSection = MODULE_TO_BILINGUAL_SECTION[activeModule];
+
+  const handleOpenTranslationForSection = (
+    section: BilingualSectionKey,
+    lang?: SupportedLanguage
+  ) => {
+    if (lang) setAdminEditingLang(lang);
+    setBilingualFocusSection(section);
+    setActiveModule('bilingual');
     setMobileMenuOpen(false);
   };
 
@@ -601,6 +648,61 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToSite }) => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {maintenanceConfig.enabled && (
+              <button
+                type="button"
+                onClick={() => handleSelectModule('maintenance-mode')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap"
+                title="Website Maintenance Mode is currently active for visitors"
+              >
+                <Wrench className="w-3.5 h-3.5" />
+                <span>Maintenance Aktif (503)</span>
+              </button>
+            )}
+
+            {contextualBilingualSection && (
+              <button
+                type="button"
+                onClick={() => handleOpenTranslationForSection(contextualBilingualSection, 'id')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-[#165B68] text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap"
+                title="Edit English & Bahasa Indonesia translations for this section"
+              >
+                <Languages className="w-3.5 h-3.5" />
+                <span>Translate (EN / ID)</span>
+              </button>
+            )}
+
+            {activeModule === 'bilingual' && (
+              <div
+                className="hidden sm:inline-flex items-center rounded-lg border border-stone-200 bg-stone-50 p-0.5"
+                role="group"
+                aria-label="Editing language switcher"
+              >
+                <button
+                  type="button"
+                  onClick={() => setAdminEditingLang('en')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors cursor-pointer ${
+                    adminEditingLang === 'en'
+                      ? 'bg-[#165B68] text-white'
+                      : 'text-stone-600 hover:text-[#221F1F]'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminEditingLang('id')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors cursor-pointer ${
+                    adminEditingLang === 'id'
+                      ? 'bg-[#165B68] text-white'
+                      : 'text-stone-600 hover:text-[#221F1F]'
+                  }`}
+                >
+                  ID
+                </button>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => logout()}
@@ -646,6 +748,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToSite }) => {
               onOpenWebsiteSettings={() => setActiveModule('website-settings')}
             />
           )}
+          {activeModule === 'bilingual' && (
+            <BilingualModuleEditor
+              initialSection={bilingualFocusSection}
+              editingLang={adminEditingLang}
+              onChangeEditingLang={setAdminEditingLang}
+            />
+          )}
+          {activeModule === 'maintenance-mode' && <MaintenanceModeManager />}
           {activeModule === 'website-settings' && (
             <WebsiteBrandingPage
               onOpenFooterManager={() => setActiveModule('footer-contact')}

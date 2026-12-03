@@ -39,6 +39,9 @@ import {
 } from '../../utils/heroFocal';
 import { InternationalVolunteersSectionView } from '../InternationalVolunteers';
 import { VolunteerStoryPage } from '../VolunteerStoryPage';
+import { useLanguage } from '../../context/LanguageContext';
+import { ImageProportionGuide } from './ImageProportionGuide';
+import { BilingualField } from './BilingualField';
 
 type ManagerWorkspaceTab = 'profiles' | 'section' | 'preview';
 type PreviewSurface = 'carousel' | 'story_page';
@@ -177,6 +180,8 @@ export const InternationalVolunteersManager: React.FC = () => {
     deleteVolunteerRecord,
   } = useCms();
 
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
+
   const [workspaceTab, setWorkspaceTab] = useState<ManagerWorkspaceTab>('profiles');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -193,7 +198,26 @@ export const InternationalVolunteersManager: React.FC = () => {
   const [sectionDraft, setSectionDraft] = useState<VolunteerSectionSettingsRecord>(
     volunteersBundle.settings
   );
+  const [sectionIdDraft, setSectionIdDraft] = useState(() => ({
+    section_eyebrow: getCmsIdField('volunteers', 'settings', 'section_eyebrow'),
+    section_title: getCmsIdField('volunteers', 'settings', 'section_title'),
+    section_description: getCmsIdField('volunteers', 'settings', 'section_description'),
+    cta_primary_text: getCmsIdField('volunteers', 'settings', 'cta_primary_text'),
+    cta_secondary_text: getCmsIdField('volunteers', 'settings', 'cta_secondary_text'),
+  }));
   const [statsDraft, setStatsDraft] = useState<VolunteerStatRecord[]>(volunteersBundle.stats);
+  const [statsIdMap, setStatsIdMap] = useState<Record<string, { suffix: string; label: string }>>(
+    () => {
+      const m: Record<string, { suffix: string; label: string }> = {};
+      for (const st of volunteersBundle.stats) {
+        m[st.id] = {
+          suffix: getCmsIdField('volunteers', st.id, 'suffix'),
+          label: getCmsIdField('volunteers', st.id, 'label'),
+        };
+      }
+      return m;
+    }
+  );
   const [isSavingSection, setIsSavingSection] = useState(false);
 
   // Volunteer Editor state
@@ -201,6 +225,16 @@ export const InternationalVolunteersManager: React.FC = () => {
   const [volForm, setVolForm] = useState<VolunteerFormState>(() =>
     createEmptyVolunteerForm((volunteersBundle.volunteers?.length || 0) + 1)
   );
+  const [volIdForm, setVolIdForm] = useState({
+    country: '',
+    role: '',
+    placement_location: '',
+    quote: '',
+    story_title: '',
+    story_summary: '',
+    full_story: '',
+    story_link_text: '',
+  });
   const [isSavingVolunteer, setIsSavingVolunteer] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
@@ -214,7 +248,22 @@ export const InternationalVolunteersManager: React.FC = () => {
   useEffect(() => {
     setSectionDraft(volunteersBundle.settings);
     setStatsDraft(volunteersBundle.stats);
-  }, [volunteersBundle.settings, volunteersBundle.stats]);
+    setSectionIdDraft({
+      section_eyebrow: getCmsIdField('volunteers', 'settings', 'section_eyebrow'),
+      section_title: getCmsIdField('volunteers', 'settings', 'section_title'),
+      section_description: getCmsIdField('volunteers', 'settings', 'section_description'),
+      cta_primary_text: getCmsIdField('volunteers', 'settings', 'cta_primary_text'),
+      cta_secondary_text: getCmsIdField('volunteers', 'settings', 'cta_secondary_text'),
+    });
+    const m: Record<string, { suffix: string; label: string }> = {};
+    for (const st of volunteersBundle.stats) {
+      m[st.id] = {
+        suffix: getCmsIdField('volunteers', st.id, 'suffix'),
+        label: getCmsIdField('volunteers', st.id, 'label'),
+      };
+    }
+    setStatsIdMap(m);
+  }, [volunteersBundle.settings, volunteersBundle.stats, getCmsIdField]);
 
   const showBanner = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
@@ -320,6 +369,16 @@ export const InternationalVolunteersManager: React.FC = () => {
   // Open Editor for New Volunteer
   const handleStartAddVolunteer = () => {
     setVolForm(createEmptyVolunteerForm(sortedVolunteers.length + 1));
+    setVolIdForm({
+      country: '',
+      role: '',
+      placement_location: '',
+      quote: '',
+      story_title: '',
+      story_summary: '',
+      full_story: '',
+      story_link_text: '',
+    });
     setIsEditorOpen(true);
     setWorkspaceTab('profiles');
   };
@@ -327,6 +386,16 @@ export const InternationalVolunteersManager: React.FC = () => {
   // Open Editor for Existing Volunteer
   const handleStartEditVolunteer = (vol: VolunteerRecord) => {
     setVolForm(recordToFormState(vol));
+    setVolIdForm({
+      country: getCmsIdField('volunteers', vol.id, 'country'),
+      role: getCmsIdField('volunteers', vol.id, 'role'),
+      placement_location: getCmsIdField('volunteers', vol.id, 'placement_location'),
+      quote: getCmsIdField('volunteers', vol.id, 'quote'),
+      story_title: getCmsIdField('volunteers', vol.id, 'story_title'),
+      story_summary: getCmsIdField('volunteers', vol.id, 'story_summary'),
+      full_story: getCmsIdField('volunteers', vol.id, 'full_story'),
+      story_link_text: getCmsIdField('volunteers', vol.id, 'story_link_text'),
+    });
     setIsEditorOpen(true);
     setWorkspaceTab('profiles');
   };
@@ -577,17 +646,47 @@ export const InternationalVolunteersManager: React.FC = () => {
     const res = volForm.id
       ? await updateVolunteerRecord(volForm.id, payload)
       : await createVolunteerRecord(payload);
-    setIsSavingVolunteer(false);
 
     if (res.success) {
+      const savedId = volForm.id || res.volunteer?.id;
+      if (savedId) {
+        await patchCmsTranslations([
+          {
+            section: 'volunteers',
+            recordId: savedId,
+            en: {
+              country: payload.country || '',
+              role: payload.role || '',
+              placement_location: payload.placement_location || '',
+              quote: payload.quote || '',
+              story_title: payload.story_title || '',
+              story_summary: payload.story_summary || '',
+              full_story: payload.full_story || '',
+              story_link_text: payload.story_link_text || '',
+            },
+            id: {
+              country: volIdForm.country.trim(),
+              role: volIdForm.role.trim(),
+              placement_location: volIdForm.placement_location.trim(),
+              quote: volIdForm.quote.trim(),
+              story_title: volIdForm.story_title.trim(),
+              story_summary: volIdForm.story_summary.trim(),
+              full_story: volIdForm.full_story.trim(),
+              story_link_text: volIdForm.story_link_text.trim(),
+            },
+          },
+        ]);
+      }
+      setIsSavingVolunteer(false);
       setIsEditorOpen(false);
       showBanner(
         'success',
         volForm.id
-          ? `Profil "${payload.name}" berhasil disimpan (${finalStatus.toUpperCase()}).`
-          : `Profil volunteer baru "${payload.name}" berhasil ditambahkan (${finalStatus.toUpperCase()}).`
+          ? `Profil "${payload.name}" (EN & ID) berhasil disimpan (${finalStatus.toUpperCase()}).`
+          : `Profil volunteer baru "${payload.name}" (EN & ID) berhasil ditambahkan (${finalStatus.toUpperCase()}).`
       );
     } else {
+      setIsSavingVolunteer(false);
       showBanner('error', res.error || 'Gagal menyimpan profil volunteer.');
     }
   };
@@ -610,6 +709,10 @@ export const InternationalVolunteersManager: React.FC = () => {
       updated_at: nowISO,
     };
     setStatsDraft((prev) => [...prev, newStat]);
+    setStatsIdMap((prev) => ({
+      ...prev,
+      [newStat.id]: { suffix: '+', label: 'KOMUNITAS TUAN RUMAH' },
+    }));
   };
 
   const handleUpdateStatField = (
@@ -669,14 +772,47 @@ export const InternationalVolunteersManager: React.FC = () => {
       settings: sectionDraft,
       stats: statsDraft,
     });
-    setIsSavingSection(false);
 
     if (res.success) {
+      await patchCmsTranslations([
+        {
+          section: 'volunteers',
+          recordId: 'settings',
+          en: {
+            section_eyebrow: sectionDraft.section_eyebrow,
+            section_title: sectionDraft.section_title,
+            section_description: sectionDraft.section_description,
+            cta_primary_text: sectionDraft.cta_primary_text,
+            cta_secondary_text: sectionDraft.cta_secondary_text,
+          },
+          id: {
+            section_eyebrow: sectionIdDraft.section_eyebrow,
+            section_title: sectionIdDraft.section_title,
+            section_description: sectionIdDraft.section_description,
+            cta_primary_text: sectionIdDraft.cta_primary_text,
+            cta_secondary_text: sectionIdDraft.cta_secondary_text,
+          },
+        },
+        ...statsDraft.map((st) => ({
+          section: 'volunteers',
+          recordId: st.id,
+          en: {
+            suffix: st.suffix,
+            label: st.label,
+          },
+          id: {
+            suffix: statsIdMap[st.id]?.suffix ?? '',
+            label: statsIdMap[st.id]?.label ?? '',
+          },
+        })),
+      ]);
+      setIsSavingSection(false);
       showBanner(
         'success',
-        'Konten section, statistik program, dan pengaturan tombol CTA berhasil dipublikasikan.'
+        'Konten section, statistik program, dan tombol CTA (EN & ID) berhasil dipublikasikan.'
       );
     } else {
+      setIsSavingSection(false);
       showBanner('error', res.error || 'Gagal menyimpan pengaturan section.');
     }
   };
@@ -874,7 +1010,7 @@ export const InternationalVolunteersManager: React.FC = () => {
                 <h3 className="font-sans text-sm font-extrabold text-[#221F1F]">
                   01. Informasi Dasar Volunteer
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-stone-700 mb-1.5">
                       Nama Lengkap *
@@ -901,30 +1037,6 @@ export const InternationalVolunteersManager: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Negara Asal *
-                    </label>
-                    <input
-                      type="text"
-                      value={volForm.country}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setVolForm((prev) => ({
-                          ...prev,
-                          country: val,
-                          country_pair: prev.countryPairTouched
-                            ? prev.country_pair
-                            : val.trim()
-                              ? `${val.trim()} ↔ Indonesia`
-                              : 'Indonesia',
-                        }));
-                      }}
-                      placeholder="Contoh: Brazil"
-                      className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
                       Tahun / Periode Pelayanan
                     </label>
                     <input
@@ -935,34 +1047,6 @@ export const InternationalVolunteersManager: React.FC = () => {
                       }
                       placeholder="Contoh: 2025 – 2026"
                       className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] tabular-nums focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Peran / Bidang Pelayanan
-                    </label>
-                    <input
-                      type="text"
-                      value={volForm.role}
-                      onChange={(e) => setVolForm((prev) => ({ ...prev, role: e.target.value }))}
-                      placeholder="Contoh: Community Educator"
-                      className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Lokasi Penempatan
-                    </label>
-                    <input
-                      type="text"
-                      value={volForm.placement_location}
-                      onChange={(e) =>
-                        setVolForm((prev) => ({ ...prev, placement_location: e.target.value }))
-                      }
-                      placeholder="Contoh: Yogyakarta"
-                      className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
                     />
                   </div>
 
@@ -986,44 +1070,90 @@ export const InternationalVolunteersManager: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Slug Halaman Cerita Khusus Volunteer (`#/volunteers/{volForm.slug || 'slug'}`)
-                    </label>
-                    <input
-                      type="text"
-                      value={volForm.slug}
-                      onChange={(e) =>
-                        setVolForm((prev) => ({
-                          ...prev,
-                          slug: slugifyInput(e.target.value),
-                          slugTouched: true,
-                        }))
-                      }
-                      placeholder="laura-mendes-yogyakarta"
-                      className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono text-stone-700 focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
+                <BilingualField
+                  label="Negara Asal (Origin Country)"
+                  requiredEn
+                  compact
+                  valueId={volIdForm.country}
+                  valueEn={volForm.country}
+                  onChangeId={(val) => setVolIdForm((prev) => ({ ...prev, country: val }))}
+                  onChangeEn={(val) =>
+                    setVolForm((prev) => ({
+                      ...prev,
+                      country: val,
+                      country_pair: prev.countryPairTouched
+                        ? prev.country_pair
+                        : val.trim()
+                          ? `${val.trim()} ↔ Indonesia`
+                          : 'Indonesia',
+                    }))
+                  }
+                  placeholderId="Contoh: Brasil"
+                  placeholderEn="Example: Brazil"
+                />
 
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Teks Link pada Kartu Volunteer
-                    </label>
-                    <input
-                      type="text"
-                      value={volForm.story_link_text}
-                      onChange={(e) =>
-                        setVolForm((prev) => ({
-                          ...prev,
-                          story_link_text: e.target.value,
-                          storyLinkTouched: true,
-                        }))
-                      }
-                      placeholder="Contoh: Read Laura's Story"
-                      className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
+                <BilingualField
+                  label="Peran / Bidang Pelayanan (Role)"
+                  compact
+                  valueId={volIdForm.role}
+                  valueEn={volForm.role}
+                  onChangeId={(val) => setVolIdForm((prev) => ({ ...prev, role: val }))}
+                  onChangeEn={(val) => setVolForm((prev) => ({ ...prev, role: val }))}
+                  placeholderId="Contoh: Pendidik Komunitas"
+                  placeholderEn="Example: Community Educator"
+                />
+
+                <BilingualField
+                  label="Lokasi Penempatan (Placement Location)"
+                  compact
+                  valueId={volIdForm.placement_location}
+                  valueEn={volForm.placement_location}
+                  onChangeId={(val) =>
+                    setVolIdForm((prev) => ({ ...prev, placement_location: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setVolForm((prev) => ({ ...prev, placement_location: val }))
+                  }
+                  placeholderId="Contoh: Yogyakarta"
+                  placeholderEn="Example: Yogyakarta"
+                />
+
+                <BilingualField
+                  label="Teks Link pada Kartu Volunteer (Story Link Text)"
+                  compact
+                  valueId={volIdForm.story_link_text}
+                  valueEn={volForm.story_link_text}
+                  onChangeId={(val) =>
+                    setVolIdForm((prev) => ({ ...prev, story_link_text: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setVolForm((prev) => ({
+                      ...prev,
+                      story_link_text: val,
+                      storyLinkTouched: true,
+                    }))
+                  }
+                  placeholderId="Contoh: Baca Kisah Laura"
+                  placeholderEn="Example: Read Laura's Story"
+                />
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                    Slug Halaman Cerita Khusus Volunteer (`#/volunteers/{volForm.slug || 'slug'}`)
+                  </label>
+                  <input
+                    type="text"
+                    value={volForm.slug}
+                    onChange={(e) =>
+                      setVolForm((prev) => ({
+                        ...prev,
+                        slug: slugifyInput(e.target.value),
+                        slugTouched: true,
+                      }))
+                    }
+                    placeholder="laura-mendes-yogyakarta"
+                    className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono text-stone-700 focus:outline-none focus:border-[#165B68]"
+                  />
                 </div>
               </div>
 
@@ -1041,80 +1171,67 @@ export const InternationalVolunteersManager: React.FC = () => {
                   </p>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Kutipan Singkat pada Kartu Carousel &amp; Pull-Quote Halaman Cerita (Quote) *
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={volForm.quote}
-                    onChange={(e) => setVolForm((prev) => ({ ...prev, quote: e.target.value }))}
-                    placeholder="Contoh: Walking alongside mothers and youth in Yogyakarta taught me that peace is woven daily..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+                <BilingualField
+                  label="Kutipan Singkat pada Kartu Carousel & Pull-Quote (Quote)"
+                  requiredEn
+                  multiline
+                  rows={2}
+                  valueId={volIdForm.quote}
+                  valueEn={volForm.quote}
+                  onChangeId={(val) => setVolIdForm((prev) => ({ ...prev, quote: val }))}
+                  onChangeEn={(val) => setVolForm((prev) => ({ ...prev, quote: val }))}
+                  placeholderId="Contoh: Berjalan bersama para ibu dan pemuda di Yogyakarta mengajarkan saya..."
+                  placeholderEn="Example: Walking alongside mothers and youth in Yogyakarta taught me..."
+                />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Judul Halaman Cerita Volunteer
-                    </label>
-                    <input
-                      type="text"
-                      value={volForm.story_title}
-                      onChange={(e) =>
-                        setVolForm((prev) => ({ ...prev, story_title: e.target.value }))
-                      }
-                      placeholder="Judul artikel refleksi lengkap volunteer"
-                      className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Link Tujuan Kustom (Opsional — kosongkan untuk halaman cerita khusus volunteer)
-                    </label>
-                    <input
-                      type="text"
-                      value={volForm.story_url}
-                      onChange={(e) =>
-                        setVolForm((prev) => ({ ...prev, story_url: e.target.value }))
-                      }
-                      placeholder="Kosongkan untuk #/volunteers/{slug} atau isi URL eksternal https://..."
-                      className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-xs text-stone-700 focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-                </div>
+                <BilingualField
+                  label="Judul Halaman Cerita Volunteer (Story Title)"
+                  valueId={volIdForm.story_title}
+                  valueEn={volForm.story_title}
+                  onChangeId={(val) => setVolIdForm((prev) => ({ ...prev, story_title: val }))}
+                  onChangeEn={(val) => setVolForm((prev) => ({ ...prev, story_title: val }))}
+                  placeholderId="Judul artikel refleksi lengkap volunteer (Bahasa Indonesia)"
+                  placeholderEn="Full volunteer reflection story title (English)"
+                />
 
                 <div>
                   <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Ringkasan Cerita (Lead Paragraph)
+                    Link Tujuan Kustom (Opsional — kosongkan untuk halaman cerita khusus volunteer)
                   </label>
-                  <textarea
-                    rows={2}
-                    value={volForm.story_summary}
+                  <input
+                    type="text"
+                    value={volForm.story_url}
                     onChange={(e) =>
-                      setVolForm((prev) => ({ ...prev, story_summary: e.target.value }))
+                      setVolForm((prev) => ({ ...prev, story_url: e.target.value }))
                     }
-                    placeholder="Ringkasan pengalaman pelayanan dan pembelajaran lintas budaya..."
-                    className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
+                    placeholder="Kosongkan untuk #/volunteers/{slug} atau isi URL eksternal https://..."
+                    className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-xs text-stone-700 focus:outline-none focus:border-[#165B68]"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Isi Cerita Lengkap (Pisahkan paragraf dengan baris kosong)
-                  </label>
-                  <textarea
-                    rows={5}
-                    value={volForm.full_story}
-                    onChange={(e) =>
-                      setVolForm((prev) => ({ ...prev, full_story: e.target.value }))
-                    }
-                    placeholder="Tuliskan cerita lengkap perjalanan volunteer bersama komunitas mitra di Indonesia..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] leading-relaxed focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+                <BilingualField
+                  label="Ringkasan Cerita (Lead Paragraph)"
+                  multiline
+                  rows={2}
+                  valueId={volIdForm.story_summary}
+                  valueEn={volForm.story_summary}
+                  onChangeId={(val) => setVolIdForm((prev) => ({ ...prev, story_summary: val }))}
+                  onChangeEn={(val) => setVolForm((prev) => ({ ...prev, story_summary: val }))}
+                  placeholderId="Ringkasan pengalaman pelayanan dan pembelajaran lintas budaya..."
+                  placeholderEn="Summary of service experience and cross-cultural learning..."
+                />
+
+                <BilingualField
+                  label="Isi Cerita Lengkap (Pisahkan paragraf dengan baris kosong)"
+                  multiline
+                  rows={5}
+                  valueId={volIdForm.full_story}
+                  valueEn={volForm.full_story}
+                  onChangeId={(val) => setVolIdForm((prev) => ({ ...prev, full_story: val }))}
+                  onChangeEn={(val) => setVolForm((prev) => ({ ...prev, full_story: val }))}
+                  placeholderId="Tuliskan cerita lengkap perjalanan volunteer dalam Bahasa Indonesia..."
+                  placeholderEn="Write the full volunteer journey story in English..."
+                />
               </div>
 
               {/* 3. Photo Upload (Auto WebP) & Focal Point + 3-Frame Preview */}
@@ -1172,54 +1289,22 @@ export const InternationalVolunteersManager: React.FC = () => {
                       </span>
                     </div>
 
-                    <div
-                      ref={focalCanvasRef}
-                      onMouseDown={(e) => {
-                        isDraggingFocalRef.current = true;
-                        updateFocalFromPointer(e.clientX, e.clientY);
+                    <ImageProportionGuide
+                      src={volForm.image_url}
+                      alt={volForm.image_alt || volForm.name || 'Volunteer preview'}
+                      aspectClass="aspect-[4/3]"
+                      focalPosition={volForm.focal_position}
+                      onFocalChange={(next) => {
+                        const parsed = parseFocalPosition(next);
+                        setVolForm((prev) => ({
+                          ...prev,
+                          focal_position: next,
+                          focal_position_x: parsed.x,
+                          focal_position_y: parsed.y,
+                        }));
                       }}
-                      onMouseMove={(e) => {
-                        if (isDraggingFocalRef.current) {
-                          updateFocalFromPointer(e.clientX, e.clientY);
-                        }
-                      }}
-                      onMouseUp={() => {
-                        isDraggingFocalRef.current = false;
-                      }}
-                      onMouseLeave={() => {
-                        isDraggingFocalRef.current = false;
-                      }}
-                      className="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-stone-200 border border-stone-300 cursor-crosshair select-none"
-                    >
-                      <img
-                        src={volForm.image_url}
-                        alt={volForm.image_alt || volForm.name || 'Volunteer preview'}
-                        referrerPolicy="no-referrer"
-                        draggable={false}
-                        className="w-full h-full object-cover pointer-events-none"
-                       loading="lazy" decoding="async" />
-                      {/* Rule of Thirds Hairlines */}
-                      <div
-                        className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none"
-                        aria-hidden="true"
-                      >
-                        <div className="border-r border-b border-white/35" />
-                        <div className="border-r border-b border-white/35" />
-                        <div className="border-b border-white/35" />
-                        <div className="border-r border-b border-white/35" />
-                        <div className="border-r border-b border-white/35" />
-                        <div className="border-b border-white/35" />
-                        <div className="border-r border-white/35" />
-                        <div className="border-r border-white/35" />
-                        <div />
-                      </div>
-                      {/* Focal Pin (Pure CSS class positioning — zero inline style) */}
-                      <div
-                        className={`${getHeroFocalPinClasses(
-                          volForm.focal_position
-                        )} w-6 h-6 rounded-full bg-[#F8B416] border-2 border-[#221F1F] shadow-md pointer-events-none`}
-                      />
-                    </div>
+                      allowDeviceSwitch
+                    />
 
                     {/* 3x3 Preset Grid */}
                     <div>
@@ -1773,52 +1858,52 @@ export const InternationalVolunteersManager: React.FC = () => {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                  Label / Eyebrow Section
-                </label>
-                <input
-                  type="text"
-                  value={sectionDraft.section_eyebrow}
-                  onChange={(e) =>
-                    setSectionDraft((prev) => ({ ...prev, section_eyebrow: e.target.value }))
-                  }
-                  placeholder="Contoh: Cross-Cultural Solidarity"
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                />
-              </div>
+            <BilingualField
+              label="Label / Eyebrow Section"
+              compact
+              valueId={sectionIdDraft.section_eyebrow}
+              valueEn={sectionDraft.section_eyebrow}
+              onChangeId={(val) =>
+                setSectionIdDraft((prev) => ({ ...prev, section_eyebrow: val }))
+              }
+              onChangeEn={(val) =>
+                setSectionDraft((prev) => ({ ...prev, section_eyebrow: val }))
+              }
+              placeholderId="Contoh: Solidaritas Lintas Budaya"
+              placeholderEn="Example: Cross-Cultural Solidarity"
+            />
 
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                  Judul Section (Section Title) *
-                </label>
-                <input
-                  type="text"
-                  value={sectionDraft.section_title}
-                  onChange={(e) =>
-                    setSectionDraft((prev) => ({ ...prev, section_title: e.target.value }))
-                  }
-                  placeholder="Contoh: International volunteers walking together."
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                />
-              </div>
-            </div>
+            <BilingualField
+              label="Judul Section (Section Title)"
+              requiredEn
+              valueId={sectionIdDraft.section_title}
+              valueEn={sectionDraft.section_title}
+              onChangeId={(val) =>
+                setSectionIdDraft((prev) => ({ ...prev, section_title: val }))
+              }
+              onChangeEn={(val) =>
+                setSectionDraft((prev) => ({ ...prev, section_title: val }))
+              }
+              placeholderId="Contoh: Relawan internasional berjalan bersama."
+              placeholderEn="Example: International volunteers walking together."
+            />
 
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                Deskripsi Section *
-              </label>
-              <textarea
-                rows={3}
-                value={sectionDraft.section_description}
-                onChange={(e) =>
-                  setSectionDraft((prev) => ({ ...prev, section_description: e.target.value }))
-                }
-                placeholder="International volunteers walk alongside Indonesian communities..."
-                className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] leading-relaxed focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
+            <BilingualField
+              label="Deskripsi Section (Section Description)"
+              requiredEn
+              multiline
+              rows={3}
+              valueId={sectionIdDraft.section_description}
+              valueEn={sectionDraft.section_description}
+              onChangeId={(val) =>
+                setSectionIdDraft((prev) => ({ ...prev, section_description: val }))
+              }
+              onChangeEn={(val) =>
+                setSectionDraft((prev) => ({ ...prev, section_description: val }))
+              }
+              placeholderId="Relawan internasional berjalan berdampingan dengan komunitas di Indonesia..."
+              placeholderEn="International volunteers walk alongside Indonesian communities..."
+            />
           </section>
 
           {/* B. Program Statistics Management */}
@@ -1829,8 +1914,8 @@ export const InternationalVolunteersManager: React.FC = () => {
                   02. Statistik Program (Program Statistics)
                 </h2>
                 <p className="text-xs text-stone-500">
-                  Kelola angka, suffix (mis. `+` atau `YRS`), label, urutan, dan status aktif
-                  metrik.
+                  Kelola angka, suffix (mis. `+` atau `YRS`), label (Bahasa Indonesia &amp; English),
+                  urutan, dan status aktif metrik.
                 </p>
               </div>
               <button
@@ -1845,77 +1930,97 @@ export const InternationalVolunteersManager: React.FC = () => {
 
             <div className="border border-stone-200 rounded-lg divide-y divide-stone-200 bg-white">
               {statsDraft.map((st, idx) => (
-                <div
-                  key={st.id}
-                  className="p-3.5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between"
-                >
-                  <div className="flex items-center gap-3 flex-1">
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => handleMoveStat(idx, -1)}
-                        className="p-1 rounded text-stone-500 hover:bg-stone-100 disabled:opacity-30 cursor-pointer"
-                        aria-label="Naikkan statistik"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === statsDraft.length - 1}
-                        onClick={() => handleMoveStat(idx, 1)}
-                        className="p-1 rounded text-stone-500 hover:bg-stone-100 disabled:opacity-30 cursor-pointer"
-                        aria-label="Turunkan statistik"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2.5 flex-1 max-w-xl">
+                <div key={st.id} className="p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => handleMoveStat(idx, -1)}
+                          className="p-1 rounded text-stone-500 hover:bg-stone-100 disabled:opacity-30 cursor-pointer"
+                          aria-label="Naikkan statistik"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === statsDraft.length - 1}
+                          onClick={() => handleMoveStat(idx, 1)}
+                          className="p-1 rounded text-stone-500 hover:bg-stone-100 disabled:opacity-30 cursor-pointer"
+                          aria-label="Turunkan statistik"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <label className="text-xs font-bold text-stone-700">Angka:</label>
                       <input
                         type="text"
                         value={st.value}
                         onChange={(e) => handleUpdateStatField(st.id, 'value', e.target.value)}
-                        placeholder="Angka (180)"
-                        className="px-3 py-1.5 rounded border border-stone-300 text-xs font-bold tabular-nums text-[#221F1F]"
+                        placeholder="180"
+                        className="w-24 px-3 py-1.5 rounded border border-stone-300 text-xs font-bold tabular-nums text-[#221F1F]"
                       />
-                      <input
-                        type="text"
-                        value={st.suffix}
-                        onChange={(e) => handleUpdateStatField(st.id, 'suffix', e.target.value)}
-                        placeholder="Suffix (+ / YRS)"
-                        className="px-3 py-1.5 rounded border border-stone-300 text-xs font-semibold text-[#221F1F]"
-                      />
-                      <input
-                        type="text"
-                        value={st.label}
-                        onChange={(e) => handleUpdateStatField(st.id, 'label', e.target.value)}
-                        placeholder="Label (VOLUNTEERS)"
-                        className="px-3 py-1.5 rounded border border-stone-300 text-xs font-bold uppercase text-[#221F1F]"
-                      />
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={st.is_active}
+                          onChange={(e) =>
+                            handleUpdateStatField(st.id, 'is_active', e.target.checked)
+                          }
+                          className="w-3.5 h-3.5 accent-[#165B68]"
+                        />
+                        <span>Aktif</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveStat(st.id)}
+                        className="p-1.5 rounded text-stone-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                        aria-label={`Hapus statistik ${st.label}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={st.is_active}
-                        onChange={(e) =>
-                          handleUpdateStatField(st.id, 'is_active', e.target.checked)
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                    <div className="lg:col-span-5">
+                      <BilingualField
+                        label="Suffix (+ / THN / YRS)"
+                        compact
+                        valueId={statsIdMap[st.id]?.suffix ?? ''}
+                        valueEn={st.suffix}
+                        onChangeId={(val) =>
+                          setStatsIdMap((prev) => ({
+                            ...prev,
+                            [st.id]: { label: prev[st.id]?.label ?? '', suffix: val },
+                          }))
                         }
-                        className="w-3.5 h-3.5 accent-[#165B68]"
+                        onChangeEn={(val) => handleUpdateStatField(st.id, 'suffix', val)}
+                        placeholderId="+ / THN"
+                        placeholderEn="+ / YRS"
                       />
-                      <span>Aktif</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveStat(st.id)}
-                      className="p-1.5 rounded text-stone-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
-                      aria-label={`Hapus statistik ${st.label}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </div>
+                    <div className="lg:col-span-7">
+                      <BilingualField
+                        label="Label Statistik"
+                        compact
+                        valueId={statsIdMap[st.id]?.label ?? ''}
+                        valueEn={st.label}
+                        onChangeId={(val) =>
+                          setStatsIdMap((prev) => ({
+                            ...prev,
+                            [st.id]: { suffix: prev[st.id]?.suffix ?? '', label: val },
+                          }))
+                        }
+                        onChangeEn={(val) => handleUpdateStatField(st.id, 'label', val)}
+                        placeholderId="RELAWAN"
+                        placeholderEn="VOLUNTEERS"
+                      />
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1957,19 +2062,20 @@ export const InternationalVolunteersManager: React.FC = () => {
                   </label>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Teks Tombol 1
-                  </label>
-                  <input
-                    type="text"
-                    value={sectionDraft.cta_primary_text}
-                    onChange={(e) =>
-                      setSectionDraft((prev) => ({ ...prev, cta_primary_text: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F]"
-                  />
-                </div>
+                <BilingualField
+                  label="Teks Tombol 1"
+                  compact
+                  valueId={sectionIdDraft.cta_primary_text}
+                  valueEn={sectionDraft.cta_primary_text}
+                  onChangeId={(val) =>
+                    setSectionIdDraft((prev) => ({ ...prev, cta_primary_text: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setSectionDraft((prev) => ({ ...prev, cta_primary_text: val }))
+                  }
+                  placeholderId="Temui relawan kami"
+                  placeholderEn="Meet our volunteers"
+                />
 
                 <div>
                   <label className="block text-xs font-bold text-stone-700 mb-1">
@@ -2077,19 +2183,20 @@ export const InternationalVolunteersManager: React.FC = () => {
                   </label>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Teks Tombol 2
-                  </label>
-                  <input
-                    type="text"
-                    value={sectionDraft.cta_secondary_text}
-                    onChange={(e) =>
-                      setSectionDraft((prev) => ({ ...prev, cta_secondary_text: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F]"
-                  />
-                </div>
+                <BilingualField
+                  label="Teks Tombol 2"
+                  compact
+                  valueId={sectionIdDraft.cta_secondary_text}
+                  valueEn={sectionDraft.cta_secondary_text}
+                  onChangeId={(val) =>
+                    setSectionIdDraft((prev) => ({ ...prev, cta_secondary_text: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setSectionDraft((prev) => ({ ...prev, cta_secondary_text: val }))
+                  }
+                  placeholderId="Menjadi Relawan Internasional"
+                  placeholderEn="Become an International Volunteer"
+                />
 
                 <div>
                   <label className="block text-xs font-bold text-stone-700 mb-1">

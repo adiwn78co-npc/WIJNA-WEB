@@ -22,14 +22,17 @@ import {
   PartnerCategoryId,
   GrantLogoVariant,
 } from '../../types/siteContent';
+import { useLanguage } from '../../context/LanguageContext';
+import { AdminImageControl } from './AdminImageControl';
+import { BilingualField } from './BilingualField';
 
 type PartnersSubTab = 'ngo-partners' | 'grant-partners' | 'settings';
 
-const CATEGORY_OPTIONS: { id: PartnerCategoryId; label: string }[] = [
-  { id: 'international-ngo', label: 'International NGO & Development' },
-  { id: 'peace-interfaith', label: 'Peacebuilding & Faith Networks' },
-  { id: 'humanitarian-climate', label: 'Humanitarian & Climate Resilience' },
-  { id: 'civil-indigenous', label: 'Civil Society & Indigenous Rights' },
+const CATEGORY_OPTIONS: { id: PartnerCategoryId; label: string; labelId: string }[] = [
+  { id: 'international-ngo', label: 'International NGO & Development', labelId: 'LSM Internasional & Pembangunan' },
+  { id: 'peace-interfaith', label: 'Peacebuilding & Faith Networks', labelId: 'Bina Damai & Jaringan Lintas Iman' },
+  { id: 'humanitarian-climate', label: 'Humanitarian & Climate Resilience', labelId: 'Kemanusiaan & Ketangguhan Iklim' },
+  { id: 'civil-indigenous', label: 'Civil Society & Indigenous Rights', labelId: 'Masyarakat Sipil & Hak Masyarakat Adat' },
 ];
 
 const GRANT_LOGO_VARIANTS: { id: GrantLogoVariant; label: string }[] = [
@@ -51,6 +54,7 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
 
 export const PartnersManager: React.FC = () => {
   const { siteContent, updatePartnersBundle, uploadSiteContentImage } = useCms();
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<PartnersSubTab>('ngo-partners');
   const [draft, setDraft] = useState<PartnersCmsBundle>(siteContent.partners);
@@ -67,8 +71,90 @@ export const PartnersManager: React.FC = () => {
   );
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const [settingsIdDraft, setSettingsIdDraft] = useState(() => ({
+    hero_eyebrow: getCmsIdField('partners', 'settings', 'hero_eyebrow'),
+    hero_title: getCmsIdField('partners', 'settings', 'hero_title'),
+    hero_description: getCmsIdField('partners', 'settings', 'hero_description'),
+    marquee_eyebrow: getCmsIdField('partners', 'settings', 'marquee_eyebrow'),
+    marquee_title: getCmsIdField('partners', 'settings', 'marquee_title'),
+    marquee_subtitle: getCmsIdField('partners', 'settings', 'marquee_subtitle'),
+    cta_eyebrow: getCmsIdField('partners', 'settings', 'cta_eyebrow'),
+    cta_title: getCmsIdField('partners', 'settings', 'cta_title'),
+    cta_description: getCmsIdField('partners', 'settings', 'cta_description'),
+    cta_button_label: getCmsIdField('partners', 'settings', 'cta_button_label'),
+  }));
+
+  const [ngoIdMap, setNgoIdMap] = useState<
+    Record<
+      string,
+      { categoryLabel: string; region: string; partnerIn: string; description: string; highlights: string }
+    >
+  >(() => {
+    const m: Record<
+      string,
+      { categoryLabel: string; region: string; partnerIn: string; description: string; highlights: string }
+    > = {};
+    for (const p of siteContent.partners.ngoPartners) {
+      m[p.id] = {
+        categoryLabel: getCmsIdField('partners', p.id, 'categoryLabel'),
+        region: getCmsIdField('partners', p.id, 'region'),
+        partnerIn: getCmsIdField('partners', p.id, 'partnerIn'),
+        description: getCmsIdField('partners', p.id, 'description'),
+        highlights: getCmsIdField('partners', p.id, 'highlights'),
+      };
+    }
+    return m;
+  });
+
+  const [grantIdMap, setGrantIdMap] = useState<
+    Record<string, { programFocus: string; period: string }>
+  >(() => {
+    const m: Record<string, { programFocus: string; period: string }> = {};
+    for (const g of siteContent.partners.grantPartners) {
+      m[g.id] = {
+        programFocus: getCmsIdField('partners', g.id, 'programFocus'),
+        period: getCmsIdField('partners', g.id, 'period'),
+      };
+    }
+    return m;
+  });
+
   useEffect(() => {
     setDraft(siteContent.partners);
+    setSettingsIdDraft({
+      hero_eyebrow: getCmsIdField('partners', 'settings', 'hero_eyebrow'),
+      hero_title: getCmsIdField('partners', 'settings', 'hero_title'),
+      hero_description: getCmsIdField('partners', 'settings', 'hero_description'),
+      marquee_eyebrow: getCmsIdField('partners', 'settings', 'marquee_eyebrow'),
+      marquee_title: getCmsIdField('partners', 'settings', 'marquee_title'),
+      marquee_subtitle: getCmsIdField('partners', 'settings', 'marquee_subtitle'),
+      cta_eyebrow: getCmsIdField('partners', 'settings', 'cta_eyebrow'),
+      cta_title: getCmsIdField('partners', 'settings', 'cta_title'),
+      cta_description: getCmsIdField('partners', 'settings', 'cta_description'),
+      cta_button_label: getCmsIdField('partners', 'settings', 'cta_button_label'),
+    });
+    const nm: Record<
+      string,
+      { categoryLabel: string; region: string; partnerIn: string; description: string; highlights: string }
+    > = {};
+    for (const p of siteContent.partners.ngoPartners) {
+      nm[p.id] = {
+        categoryLabel: getCmsIdField('partners', p.id, 'categoryLabel'),
+        region: getCmsIdField('partners', p.id, 'region'),
+        partnerIn: getCmsIdField('partners', p.id, 'partnerIn'),
+        description: getCmsIdField('partners', p.id, 'description'),
+        highlights: getCmsIdField('partners', p.id, 'highlights'),
+      };
+    }
+    setNgoIdMap(nm);
+    const gm: Record<string, { programFocus: string; period: string }> = {};
+    for (const g of siteContent.partners.grantPartners) {
+      gm[g.id] = {
+        programFocus: getCmsIdField('partners', g.id, 'programFocus'),
+        period: getCmsIdField('partners', g.id, 'period'),
+      };
+    }
+    setGrantIdMap(gm);
     if (
       siteContent.partners.ngoPartners.length > 0 &&
       !siteContent.partners.ngoPartners.some((p) => p.id === selectedNgoId)
@@ -81,23 +167,106 @@ export const PartnersManager: React.FC = () => {
     ) {
       setSelectedGrantId(siteContent.partners.grantPartners[0].id);
     }
-  }, [siteContent.partners, selectedNgoId, selectedGrantId]);
+  }, [siteContent.partners, selectedNgoId, selectedGrantId, getCmsIdField]);
 
   const selectedNgo = draft.ngoPartners.find((p) => p.id === selectedNgoId) || null;
   const selectedGrant = draft.grantPartners.find((p) => p.id === selectedGrantId) || null;
+
+  const updateNgoId = (
+    id: string,
+    patch: Partial<{ categoryLabel: string; region: string; partnerIn: string; description: string; highlights: string }>
+  ) => {
+    setNgoIdMap((prev) => ({
+      ...prev,
+      [id]: {
+        categoryLabel: prev[id]?.categoryLabel ?? '',
+        region: prev[id]?.region ?? '',
+        partnerIn: prev[id]?.partnerIn ?? '',
+        description: prev[id]?.description ?? '',
+        highlights: prev[id]?.highlights ?? '',
+        ...patch,
+      },
+    }));
+  };
+
+  const updateGrantId = (id: string, patch: Partial<{ programFocus: string; period: string }>) => {
+    setGrantIdMap((prev) => ({
+      ...prev,
+      [id]: {
+        programFocus: prev[id]?.programFocus ?? '',
+        period: prev[id]?.period ?? '',
+        ...patch,
+      },
+    }));
+  };
 
   const handleSaveBundle = async (overrideDraft?: PartnersCmsBundle) => {
     setIsSaving(true);
     setFeedback(null);
     const payload = overrideDraft || draft;
     const res = await updatePartnersBundle(payload);
-    setIsSaving(false);
     if (res.success) {
+      await patchCmsTranslations([
+        {
+          section: 'partners',
+          recordId: 'settings',
+          en: {
+            hero_eyebrow: payload.settings.hero_eyebrow,
+            hero_title: payload.settings.hero_title,
+            hero_description: payload.settings.hero_description,
+            marquee_eyebrow: payload.settings.marquee_eyebrow,
+            marquee_title: payload.settings.marquee_title,
+            marquee_subtitle: payload.settings.marquee_subtitle,
+            cta_eyebrow: payload.settings.cta_eyebrow,
+            cta_title: payload.settings.cta_title,
+            cta_description: payload.settings.cta_description,
+            cta_button_label: payload.settings.cta_button_label,
+          },
+          id: { ...settingsIdDraft },
+        },
+        ...payload.ngoPartners.map((p) => {
+          const catFallbackId =
+            CATEGORY_OPTIONS.find((c) => c.id === p.category)?.labelId || '';
+          const entryId = ngoIdMap[p.id];
+          return {
+            section: 'partners',
+            recordId: p.id,
+            en: {
+              categoryLabel: p.categoryLabel,
+              region: p.region,
+              partnerIn: p.partnerIn,
+              description: p.description,
+              highlights: (p.highlights || []).join('\n'),
+            },
+            id: {
+              categoryLabel: entryId?.categoryLabel || catFallbackId,
+              region: entryId?.region ?? '',
+              partnerIn: entryId?.partnerIn ?? '',
+              description: entryId?.description ?? '',
+              highlights: entryId?.highlights ?? '',
+            },
+          };
+        }),
+        ...payload.grantPartners.map((g) => ({
+          section: 'partners',
+          recordId: g.id,
+          en: {
+            programFocus: g.programFocus,
+            period: g.period,
+          },
+          id: {
+            programFocus: grantIdMap[g.id]?.programFocus ?? '',
+            period: grantIdMap[g.id]?.period ?? '',
+          },
+        })),
+      ]);
+      setIsSaving(false);
       setFeedback({
         type: 'success',
-        text: 'Partners directory, grant marquee, and page settings saved and published.',
+        text: 'Partners directory, grant marquee, and page settings (EN & ID) saved and published.',
       });
     } else {
+      setIsSaving(false);
       setFeedback({
         type: 'error',
         text: res.error || 'Failed to save Partners configuration.',
@@ -126,6 +295,13 @@ export const PartnersManager: React.FC = () => {
       ...prev,
       ngoPartners: [...prev.ngoPartners, newPartner],
     }));
+    updateNgoId(newId, {
+      categoryLabel: 'LSM Internasional & Pembangunan',
+      region: 'Indonesia',
+      partnerIn: '',
+      description: '',
+      highlights: '',
+    });
     setSelectedNgoId(newId);
     setConfirmDeleteId(null);
   };
@@ -511,9 +687,9 @@ export const PartnersManager: React.FC = () => {
                       value={selectedNgo.category}
                       onChange={(e) => {
                         const catId = e.target.value as PartnerCategoryId;
-                        const label =
-                          CATEGORY_OPTIONS.find((c) => c.id === catId)?.label || catId;
-                        updateSelectedNgo({ category: catId, categoryLabel: label });
+                        const opt = CATEGORY_OPTIONS.find((c) => c.id === catId);
+                        updateSelectedNgo({ category: catId, categoryLabel: opt?.label || catId });
+                        if (opt) updateNgoId(selectedNgo.id, { categoryLabel: opt.labelId });
                       }}
                       className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm bg-white focus:outline-none focus:border-[#165B68]"
                     >
@@ -524,102 +700,74 @@ export const PartnersManager: React.FC = () => {
                       ))}
                     </select>
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Region / Country
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedNgo.region}
-                      onChange={(e) => updateSelectedNgo({ region: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Partner In (Collaboration Theme)
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedNgo.partnerIn}
-                      onChange={(e) => updateSelectedNgo({ partnerIn: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Partnership Description (Shown in Modal)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={selectedNgo.description}
-                    onChange={(e) => updateSelectedNgo({ description: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+                <BilingualField
+                  label="Region / Country"
+                  compact
+                  valueId={ngoIdMap[selectedNgo.id]?.region ?? ''}
+                  valueEn={selectedNgo.region}
+                  onChangeId={(val) => updateNgoId(selectedNgo.id, { region: val })}
+                  onChangeEn={(val) => updateSelectedNgo({ region: val })}
+                  placeholderId="Indonesia / Internasional"
+                  placeholderEn="Indonesia / International"
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Key Highlights (One per line)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={(selectedNgo.highlights || []).join('\n')}
-                    onChange={(e) =>
-                      updateSelectedNgo({
-                        highlights: e.target.value
-                          .split('\n')
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+                <BilingualField
+                  label="Partner In (Collaboration Theme)"
+                  compact
+                  valueId={ngoIdMap[selectedNgo.id]?.partnerIn ?? ''}
+                  valueEn={selectedNgo.partnerIn}
+                  onChangeId={(val) => updateNgoId(selectedNgo.id, { partnerIn: val })}
+                  onChangeEn={(val) => updateSelectedNgo({ partnerIn: val })}
+                  placeholderId="Ketangguhan Komunitas & Program Kolaboratif"
+                  placeholderEn="Community Resilience & Collaborative Programs"
+                />
 
-                {/* Custom Logo Upload */}
-                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold text-[#221F1F]">Custom Partner Logo (Optional)</p>
-                      <p className="text-[11px] text-stone-500">
-                        Leave blank for built-in vector brand marks, or upload a custom logo image.
-                      </p>
-                    </div>
-                    <label className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs font-bold text-[#221F1F] inline-flex items-center gap-1.5 cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{isUploading ? 'Uploading...' : 'Upload Logo'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleUploadNgoLogo}
-                        className="hidden"
-                        disabled={isUploading}
-                      />
-                    </label>
-                  </div>
+                <BilingualField
+                  label="Partnership Description (Shown in Modal)"
+                  multiline
+                  rows={4}
+                  compact
+                  valueId={ngoIdMap[selectedNgo.id]?.description ?? ''}
+                  valueEn={selectedNgo.description}
+                  onChangeId={(val) => updateNgoId(selectedNgo.id, { description: val })}
+                  onChangeEn={(val) => updateSelectedNgo({ description: val })}
+                  placeholderId="Jelaskan kolaborasi dan dampak bersama WIJNA..."
+                  placeholderEn="Describe the collaboration and shared impact with WIJNA..."
+                />
 
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="text"
-                      placeholder="/uploads/... or leave empty for default brand SVG"
-                      value={selectedNgo.logo_url || ''}
-                      onChange={(e) => updateSelectedNgo({ logo_url: e.target.value })}
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-xs focus:outline-none focus:border-[#165B68]"
-                    />
-                    {selectedNgo.logo_url && (
-                      <img
-                        src={selectedNgo.logo_url}
-                        alt={selectedNgo.name}
-                        className="h-10 max-w-[100px] object-contain bg-white border border-stone-200 rounded p-1"
-                      />
-                    )}
-                  </div>
-                </div>
+                <BilingualField
+                  label="Key Highlights"
+                  helperText="Satu poin per baris / One highlight per line"
+                  multiline
+                  rows={3}
+                  compact
+                  valueId={ngoIdMap[selectedNgo.id]?.highlights ?? ''}
+                  valueEn={(selectedNgo.highlights || []).join('\n')}
+                  onChangeId={(val) => updateNgoId(selectedNgo.id, { highlights: val })}
+                  onChangeEn={(val) =>
+                    updateSelectedNgo({
+                      highlights: val
+                        .split('\n')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                />
+
+                {/* Custom Logo Upload, Preview & Media Picker */}
+                <AdminImageControl
+                  label="Custom Partner Logo (Optional)"
+                  value={selectedNgo.logo_url || ''}
+                  onChange={(url) => updateSelectedNgo({ logo_url: url })}
+                  category="Organization Branding"
+                  aspectClass="aspect-[3/1]"
+                  objectFit="contain"
+                  altText={selectedNgo.logo_alt || ''}
+                  onAltChange={(alt) => updateSelectedNgo({ logo_alt: alt })}
+                  helperText="Kosongkan untuk memakai logo vektor bawaan, atau unggah PNG/SVG/WebP transparan."
+                />
               </div>
             ) : (
               <div className="p-8 text-center text-sm text-stone-500 border border-dashed border-stone-200 rounded-xl">
@@ -766,18 +914,6 @@ export const PartnersManager: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Program Focus
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedGrant.programFocus}
-                      onChange={(e) => updateSelectedGrant({ programFocus: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
                       Anggaran / Budget
                     </label>
                     <input
@@ -787,18 +923,27 @@ export const PartnersManager: React.FC = () => {
                       className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
                     />
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Periode / Grant Period
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedGrant.period}
-                      onChange={(e) => updateSelectedGrant({ period: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
+                <BilingualField
+                  label="Program Focus"
+                  compact
+                  valueId={grantIdMap[selectedGrant.id]?.programFocus ?? ''}
+                  valueEn={selectedGrant.programFocus}
+                  onChangeId={(val) => updateGrantId(selectedGrant.id, { programFocus: val })}
+                  onChangeEn={(val) => updateSelectedGrant({ programFocus: val })}
+                />
+
+                <BilingualField
+                  label="Periode / Grant Period"
+                  compact
+                  valueId={grantIdMap[selectedGrant.id]?.period ?? ''}
+                  valueEn={selectedGrant.period}
+                  onChangeId={(val) => updateGrantId(selectedGrant.id, { period: val })}
+                  onChangeEn={(val) => updateSelectedGrant({ period: val })}
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
                   <div>
                     <label className="block text-xs font-bold text-stone-700 mb-1">
@@ -842,35 +987,18 @@ export const PartnersManager: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Custom Logo Upload */}
-                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold text-[#221F1F]">Custom Logo Image (Optional)</p>
-                      <p className="text-[11px] text-stone-500">
-                        Overrides the built-in logo variant when provided.
-                      </p>
-                    </div>
-                    <label className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs font-bold text-[#221F1F] inline-flex items-center gap-1.5 cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{isUploading ? 'Uploading...' : 'Upload Logo'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleUploadGrantLogo}
-                        className="hidden"
-                        disabled={isUploading}
-                      />
-                    </label>
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="/uploads/... (optional)"
-                    value={selectedGrant.logo_url || ''}
-                    onChange={(e) => updateSelectedGrant({ logo_url: e.target.value })}
-                    className="w-full px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-xs focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+                {/* Custom Logo Upload, Preview & Media Picker */}
+                <AdminImageControl
+                  label="Custom Grant Partner Logo (Optional)"
+                  value={selectedGrant.logo_url || ''}
+                  onChange={(url) => updateSelectedGrant({ logo_url: url })}
+                  category="Organization Branding"
+                  aspectClass="aspect-[3/1]"
+                  objectFit="contain"
+                  altText={selectedGrant.logo_alt || ''}
+                  onAltChange={(alt) => updateSelectedGrant({ logo_alt: alt })}
+                  helperText="Menggantikan varian logo bawaan saat diisi. Mendukung PNG transparan, SVG, atau WebP."
+                />
               </div>
             ) : (
               <div className="p-8 text-center text-sm text-stone-500 border border-dashed border-stone-200 rounded-xl">
@@ -883,143 +1011,173 @@ export const PartnersManager: React.FC = () => {
 
       {/* TAB 3: PAGE & MARQUEE SETTINGS */}
       {activeTab === 'settings' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-6">
           <div className="p-6 rounded-xl border border-stone-200 bg-white space-y-4">
             <h2 className="text-sm font-extrabold text-[#221F1F] uppercase tracking-wider">
               Partners Page Header &amp; CTA
             </h2>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Hero Title</label>
-              <input
-                type="text"
-                value={draft.settings.hero_title}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, hero_title: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Hero Description</label>
-              <textarea
-                rows={3}
-                value={draft.settings.hero_description}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, hero_description: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">CTA Eyebrow</label>
-              <input
-                type="text"
-                value={draft.settings.cta_eyebrow}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, cta_eyebrow: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">CTA Title</label>
-              <input
-                type="text"
-                value={draft.settings.cta_title}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, cta_title: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">CTA Description</label>
-              <textarea
-                rows={2}
-                value={draft.settings.cta_description}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, cta_description: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">CTA Button Label</label>
-              <input
-                type="text"
-                value={draft.settings.cta_button_label}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, cta_button_label: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
+            <BilingualField
+              label="Hero Eyebrow"
+              compact
+              valueId={settingsIdDraft.hero_eyebrow}
+              valueEn={draft.settings.hero_eyebrow}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_eyebrow: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, hero_eyebrow: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Hero Title"
+              compact
+              valueId={settingsIdDraft.hero_title}
+              valueEn={draft.settings.hero_title}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_title: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, hero_title: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Hero Description"
+              multiline
+              rows={3}
+              compact
+              valueId={settingsIdDraft.hero_description}
+              valueEn={draft.settings.hero_description}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_description: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, hero_description: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="CTA Eyebrow"
+              compact
+              valueId={settingsIdDraft.cta_eyebrow}
+              valueEn={draft.settings.cta_eyebrow}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, cta_eyebrow: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, cta_eyebrow: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="CTA Title"
+              compact
+              valueId={settingsIdDraft.cta_title}
+              valueEn={draft.settings.cta_title}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, cta_title: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, cta_title: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="CTA Description"
+              multiline
+              rows={2}
+              compact
+              valueId={settingsIdDraft.cta_description}
+              valueEn={draft.settings.cta_description}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, cta_description: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, cta_description: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="CTA Button Label"
+              compact
+              valueId={settingsIdDraft.cta_button_label}
+              valueEn={draft.settings.cta_button_label}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, cta_button_label: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, cta_button_label: val },
+                }))
+              }
+            />
           </div>
 
           <div className="p-6 rounded-xl border border-stone-200 bg-white space-y-4">
             <h2 className="text-sm font-extrabold text-[#221F1F] uppercase tracking-wider">
               Homepage Grant Marquee Headings
             </h2>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Marquee Eyebrow</label>
-              <input
-                type="text"
-                value={draft.settings.marquee_eyebrow}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, marquee_eyebrow: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Marquee Title</label>
-              <input
-                type="text"
-                value={draft.settings.marquee_title}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, marquee_title: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Marquee Subtitle</label>
-              <textarea
-                rows={4}
-                value={draft.settings.marquee_subtitle}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, marquee_subtitle: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
+            <BilingualField
+              label="Marquee Eyebrow"
+              compact
+              valueId={settingsIdDraft.marquee_eyebrow}
+              valueEn={draft.settings.marquee_eyebrow}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, marquee_eyebrow: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, marquee_eyebrow: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Marquee Title"
+              compact
+              valueId={settingsIdDraft.marquee_title}
+              valueEn={draft.settings.marquee_title}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, marquee_title: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, marquee_title: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Marquee Subtitle"
+              multiline
+              rows={3}
+              compact
+              valueId={settingsIdDraft.marquee_subtitle}
+              valueEn={draft.settings.marquee_subtitle}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, marquee_subtitle: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, marquee_subtitle: val },
+                }))
+              }
+            />
           </div>
         </div>
       )}

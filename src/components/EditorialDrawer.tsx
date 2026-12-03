@@ -2,11 +2,14 @@ import React, { useState, useMemo } from 'react';
 import { ActiveDrawer, StorySlideData, FeaturedStoryData, VolunteerStoryData } from '../types';
 import { EditorialLink } from './EditorialLink';
 import { SymmetricalPattern } from './SymmetricalPattern';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
+import { useLanguage } from '../context/LanguageContext';
 import { PublicationCmsRecord } from '../types/siteContent';
 import { CommunityTestimoniesCarousel } from './CommunityTestimoniesCarousel';
 import { VisionMissionShowcase } from './VisionMissionShowcase';
 import { GrantPartnersMarquee } from './GrantPartnersMarquee';
+import { getHeroFocalImageClasses } from '../utils/heroFocal';
+import { resolveSiteAsset } from '../utils/siteAssetResolver';
 import { ArrowRight, CheckCircle2, X, Mail, Send, ChevronDown, Loader2, AlertCircle } from 'lucide-react';
 
 type PublicationFilter = 'all' | 'impact' | 'meal' | 'project-reports';
@@ -65,7 +68,9 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
   onClose,
   onSelectStorySlide,
 }) => {
-  const { content, siteContent, selectedCmsStory, setSelectedCmsStory } = useCms();
+  const { content, siteContent, selectedCmsStory, setSelectedCmsStory } = useLocalizedCms();
+  const { language, t } = useLanguage();
+  const isId = language === 'id';
 
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [openAccordionId, setOpenAccordionId] = useState<'give' | 'partner' | 'campaigner' | 'learning' | 'events' | null>('give');
@@ -337,21 +342,29 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
             <div className="space-y-1 text-xs sm:text-sm">
               <p className="font-extrabold text-white">
                 {status.result.emailSent
-                  ? `Email sent automatically to ${status.result.recipientEmail}`
-                  : `Submitted & queued for email delivery to ${status.result.recipientEmail}`}
+                  ? isId
+                    ? `Email terkirim otomatis ke ${status.result.recipientEmail}`
+                    : `Email sent automatically to ${status.result.recipientEmail}`
+                  : isId
+                    ? `Terkirim & dijadwalkan untuk pengiriman email ke ${status.result.recipientEmail}`
+                    : `Submitted & queued for email delivery to ${status.result.recipientEmail}`}
               </p>
               <p className="text-white/85 leading-relaxed">
-                Thank you for reaching out through <strong>{status.result.categoryTitle}</strong>. Your reference ID is{' '}
+                {isId ? 'Terima kasih telah menghubungi kami melalui ' : 'Thank you for reaching out through '}
+                <strong>{status.result.categoryTitle}</strong>.{' '}
+                {isId ? 'ID referensi Anda adalah ' : 'Your reference ID is '}
                 <span className="font-bold text-[#FDE047]">{status.result.id}</span>.
               </p>
               {!status.result.emailSent && (
                 <p className="text-white/80 text-xs pt-1">
-                  You may also send a direct copy from your email client:{' '}
+                  {isId
+                    ? 'Anda juga dapat mengirim salinan langsung dari aplikasi email Anda: '
+                    : 'You may also send a direct copy from your email client: '}
                   <a
                     href={status.result.mailtoHref}
                     className="underline font-bold text-[#FDE047] hover:text-white"
                   >
-                    Open in Email App →
+                    {isId ? 'Buka di Aplikasi Email →' : 'Open in Email App →'}
                   </a>
                 </p>
               )}
@@ -373,10 +386,16 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
     selectedCmsStory
       ? `${selectedCmsStory.category.toUpperCase()} · ${selectedCmsStory.location?.toUpperCase() || 'INDONESIA'}`
       : selectedVolunteerStory
-      ? `INTERNATIONAL VOLUNTEER · ${selectedVolunteerStory.country.toUpperCase()}`
+      ? `${isId ? 'RELAWAN INTERNASIONAL' : 'INTERNATIONAL VOLUNTEER'} · ${selectedVolunteerStory.country.toUpperCase()}`
       : selectedStory?.category ||
         selectedFeaturedStory?.category ||
-        activeDrawer?.toUpperCase();
+        (activeDrawer === 'about'
+          ? t('drawer.about.badge')
+          : activeDrawer === 'impact'
+            ? isId ? 'DAMPAK & PEMBELAJARAN' : 'IMPACT & LEARNING'
+            : activeDrawer === 'work'
+              ? isId ? 'KARYA KAMI' : 'OUR WORK'
+              : activeDrawer?.toUpperCase());
 
   const drawerContent = content?.drawers;
 
@@ -427,7 +446,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
               onClick={handleClose}
               className="px-5 py-2.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] text-xs font-bold tracking-tight transition-colors cursor-pointer"
             >
-              ← Back to Home
+              ← {t('common.backToHome')}
             </button>
           </div>
         </div>
@@ -456,8 +475,8 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 </p>
               )}
               <p className="text-xs text-stone-500 font-medium tracking-wide">
-                Published {selectedCmsStory.date || selectedCmsStory.publishedAt}{' '}
-                {selectedCmsStory.author && `· By ${selectedCmsStory.author}`}
+                {isId ? 'Diterbitkan' : 'Published'} {selectedCmsStory.date || selectedCmsStory.publishedAt}{' '}
+                {selectedCmsStory.author && `· ${isId ? 'Oleh' : 'By'} ${selectedCmsStory.author}`}
               </p>
             </div>
 
@@ -552,7 +571,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 }}
                 className="px-6 py-3 bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
               >
-                Open Full Article Page →
+                {isId ? 'Buka Halaman Artikel Lengkap →' : 'Open Full Article Page →'}
               </button>
 
               <EditorialLink
@@ -562,7 +581,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 theme="dark"
                 className="text-[#1A242B] hover:text-[#177E8E] font-bold"
               >
-                Return to Home
+                {t('common.backToHome')}
               </EditorialLink>
             </div>
           </div>
@@ -607,7 +626,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
               <div className="space-y-6 pt-6 border-t border-stone-200">
                 <div className="space-y-3">
                   <h3 className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#177E8E]">
-                    Mutual Learnings & Cultural Reflections
+                    {isId ? 'Pembelajaran Bersama & Refleksi Budaya' : 'Mutual Learnings & Cultural Reflections'}
                   </h3>
                   <ul className="space-y-2.5 list-none p-0 m-0">
                     {selectedVolunteerStory.details.learnings.map((item, idx) => (
@@ -622,13 +641,13 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-stone-600 pt-2">
                   <div className="p-4 bg-stone-50 border border-stone-200">
                     <span className="block text-[#177E8E] font-extrabold uppercase tracking-wider mb-1">
-                      LOCAL COMMUNITY HOST
+                      {isId ? 'KOMUNITAS TUAN RUMAH LOKAL' : 'LOCAL COMMUNITY HOST'}
                     </span>
                     <span>{selectedVolunteerStory.details.localHost}</span>
                   </div>
                   <div className="p-4 bg-stone-50 border border-stone-200">
                     <span className="block text-[#177E8E] font-extrabold uppercase tracking-wider mb-1">
-                      FIELD DOCUMENTATION
+                      {isId ? 'DOKUMENTASI LAPANGAN' : 'FIELD DOCUMENTATION'}
                     </span>
                     <span>{selectedVolunteerStory.details.fieldNotes}</span>
                   </div>
@@ -644,7 +663,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 theme="dark"
                 className="text-[#1A242B] hover:text-[#177E8E] font-bold"
               >
-                Return to Home
+                {t('common.backToHome')}
               </EditorialLink>
             </div>
           </div>
@@ -661,7 +680,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 {selectedFeaturedStory.title}
               </h2>
               <p className="text-xs text-stone-500 font-medium tracking-wide mb-6">
-                Published {selectedFeaturedStory.date} · {selectedFeaturedStory.storyType.replace(' →', '')}
+                {isId ? 'Diterbitkan' : 'Published'} {selectedFeaturedStory.date} · {selectedFeaturedStory.storyType.replace(' →', '')}
               </p>
             </div>
 
@@ -684,7 +703,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 {selectedFeaturedStory.details.pillars && (
                   <div className="space-y-3">
                     <h3 className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#177E8E]">
-                      Community Action Pillars
+                      {isId ? 'Pilar Aksi Komunitas' : 'Community Action Pillars'}
                     </h3>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0">
                       {selectedFeaturedStory.details.pillars.map((pillar, idx) => (
@@ -712,7 +731,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
 
                 {selectedFeaturedStory.details.fieldNotes && (
                   <p className="text-xs text-stone-500 font-bold uppercase tracking-wider">
-                    FIELD DISPATCH: {selectedFeaturedStory.details.fieldNotes}
+                    {isId ? 'LAPORAN LAPANGAN:' : 'FIELD DISPATCH:'} {selectedFeaturedStory.details.fieldNotes}
                   </p>
                 )}
               </div>
@@ -726,7 +745,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 theme="dark"
                 className="text-[#1A242B] hover:text-[#177E8E] font-bold"
               >
-                Return to Stories
+                {isId ? 'Kembali ke Kisah' : 'Return to Stories'}
               </EditorialLink>
             </div>
           </div>
@@ -748,7 +767,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 </p>
               )}
               <p className="text-xs text-stone-500 font-medium tracking-wide">
-                Documented {selectedStory.year || '2024–2026'} · Localized Accompaniment
+                {isId ? 'Didokumentasikan' : 'Documented'} {selectedStory.year || '2024–2026'} · {isId ? 'Pendampingan Lokal' : 'Localized Accompaniment'}
               </p>
             </div>
 
@@ -771,7 +790,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 {selectedStory.modalDetails.keyTakeaways && (
                   <div className="space-y-3">
                     <h3 className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#177E8E]">
-                      Community Action Insights
+                      {isId ? 'Wawasan Aksi Komunitas' : 'Community Action Insights'}
                     </h3>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0">
                       {selectedStory.modalDetails.keyTakeaways.map((item, idx) => (
@@ -791,7 +810,9 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
 
             <div className="pt-6 border-t border-stone-200 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <span className="text-xs text-stone-500 font-bold uppercase tracking-wider">Jump to Slide:</span>
+                <span className="text-xs text-stone-500 font-bold uppercase tracking-wider">
+                  {isId ? 'Lompat ke Slide:' : 'Jump to Slide:'}
+                </span>
                 {[0, 1, 2, 3, 4].map((idx) => (
                   <button
                     key={idx}
@@ -818,7 +839,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 theme="dark"
                 className="text-[#1A242B] hover:text-[#177E8E] font-bold"
               >
-                Return to Home
+                {t('common.backToHome')}
               </EditorialLink>
             </div>
           </div>
@@ -838,7 +859,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 }}
                 className="px-6 py-3 bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
               >
-                Explore Stories of Change →
+                {isId ? 'Jelajahi Kisah Perubahan →' : 'Explore Stories of Change →'}
               </button>
 
               <EditorialLink
@@ -847,7 +868,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 theme="dark"
                 className="text-[#1A242B] hover:text-[#177E8E] font-bold"
               >
-                Return to Home
+                {t('common.backToHome')}
               </EditorialLink>
             </div>
           </div>
@@ -858,14 +879,19 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
           <div className="space-y-12">
             <div className="max-w-4xl">
               <span className="text-xs font-extrabold tracking-[0.18em] text-[#177E8E] uppercase block mb-2">
-                {drawerContent?.impact?.badge || 'GRASSROOTS IMPACT & LEARNING'}
+                {drawerContent?.impact?.badge || (isId ? 'DAMPAK & PEMBELAJARAN AKAR RUMPUT' : 'GRASSROOTS IMPACT & LEARNING')}
               </span>
               <h2 className="font-sans text-3xl sm:text-4xl lg:text-[44px] text-[#1A242B] font-extrabold leading-[1.08] tracking-tight mb-4">
-                {drawerContent?.impact?.headline || 'Community-Led Action for Peace, Resilience & Sustainability'}
+                {drawerContent?.impact?.headline ||
+                  (isId
+                    ? 'Aksi yang Dipimpin Komunitas untuk Perdamaian, Ketangguhan & Keberlanjutan'
+                    : 'Community-Led Action for Peace, Resilience & Sustainability')}
               </h2>
               <p className="text-stone-600 text-base sm:text-lg leading-relaxed font-normal">
                 {drawerContent?.impact?.introText ||
-                  'Over a decade of walking alongside local communities across Indonesia has demonstrated that sustainable change occurs when community members lead their own dialogue, design their own resilience pathways, and protect their ecological commons.'}
+                  (isId
+                    ? 'Lebih dari satu dekade berjalan berdampingan dengan komunitas lokal di seluruh Indonesia membuktikan bahwa perubahan berkelanjutan terjadi ketika warga memimpin dialognya sendiri, merancang jalan ketangguhan mereka sendiri, dan menjaga ruang ekologis bersama.'
+                    : 'Over a decade of walking alongside local communities across Indonesia has demonstrated that sustainable change occurs when community members lead their own dialogue, design their own resilience pathways, and protect their ecological commons.')}
               </p>
             </div>
 
@@ -878,10 +904,10 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 <SymmetricalPattern variant={2} color="#FFFFFF" />
               </div>
               {(drawerContent?.impact?.stats || [
-                { id: 'st-1', value: '40', suffix: '+', label: 'Communities', sublabel: 'Accompanied across Indonesia' },
-                { id: 'st-2', value: '65', suffix: '+', label: 'Local Partners', sublabel: 'Civil society & customary councils' },
-                { id: 'st-3', value: '120', suffix: '+', label: 'Local Practices', sublabel: 'Documented & shared' },
-                { id: 'st-4', value: '15', suffix: '+', label: 'Years in Field', sublabel: 'Continuous accompaniment' },
+                { id: 'st-1', value: '40', suffix: '+', label: isId ? 'Komunitas' : 'Communities', sublabel: isId ? 'Didampingi di seluruh Indonesia' : 'Accompanied across Indonesia' },
+                { id: 'st-2', value: '65', suffix: '+', label: isId ? 'Mitra Lokal' : 'Local Partners', sublabel: isId ? 'Masyarakat sipil & lembaga adat' : 'Civil society & customary councils' },
+                { id: 'st-3', value: '120', suffix: '+', label: isId ? 'Praktik Lokal' : 'Local Practices', sublabel: isId ? 'Didokumentasikan & dibagikan' : 'Documented & shared' },
+                { id: 'st-4', value: '15', suffix: '+', label: isId ? 'Tahun di Lapangan' : 'Years in Field', sublabel: isId ? 'Pendampingan berkelanjutan' : 'Continuous accompaniment' },
               ]).map((stat, i) => (
                 <div key={stat.id || i} className="p-6 sm:p-8 relative z-10">
                   <div className="font-sans text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F8B416] mb-1">
@@ -911,13 +937,15 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
                 <div className="max-w-3xl space-y-2.5">
                   <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#177E8E]">
-                    IMPACT & LEARNING
+                    {isId ? 'DAMPAK & PEMBELAJARAN' : 'IMPACT & LEARNING'}
                   </div>
                   <h3 className="font-sans text-3xl sm:text-4xl text-[#1A242B] font-extrabold leading-[1.08] tracking-tight">
-                    What We Learn, We Share
+                    {isId ? 'Apa yang Kami Pelajari, Kami Bagikan' : 'What We Learn, We Share'}
                   </h3>
                   <p className="text-base text-stone-600 font-normal leading-relaxed">
-                    A selection of project reports, MEAL publications, impact reports, and learning resources from our work. Request any full publication directly via email.
+                    {isId
+                      ? 'Pilihan laporan proyek, publikasi MEAL, laporan dampak, dan sumber pembelajaran dari kerja kami. Ajukan permintaan publikasi lengkap secara langsung melalui email.'
+                      : 'A selection of project reports, MEAL publications, impact reports, and learning resources from our work. Request any full publication directly via email.'}
                   </p>
                 </div>
 
@@ -925,10 +953,10 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none flex-shrink-0">
                   {(
                     [
-                      { id: 'all', label: 'All Publications' },
-                      { id: 'impact', label: 'Impact' },
+                      { id: 'all', label: isId ? 'Semua Publikasi' : 'All Publications' },
+                      { id: 'impact', label: isId ? 'Dampak' : 'Impact' },
                       { id: 'meal', label: 'MEAL' },
-                      { id: 'project-reports', label: 'Project Reports' },
+                      { id: 'project-reports', label: isId ? 'Laporan Proyek' : 'Project Reports' },
                     ] as const
                   ).map((tab) => {
                     const isSelected = selectedPubCategory === tab.id;
@@ -962,9 +990,9 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       {/* Sharp Rectangular Book Cover Container */}
                       <div className="aspect-[3/4] bg-stone-200 overflow-hidden relative border-b border-stone-200">
                         <img
-                          src={pub.coverImage}
-                          alt={pub.projectName}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          src={resolveSiteAsset(pub.coverImage)}
+                          alt={pub.coverAlt || pub.projectName}
+                          className={`w-full h-full object-cover ${getHeroFocalImageClasses(pub.focal_position)} group-hover:scale-105 transition-transform duration-500`}
                          loading="lazy" decoding="async" />
 
                         {/* Publication Spine Accent */}
@@ -987,7 +1015,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <div className="absolute inset-0 bg-[#165B68]/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4">
                           <span className="px-4 py-2 bg-[#F8B416] text-[#221F1F] rounded-full text-xs font-bold flex items-center gap-1.5">
                             <Mail className="w-3.5 h-3.5" />
-                            <span>Request via Email</span>
+                            <span>{t('policy.requestViaEmail')}</span>
                           </span>
                         </div>
                       </div>
@@ -995,7 +1023,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       {/* Metadata Content */}
                       <div className="p-5 space-y-2">
                         <div className="text-xs font-bold uppercase tracking-wider text-[#177E8E]">
-                          {pub.year} · {pub.pageCount} pages · {pub.fileSize}
+                          {pub.year} · {pub.pageCount} {t('policy.pages')} · {pub.fileSize}
                         </div>
 
                         <h4 className="font-sans text-lg text-[#1A242B] font-extrabold leading-snug tracking-tight group-hover:text-[#177E8E] transition-colors line-clamp-2">
@@ -1012,7 +1040,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                     <div className="px-5 py-4 mt-2 border-t border-stone-200 flex items-center justify-between text-xs">
                       <span className="font-bold text-[#1A242B] group-hover:text-[#177E8E] transition-colors inline-flex items-center gap-1.5">
                         <Mail className="w-3.5 h-3.5 text-[#177E8E]" />
-                        <span>Request via Email</span>
+                        <span>{t('policy.requestViaEmail')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                       <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
@@ -1056,14 +1084,14 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                     </h2>
 
                     <p className="text-sm font-bold text-[#165B68]">
-                      Project: {selectedPublication.projectName}
+                      {isId ? 'Proyek:' : 'Project:'} {selectedPublication.projectName}
                     </p>
                   </div>
 
                   {/* Executive Summary */}
                   <div className="p-5 bg-stone-50 border-l-4 border-[#165B68] space-y-2">
                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1A242B]">
-                      Executive Summary
+                      {t('drawer.impact.execSummary')}
                     </h4>
                     <p className="text-sm text-stone-700 font-normal leading-relaxed">
                       {selectedPublication.executiveSummary}
@@ -1073,7 +1101,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   {/* Key Findings */}
                   <div className="space-y-3">
                     <h4 className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#177E8E]">
-                      Key Findings & Field Learnings
+                      {isId ? 'Temuan Utama & Pembelajaran Lapangan' : 'Key Findings & Field Learnings'}
                     </h4>
                     <ul className="space-y-2.5 list-none p-0 m-0">
                       {selectedPublication.keyFindings.map((finding, idx) => (
@@ -1089,13 +1117,13 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-stone-600 pt-4 border-t border-stone-200">
                     <div>
                       <span className="font-extrabold text-[#1A242B] uppercase tracking-wider block mb-1">
-                        Methodology
+                        {t('drawer.impact.methodology')}
                       </span>
                       <p className="font-normal">{selectedPublication.methodology}</p>
                     </div>
                     <div>
                       <span className="font-extrabold text-[#1A242B] uppercase tracking-wider block mb-1">
-                        Authors & MEAL Team
+                        {t('drawer.impact.authors')}
                       </span>
                       <p className="font-normal">{selectedPublication.leadAuthors}</p>
                     </div>
@@ -1107,11 +1135,13 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       <div className="p-6 bg-[#165B68] text-white text-center space-y-2">
                         <CheckCircle2 className="w-8 h-8 text-[#F8B416] mx-auto" />
                         <h4 className="font-sans text-base sm:text-lg font-extrabold">
-                          Publication Sent to Your Email
+                          {isId ? 'Publikasi Dikirim ke Email Anda' : 'Publication Sent to Your Email'}
                         </h4>
                         <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-lg mx-auto">
-                          The complete copy of <strong>{selectedPublication.documentTitle}</strong> (
-                          {selectedPublication.pageCount} pages PDF) has been dispatched to{' '}
+                          {isId ? 'Salinan lengkap ' : 'The complete copy of '}
+                          <strong>{selectedPublication.documentTitle}</strong> ({selectedPublication.pageCount}{' '}
+                          {t('policy.pages')} PDF){' '}
+                          {isId ? 'telah dikirimkan ke ' : 'has been dispatched to '}
                           <span className="font-bold underline text-[#FDE047]">{pubEmailSentTo}</span>.
                         </p>
                       </div>
@@ -1123,35 +1153,37 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <div>
                           <h4 className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#177E8E] flex items-center gap-1.5">
                             <Mail className="w-3.5 h-3.5" />
-                            <span>Request Full Publication via Email</span>
+                            <span>{t('drawer.impact.requestPublication')}</span>
                           </h4>
                           <p className="text-xs text-stone-600 mt-1">
-                            Enter your email address to receive the complete publication ({selectedPublication.pageCount} pages, {selectedPublication.fileSize}) directly in your inbox.
+                            {isId
+                              ? `Masukkan alamat email Anda untuk menerima publikasi lengkap (${selectedPublication.pageCount} halaman, ${selectedPublication.fileSize}) langsung ke kotak masuk Anda.`
+                              : `Enter your email address to receive the complete publication (${selectedPublication.pageCount} pages, ${selectedPublication.fileSize}) directly in your inbox.`}
                           </p>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1A242B] mb-1">
-                              Your Name (Optional)
+                              {isId ? 'Nama Anda (Opsional)' : 'Your Name (Optional)'}
                             </label>
                             <input
                               type="text"
                               value={pubRequestName}
                               onChange={(e) => setPubRequestName(e.target.value)}
-                              placeholder="Full Name"
+                              placeholder={t('drawer.form.name')}
                               className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-stone-300 bg-white focus:outline-none focus:border-[#177E8E]"
                             />
                           </div>
                           <div>
                             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1A242B] mb-1">
-                              Organization / Institution (Optional)
+                              {isId ? 'Organisasi / Institusi (Opsional)' : 'Organization / Institution (Optional)'}
                             </label>
                             <input
                               type="text"
                               value={pubRequestOrg}
                               onChange={(e) => setPubRequestOrg(e.target.value)}
-                              placeholder="Organization or Community"
+                              placeholder={isId ? 'Organisasi atau Komunitas' : 'Organization or Community'}
                               className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-stone-300 bg-white focus:outline-none focus:border-[#177E8E]"
                             />
                           </div>
@@ -1169,14 +1201,14 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
                           <div className="flex-1">
                             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1A242B] mb-1">
-                              Email Address *
+                              {t('drawer.form.email')} *
                             </label>
                             <input
                               type="email"
                               required
                               value={pubRequestEmail}
                               onChange={(e) => setPubRequestEmail(e.target.value)}
-                              placeholder="name@organization.org"
+                              placeholder={t('policy.emailPlaceholder')}
                               className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-stone-300 bg-white focus:outline-none focus:border-[#177E8E]"
                             />
                           </div>
@@ -1190,7 +1222,13 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                             ) : (
                               <Send className="w-3.5 h-3.5" />
                             )}
-                            <span>{isSubmittingPubRequest ? 'Sending...' : 'Send Publication'}</span>
+                            <span>
+                              {isSubmittingPubRequest
+                                ? t('common.sending')
+                                : isId
+                                  ? 'Kirim Publikasi'
+                                  : 'Send Publication'}
+                            </span>
                           </button>
                         </div>
                       </form>
@@ -1211,7 +1249,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                           theme="dark"
                           className="text-[#1A242B] hover:text-[#177E8E] font-bold"
                         >
-                          Read Companion Field Story
+                          {isId ? 'Baca Kisah Lapangan Terkait' : 'Read Companion Field Story'}
                         </EditorialLink>
                       </div>
                     )}
@@ -1227,7 +1265,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 theme="dark"
                 className="text-[#1A242B] hover:text-[#177E8E] font-bold"
               >
-                ← Back to Home
+                ← {t('common.backToHome')}
               </EditorialLink>
             </div>
           </div>
@@ -1237,11 +1275,13 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
         {!selectedCmsStory && !selectedStory && !selectedFeaturedStory && !selectedVolunteerStory && activeDrawer === 'work' && (
           <div className="space-y-6">
             <h2 className="font-sans text-3xl sm:text-4xl text-[#1A242B] font-extrabold tracking-tight">
-              {drawerContent?.work?.headline || 'Our Work & Methodologies'}
+              {drawerContent?.work?.headline || (isId ? 'Karya & Metodologi Kami' : 'Our Work & Methodologies')}
             </h2>
             <p className="text-stone-600 text-base sm:text-lg leading-relaxed font-normal">
               {drawerContent?.work?.intro ||
-                'WIJNA facilitates core program clusters designed to strengthen the fabric of peace, environmental care, and inter-generational collaboration across the Indonesian archipelago.'}
+                (isId
+                  ? 'WIJNA memfasilitasi klaster program inti yang dirancang untuk memperkuat tenun perdamaian, kepedulian lingkungan, dan kolaborasi antargenerasi di seluruh kepulauan Indonesia.'
+                  : 'WIJNA facilitates core program clusters designed to strengthen the fabric of peace, environmental care, and inter-generational collaboration across the Indonesian archipelago.')}
             </p>
             <div className="pt-4 flex flex-wrap items-center gap-4">
               <button
@@ -1252,7 +1292,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 }}
                 className="px-6 py-3 bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
               >
-                Open Full Our Work Page →
+                {isId ? 'Buka Halaman Karya Kami Lengkap →' : 'Open Full Our Work Page →'}
               </button>
             </div>
           </div>
@@ -1264,7 +1304,9 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
             {/* Warm, Welcoming Intro */}
             <div className="border-l-4 border-[#F8B416] pl-5 py-1">
               <p className="text-stone-700 text-base sm:text-lg leading-relaxed font-medium max-w-4xl">
-                You don&apos;t have to change the world on your own. Change can begin with something simple: showing up, learning from others, sharing what you have, or bringing people together. There are many ways to make a difference—find the one that feels right for you, and become part of something bigger.
+                {isId
+                  ? 'Anda tidak harus mengubah dunia sendirian. Perubahan dapat dimulai dari hal sederhana: hadir, belajar dari sesama, berbagi apa yang Anda miliki, atau mempertemukan orang-orang. Ada banyak cara untuk membawa perbedaan—temukan cara yang paling tepat bagi Anda, dan jadilah bagian dari sesuatu yang lebih besar.'
+                  : "You don't have to change the world on your own. Change can begin with something simple: showing up, learning from others, sharing what you have, or bringing people together. There are many ways to make a difference—find the one that feels right for you, and become part of something bigger."}
               </p>
             </div>
 
@@ -1286,10 +1328,10 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   </div>
                   <div className="relative z-10">
                     <h2 className="font-sans text-lg sm:text-2xl font-extrabold tracking-tight text-white">
-                      Give &amp; Make a Difference
+                      {t('drawer.givePeace.opt1Title')}
                     </h2>
                     <p className="text-xs sm:text-sm text-[#FDE047] font-bold mt-0.5">
-                      Give What You Can. Make a Difference.
+                      {isId ? 'Berikan Sebisa Anda. Hadirkan Perubahan.' : 'Give What You Can. Make a Difference.'}
                     </p>
                   </div>
                   <span className="relative z-10 w-9 h-9 rounded-full bg-[#F8B416] text-[#221F1F] flex items-center justify-center shrink-0">
@@ -1306,39 +1348,50 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                     {/* Intro Narrative */}
                     <div className="space-y-2 max-w-4xl">
                       <h3 className="font-sans text-lg sm:text-xl font-extrabold text-[#1A242B]">
-                        Give What You Can. Make a Difference.
+                        {isId ? 'Berikan Sebisa Anda. Hadirkan Perubahan.' : 'Give What You Can. Make a Difference.'}
                       </h3>
                       <p className="text-sm text-stone-700 leading-relaxed">
-                        Your support can help communities access the resources, opportunities, and support they need to build a better future. Whether you&apos;d like to support a program we&apos;re already working on, help where it&apos;s needed most, or let us decide where your gift can make the greatest difference, it&apos;s entirely up to you.
+                        {isId
+                          ? 'Dukungan Anda membantu komunitas mengakses sumber daya, peluang, dan pendampingan yang mereka butuhkan untuk membangun masa depan yang lebih baik. Baik Anda ingin mendukung program yang sedang berjalan, membantu di tempat yang paling membutuhkan, atau memercayakan kami untuk mengarahkannya pada dampak terbesar, sepenuhnya berada di tangan Anda.'
+                          : "Your support can help communities access the resources, opportunities, and support they need to build a better future. Whether you'd like to support a program we're already working on, help where it's needed most, or let us decide where your gift can make the greatest difference, it's entirely up to you."}
                       </p>
                     </div>
 
                     {/* Where would you like your gift to go? */}
                     <div className="space-y-2.5">
                       <h4 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#165B68]">
-                        Where would you like your gift to go?
+                        {isId ? 'Ke mana Anda ingin menyalurkan dukungan?' : 'Where would you like your gift to go?'}
                       </h4>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         {[
                           {
-                            title: 'Support a Program',
-                            desc: 'Choose one of our ongoing programs and be part of the work happening in communities.',
+                            value: 'Support a Program',
+                            title: isId ? 'Dukung Sebuah Program' : 'Support a Program',
+                            desc: isId
+                              ? 'Pilih salah satu program kami yang sedang berjalan dan jadilah bagian dari kerja nyata di komunitas.'
+                              : 'Choose one of our ongoing programs and be part of the work happening in communities.',
                           },
                           {
-                            title: "Where It's Needed Most",
-                            desc: "Not sure where to give? Leave it to us. We'll direct your contribution to where it's needed most.",
+                            value: "Where It's Needed Most",
+                            title: isId ? 'Di Tempat yang Paling Membutuhkan' : "Where It's Needed Most",
+                            desc: isId
+                              ? 'Belum yakin harus memilih yang mana? Serahkan kepada kami untuk menyalurkannya ke kebutuhan paling mendesak.'
+                              : "Not sure where to give? Leave it to us. We'll direct your contribution to where it's needed most.",
                           },
                           {
-                            title: 'Support Communities Directly',
-                            desc: 'Help bring practical support and resources directly to the people and communities we work with.',
+                            value: 'Support Communities Directly',
+                            title: isId ? 'Dukung Komunitas Secara Langsung' : 'Support Communities Directly',
+                            desc: isId
+                              ? 'Bantu menghadirkan dukungan praktis dan sumber daya langsung kepada warga dan komunitas dampingan kami.'
+                              : 'Help bring practical support and resources directly to the people and communities we work with.',
                           },
                         ].map((dest) => {
-                          const isSelected = selectedGiftDestination === dest.title;
+                          const isSelected = selectedGiftDestination === dest.value;
                           return (
                             <button
-                              key={dest.title}
+                              key={dest.value}
                               type="button"
-                              onClick={() => setSelectedGiftDestination(dest.title)}
+                              onClick={() => setSelectedGiftDestination(dest.value)}
                               className={`p-3.5 text-left border transition-colors cursor-pointer space-y-1 ${
                                 isSelected
                                   ? 'bg-[#165B68] text-white border-[#165B68]'
@@ -1370,7 +1423,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                               : 'text-[#221F1F] hover:text-[#177E8E]'
                           }`}
                         >
-                          One-Time Giving
+                          {isId ? 'Donasi Sekali' : 'One-Time Giving'}
                         </button>
                         <button
                           type="button"
@@ -1381,7 +1434,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                               : 'text-[#221F1F] hover:text-[#177E8E]'
                           }`}
                         >
-                          Monthly Giving
+                          {isId ? 'Donasi Bulanan' : 'Monthly Giving'}
                         </button>
                       </div>
 
@@ -1390,6 +1443,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                           <div className="flex flex-wrap gap-2">
                             {['Rp100,000', 'Rp250,000', 'Rp500,000', 'Rp1,000,000', 'Other Amount'].map((amt) => {
                               const isSelected = selectedOneTimeAmount === amt;
+                              const label = amt === 'Other Amount' && isId ? 'Nominal Lainnya' : amt;
                               return (
                                 <button
                                   key={amt}
@@ -1401,7 +1455,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                                       : 'bg-white text-[#221F1F] border-stone-300 hover:border-[#165B68]'
                                   }`}
                                 >
-                                  {amt}
+                                  {label}
                                 </button>
                               );
                             })}
@@ -1411,7 +1465,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                               type="text"
                               value={customOneTimeAmount}
                               onChange={(e) => setCustomOneTimeAmount(e.target.value)}
-                              placeholder="Enter custom amount (e.g. Rp750,000)"
+                              placeholder={isId ? 'Masukkan nominal pilihan (mis. Rp750.000)' : 'Enter custom amount (e.g. Rp750,000)'}
                               className="w-full sm:w-80 bg-white border border-stone-300 px-3.5 py-2 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
                             />
                           )}
@@ -1420,11 +1474,11 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <div className="space-y-2.5">
                           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                             {[
-                              { label: 'Rp150,000/mo', sub: '~Rp5,000/day', value: 'Rp150,000/month (around Rp5,000/day)' },
-                              { label: 'Rp300,000/mo', sub: '~Rp10,000/day', value: 'Rp300,000/month (around Rp10,000/day)' },
-                              { label: 'Rp600,000/mo', sub: '~Rp20,000/day', value: 'Rp600,000/month (around Rp20,000/day)' },
-                              { label: 'Rp1,500,000/mo', sub: '~Rp50,000/day', value: 'Rp1,500,000/month (around Rp50,000/day)' },
-                              { label: 'Other Amount', sub: 'Flexible gift', value: 'Other Amount' },
+                              { label: isId ? 'Rp150.000/bln' : 'Rp150,000/mo', sub: isId ? '~Rp5.000/hari' : '~Rp5,000/day', value: 'Rp150,000/month (around Rp5,000/day)' },
+                              { label: isId ? 'Rp300.000/bln' : 'Rp300,000/mo', sub: isId ? '~Rp10.000/hari' : '~Rp10,000/day', value: 'Rp300,000/month (around Rp10,000/day)' },
+                              { label: isId ? 'Rp600.000/bln' : 'Rp600,000/mo', sub: isId ? '~Rp20.000/hari' : '~Rp20,000/day', value: 'Rp600,000/month (around Rp20,000/day)' },
+                              { label: isId ? 'Rp1.500.000/bln' : 'Rp1,500,000/mo', sub: isId ? '~Rp50.000/hari' : '~Rp50,000/day', value: 'Rp1,500,000/month (around Rp50,000/day)' },
+                              { label: isId ? 'Nominal Lainnya' : 'Other Amount', sub: isId ? 'Donasi fleksibel' : 'Flexible gift', value: 'Other Amount' },
                             ].map((item) => {
                               const isSelected = selectedMonthlyAmount === item.value;
                               return (
@@ -1449,7 +1503,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                               type="text"
                               value={customMonthlyAmount}
                               onChange={(e) => setCustomMonthlyAmount(e.target.value)}
-                              placeholder="Enter monthly amount (e.g. Rp500,000/month)"
+                              placeholder={isId ? 'Masukkan nominal bulanan (mis. Rp500.000/bulan)' : 'Enter monthly amount (e.g. Rp500,000/month)'}
                               className="w-full sm:w-80 bg-white border border-stone-300 px-3.5 py-2 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
                             />
                           )}
@@ -1464,10 +1518,10 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
                         <span className="font-extrabold uppercase tracking-wider text-[#165B68]">
-                          Complete Your Gift Details
+                          {isId ? 'Lengkapi Rincian Dukungan Anda' : 'Complete Your Gift Details'}
                         </span>
                         <span className="font-medium text-stone-600">
-                          {selectedGiftDestination} · {givingFrequency === 'one-time' ? 'One-Time' : 'Monthly'} ·{' '}
+                          {selectedGiftDestination} · {givingFrequency === 'one-time' ? (isId ? 'Sekali' : 'One-Time') : (isId ? 'Bulanan' : 'Monthly')} ·{' '}
                           <strong className="text-[#165B68]">{resolvedGiveAmount}</strong>
                         </span>
                       </div>
@@ -1476,7 +1530,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="text"
                           required
-                          placeholder="Full Name *"
+                          placeholder={`${t('drawer.form.name')} *`}
                           value={accordionForms.give.name}
                           onChange={(e) => updateAccordionField('give', 'name', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68]"
@@ -1484,14 +1538,14 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="email"
                           required
-                          placeholder="Email Address *"
+                          placeholder={`${t('drawer.form.email')} *`}
                           value={accordionForms.give.email}
                           onChange={(e) => updateAccordionField('give', 'email', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68]"
                         />
                         <input
                           type="tel"
-                          placeholder="Phone / WhatsApp (Optional)"
+                          placeholder={t('drawer.form.phone')}
                           value={accordionForms.give.phone}
                           onChange={(e) => updateAccordionField('give', 'phone', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68]"
@@ -1500,7 +1554,11 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
 
                       <textarea
                         rows={2}
-                        placeholder="Optional note or specific program you would like to support..."
+                        placeholder={
+                          isId
+                            ? 'Catatan tambahan atau program tertentu yang ingin Anda dukung...'
+                            : 'Optional note or specific program you would like to support...'
+                        }
                         value={accordionForms.give.message}
                         onChange={(e) => updateAccordionField('give', 'message', e.target.value)}
                         className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68] resize-y"
@@ -1511,7 +1569,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="text-xs text-stone-500 flex items-center gap-1.5">
                           <Mail className="w-3.5 h-3.5 text-[#165B68]" />
-                          Automatically sent via email to WIJNA Office
+                          {isId ? 'Terkirim otomatis melalui email ke Kantor WIJNA' : 'Automatically sent via email to WIJNA Office'}
                         </span>
                         <button
                           type="submit"
@@ -1521,12 +1579,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                           {dispatchStatus.give.submitting ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              Sending Email...
+                              {t('common.sending')}
                             </>
                           ) : (
                             <>
                               <Send className="w-3.5 h-3.5" />
-                              Submit Gift Commitment
+                              {isId ? 'Kirim Komitmen Dukungan' : 'Submit Gift Commitment'}
                             </>
                           )}
                         </button>
@@ -1552,10 +1610,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   </div>
                   <div className="relative z-10">
                     <h2 className="font-sans text-lg sm:text-2xl font-extrabold tracking-tight text-white">
-                      Partner for a Better Future
+                      {t('drawer.givePeace.opt2Title')}
                     </h2>
                     <p className="text-xs sm:text-sm text-[#FDE047] font-bold mt-0.5">
-                      Turn your values into action. Create impact together.
+                      {isId
+                        ? 'Wujudkan nilai menjadi aksi nyata. Ciptakan dampak bersama.'
+                        : 'Turn your values into action. Create impact together.'}
                     </p>
                   </div>
                   <span className="relative z-10 w-9 h-9 rounded-full bg-[#F8B416] text-[#221F1F] flex items-center justify-center shrink-0">
@@ -1571,13 +1631,19 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   <div className="bg-[#F2F9FA] p-5 sm:p-6 space-y-5 border-t border-[#177E8E]/20">
                     <div className="space-y-2.5 text-sm text-stone-700 leading-relaxed max-w-4xl">
                       <p>
-                        Meaningful change takes collaboration. By bringing together resources, expertise, and shared commitments, we can respond to social and environmental challenges in ways that create lasting value.
+                        {isId
+                          ? 'Perubahan yang bermakna membutuhkan kolaborasi. Dengan menyatukan sumber daya, keahlian, dan komitmen bersama, kita dapat merespons tantangan sosial dan lingkungan dengan cara yang melahirkan nilai berkelanjutan.'
+                          : 'Meaningful change takes collaboration. By bringing together resources, expertise, and shared commitments, we can respond to social and environmental challenges in ways that create lasting value.'}
                       </p>
                       <p>
-                        Whether you represent a company, institution, foundation, or organization, there are opportunities to build strategic partnerships and Corporate Social Responsibility (CSR) initiatives that go beyond one-time contributions—working together in peacebuilding, climate action, humanitarian response, community resilience, and locally led development.
+                        {isId
+                          ? 'Baik Anda mewakili perusahaan, institusi, yayasan, maupun organisasi, terbuka peluang untuk membangun kemitraan strategis dan inisiatif Tanggung Jawab Sosial Perusahaan (CSR) yang melampaui kontribusi sesaat—bekerja bersama dalam bina damai, aksi iklim, respons kemanusiaan, ketangguhan komunitas, dan pembangunan yang dipimpin warga lokal.'
+                          : 'Whether you represent a company, institution, foundation, or organization, there are opportunities to build strategic partnerships and Corporate Social Responsibility (CSR) initiatives that go beyond one-time contributions—working together in peacebuilding, climate action, humanitarian response, community resilience, and locally led development.'}
                       </p>
                       <p className="font-extrabold text-[#165B68]">
-                        Let&apos;s turn shared values into practical action and partnerships that make a lasting difference.
+                        {isId
+                          ? 'Mari ubah nilai-nilai bersama menjadi aksi praktis dan kemitraan yang membawa perubahan jangka panjang.'
+                          : "Let's turn shared values into practical action and partnerships that make a lasting difference."}
                       </p>
                     </div>
 
@@ -1587,14 +1653,14 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       className="pt-4 border-t border-[#177E8E]/20 space-y-3.5"
                     >
                       <span className="block text-xs font-extrabold uppercase tracking-wider text-[#177E8E]">
-                        Start a Partnership Conversation
+                        {isId ? 'Mulai Percakapan Kemitraan' : 'Start a Partnership Conversation'}
                       </span>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <input
                           type="text"
                           required
-                          placeholder="Full Name *"
+                          placeholder={`${t('drawer.form.name')} *`}
                           value={accordionForms.partner.name}
                           onChange={(e) => updateAccordionField('partner', 'name', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#177E8E]"
@@ -1602,7 +1668,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="text"
                           required
-                          placeholder="Organization / Company *"
+                          placeholder={isId ? 'Organisasi / Perusahaan *' : 'Organization / Company *'}
                           value={accordionForms.partner.organization}
                           onChange={(e) => updateAccordionField('partner', 'organization', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#177E8E]"
@@ -1610,14 +1676,14 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="email"
                           required
-                          placeholder="Email Address *"
+                          placeholder={`${t('drawer.form.email')} *`}
                           value={accordionForms.partner.email}
                           onChange={(e) => updateAccordionField('partner', 'email', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#177E8E]"
                         />
                         <input
                           type="tel"
-                          placeholder="Phone / WhatsApp (Optional)"
+                          placeholder={t('drawer.form.phone')}
                           value={accordionForms.partner.phone}
                           onChange={(e) => updateAccordionField('partner', 'phone', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#177E8E]"
@@ -1627,7 +1693,11 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       <textarea
                         rows={3}
                         required
-                        placeholder="Tell us about your partnership or CSR goals and how we can collaborate *"
+                        placeholder={
+                          isId
+                            ? 'Ceritakan tujuan kemitraan atau CSR Anda serta bagaimana kita dapat berkolaborasi *'
+                            : 'Tell us about your partnership or CSR goals and how we can collaborate *'
+                        }
                         value={accordionForms.partner.message}
                         onChange={(e) => updateAccordionField('partner', 'message', e.target.value)}
                         className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#177E8E] resize-y"
@@ -1638,7 +1708,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="text-xs text-stone-500 flex items-center gap-1.5">
                           <Mail className="w-3.5 h-3.5 text-[#177E8E]" />
-                          Automatically sent via email to WIJNA Office
+                          {isId ? 'Terkirim otomatis melalui email ke Kantor WIJNA' : 'Automatically sent via email to WIJNA Office'}
                         </span>
                         <button
                           type="submit"
@@ -1648,12 +1718,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                           {dispatchStatus.partner.submitting ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              Sending Email...
+                              {t('common.sending')}
                             </>
                           ) : (
                             <>
                               <Send className="w-3.5 h-3.5" />
-                              Send Partnership Inquiry
+                              {isId ? 'Kirim Pesan Kemitraan' : 'Send Partnership Inquiry'}
                             </>
                           )}
                         </button>
@@ -1679,10 +1749,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   </div>
                   <div className="relative z-10">
                     <h2 className="font-sans text-lg sm:text-2xl font-extrabold tracking-tight text-white">
-                      Become a Community Campaigner
+                      {t('drawer.givePeace.opt3Title')}
                     </h2>
                     <p className="text-xs sm:text-sm text-[#FDE047] font-bold mt-0.5">
-                      Your voice matters. Your community can make a difference.
+                      {isId
+                        ? 'Suara Anda berarti. Komunitas Anda dapat menghadirkan perubahan.'
+                        : 'Your voice matters. Your community can make a difference.'}
                     </p>
                   </div>
                   <span className="relative z-10 w-9 h-9 rounded-full bg-[#F8B416] text-[#221F1F] flex items-center justify-center shrink-0">
@@ -1698,13 +1770,19 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   <div className="bg-[#F7F9F3] p-5 sm:p-6 space-y-5 border-t border-[#5E7432]/20">
                     <div className="space-y-2.5 text-sm text-stone-700 leading-relaxed max-w-4xl">
                       <p>
-                        You don&apos;t need to be a large organization to create meaningful change. Sometimes, all it takes is one idea and a few people willing to make it happen. Bring your friends, colleagues, networks, or community together to support a cause you care about—start a fundraising initiative, organize a social campaign, or turn a shared concern into collective action.
+                        {isId
+                          ? 'Anda tidak perlu menjadi organisasi besar untuk menciptakan perubahan bermakna. Terkadang, yang dibutuhkan hanyalah satu gagasan dan beberapa orang yang bersedia mewujudkannya. Ajak teman, rekan kerja, jejaring, atau komunitas Anda mendukung kepedulian bersama—mulai inisiatif penggalangan dana, selenggarakan kampanye sosial, atau ubah kegelisahan bersama menjadi aksi kolektif.'
+                          : "You don't need to be a large organization to create meaningful change. Sometimes, all it takes is one idea and a few people willing to make it happen. Bring your friends, colleagues, networks, or community together to support a cause you care about—start a fundraising initiative, organize a social campaign, or turn a shared concern into collective action."}
                       </p>
                       <p>
-                        You don&apos;t have to figure it all out alone. We can support you with campaign ideas, creative materials, communication, and promotion to help bring your initiative to life.
+                        {isId
+                          ? 'Anda tidak harus memikirkannya sendirian. Kami dapat mendampingi Anda dengan ide kampanye, materi kreatif, komunikasi, dan promosi untuk membantu mewujudkan inisiatif Anda.'
+                          : "You don't have to figure it all out alone. We can support you with campaign ideas, creative materials, communication, and promotion to help bring your initiative to life."}
                       </p>
                       <p className="font-extrabold text-[#4F6329]">
-                        Start with your circle. Inspire others. Let your collective action reach further.
+                        {isId
+                          ? 'Mulai dari lingkaran Anda. Inspirasi sesama. Biarkan aksi kolektif Anda menjangkau lebih luas.'
+                          : 'Start with your circle. Inspire others. Let your collective action reach further.'}
                       </p>
                     </div>
 
@@ -1714,14 +1792,14 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       className="pt-4 border-t border-[#5E7432]/20 space-y-3.5"
                     >
                       <span className="block text-xs font-extrabold uppercase tracking-wider text-[#4F6329]">
-                        Share Your Community Campaign Idea
+                        {isId ? 'Bagikan Ide Kampanye Komunitas Anda' : 'Share Your Community Campaign Idea'}
                       </span>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <input
                           type="text"
                           required
-                          placeholder="Full Name *"
+                          placeholder={`${t('drawer.form.name')} *`}
                           value={accordionForms.campaigner.name}
                           onChange={(e) => updateAccordionField('campaigner', 'name', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#5E7432]"
@@ -1729,21 +1807,21 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="email"
                           required
-                          placeholder="Email Address *"
+                          placeholder={`${t('drawer.form.email')} *`}
                           value={accordionForms.campaigner.email}
                           onChange={(e) => updateAccordionField('campaigner', 'email', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#5E7432]"
                         />
                         <input
                           type="text"
-                          placeholder="Community / Network (Optional)"
+                          placeholder={isId ? 'Komunitas / Jejaring (Opsional)' : 'Community / Network (Optional)'}
                           value={accordionForms.campaigner.organization}
                           onChange={(e) => updateAccordionField('campaigner', 'organization', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#5E7432]"
                         />
                         <input
                           type="tel"
-                          placeholder="Phone / WhatsApp (Optional)"
+                          placeholder={t('drawer.form.phone')}
                           value={accordionForms.campaigner.phone}
                           onChange={(e) => updateAccordionField('campaigner', 'phone', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#5E7432]"
@@ -1753,7 +1831,11 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       <textarea
                         rows={3}
                         required
-                        placeholder="Describe your fundraising or social campaign idea *"
+                        placeholder={
+                          isId
+                            ? 'Ceritakan ide penggalangan dana atau kampanye sosial Anda *'
+                            : 'Describe your fundraising or social campaign idea *'
+                        }
                         value={accordionForms.campaigner.message}
                         onChange={(e) => updateAccordionField('campaigner', 'message', e.target.value)}
                         className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#5E7432] resize-y"
@@ -1764,7 +1846,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="text-xs text-stone-500 flex items-center gap-1.5">
                           <Mail className="w-3.5 h-3.5 text-[#5E7432]" />
-                          Automatically sent via email to WIJNA Office
+                          {isId ? 'Terkirim otomatis melalui email ke Kantor WIJNA' : 'Automatically sent via email to WIJNA Office'}
                         </span>
                         <button
                           type="submit"
@@ -1774,12 +1856,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                           {dispatchStatus.campaigner.submitting ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              Sending Email...
+                              {t('common.sending')}
                             </>
                           ) : (
                             <>
                               <Send className="w-3.5 h-3.5" />
-                              Send Campaigner Inquiry
+                              {isId ? 'Kirim Gagasan Kampanye' : 'Send Campaigner Inquiry'}
                             </>
                           )}
                         </button>
@@ -1805,10 +1887,10 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   </div>
                   <div className="relative z-10">
                     <h2 className="font-sans text-lg sm:text-2xl font-extrabold tracking-tight text-[#1A242B]">
-                      Peace &amp; Community Learning
+                      {t('drawer.givePeace.opt4Title')}
                     </h2>
                     <p className="text-xs sm:text-sm text-[#165B68] font-extrabold mt-0.5">
-                      Beyond the Classroom. Into the Community.
+                      {isId ? 'Melampaui Ruang Kelas. Menyatu Bersama Komunitas.' : 'Beyond the Classroom. Into the Community.'}
                     </p>
                   </div>
                   <span className="relative z-10 w-9 h-9 rounded-full bg-[#165B68] text-white flex items-center justify-center shrink-0">
@@ -1824,35 +1906,49 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   <div className="bg-[#FFFDF7] p-5 sm:p-6 space-y-3.5 border-t border-[#F8B416]/40">
                     <div className="space-y-2 max-w-4xl">
                       <p className="text-sm text-stone-700 leading-relaxed">
-                        Some of the most meaningful lessons happen beyond textbooks and classrooms. Discover new perspectives through real experiences, meaningful encounters, and conversations with people from diverse backgrounds. Designed for schools, universities, and educational institutions, these learning experiences connect peace, diversity, climate, and humanitarian action with everyday life.
+                        {isId
+                          ? 'Sebagian pelajaran paling bermakna terjadi di luar buku teks dan ruang kelas. Temukan perspektif baru melalui pengalaman nyata, perjumpaan bermakna, dan percakapan dengan orang-orang dari beragam latar belakang. Dirancang untuk sekolah, universitas, dan lembaga pendidikan, pengalaman belajar ini menghubungkan perdamaian, keberagaman, iklim, dan aksi kemanusiaan dengan kehidupan sehari-hari.'
+                          : 'Some of the most meaningful lessons happen beyond textbooks and classrooms. Discover new perspectives through real experiences, meaningful encounters, and conversations with people from diverse backgrounds. Designed for schools, universities, and educational institutions, these learning experiences connect peace, diversity, climate, and humanitarian action with everyday life.'}
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {[
                         {
-                          title: 'Peace Learning Tours & Field Visits',
-                          desc: 'Discover how communities navigate conflict, build trust, and put peace into practice.',
+                          value: 'Peace Learning Tours & Field Visits',
+                          title: isId ? 'Tur Belajar Damai & Kunjungan Lapangan' : 'Peace Learning Tours & Field Visits',
+                          desc: isId
+                            ? 'Temukan bagaimana komunitas menavigasi konflik, membangun kepercayaan, dan mempraktikkan perdamaian.'
+                            : 'Discover how communities navigate conflict, build trust, and put peace into practice.',
                         },
                         {
-                          title: 'Intercultural & Interfaith Dialogue',
-                          desc: 'Connect with people from different backgrounds, beliefs, and perspectives through open conversations.',
+                          value: 'Intercultural & Interfaith Dialogue',
+                          title: isId ? 'Dialog Antarbudaya & Lintas Iman' : 'Intercultural & Interfaith Dialogue',
+                          desc: isId
+                            ? 'Terhubung dengan orang-orang dari beragam latar belakang, keyakinan, dan sudut pandang melalui percakapan terbuka.'
+                            : 'Connect with people from different backgrounds, beliefs, and perspectives through open conversations.',
                         },
                         {
-                          title: 'Community Immersion & Experiential Learning',
-                          desc: 'Learn directly from local knowledge, community experiences, and everyday realities.',
+                          value: 'Community Immersion & Experiential Learning',
+                          title: isId ? 'Imersi Komunitas & Pembelajaran Berbasis Pengalaman' : 'Community Immersion & Experiential Learning',
+                          desc: isId
+                            ? 'Belajar langsung dari pengetahuan lokal, pengalaman komunitas, dan realitas keseharian warga.'
+                            : 'Learn directly from local knowledge, community experiences, and everyday realities.',
                         },
                         {
-                          title: 'Peacebuilding Workshops',
-                          desc: 'Develop practical skills in dialogue, conflict transformation, and strengthening social cohesion in daily life.',
+                          value: 'Peacebuilding Workshops',
+                          title: isId ? 'Lokakarya Bina Damai' : 'Peacebuilding Workshops',
+                          desc: isId
+                            ? 'Kembangkan keterampilan praktis dalam dialog, transformasi konflik, dan penguatan kohesi sosial sehari-hari.'
+                            : 'Develop practical skills in dialogue, conflict transformation, and strengthening social cohesion in daily life.',
                         },
                       ].map((item) => {
-                        const isSelected = selectedLearningTopic === item.title;
+                        const isSelected = selectedLearningTopic === item.value;
                         return (
                           <button
-                            key={item.title}
+                            key={item.value}
                             type="button"
-                            onClick={() => setSelectedLearningTopic(item.title)}
+                            onClick={() => setSelectedLearningTopic(item.value)}
                             className={`p-3.5 text-left border transition-colors cursor-pointer space-y-1 ${
                               isSelected
                                 ? 'bg-[#165B68] text-white border-[#165B68]'
@@ -1869,7 +1965,9 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                     </div>
 
                     <p className="text-xs sm:text-sm font-extrabold text-[#165B68]">
-                      Learning experiences can be tailored to your curriculum, learning objectives, and institutional needs.
+                      {isId
+                        ? 'Pengalaman belajar dapat disesuaikan dengan kurikulum, tujuan pembelajaran, dan kebutuhan institusi Anda.'
+                        : 'Learning experiences can be tailored to your curriculum, learning objectives, and institutional needs.'}
                     </p>
 
                     {/* Auto-Email Submission Form for Peace & Community Learning */}
@@ -1879,10 +1977,11 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
                         <span className="font-extrabold uppercase tracking-wider text-[#165B68]">
-                          Request a Learning Program
+                          {isId ? 'Ajukan Program Pembelajaran' : 'Request a Learning Program'}
                         </span>
                         <span>
-                          Selected Focus: <strong className="text-[#165B68]">{selectedLearningTopic}</strong>
+                          {isId ? 'Fokus Terpilih:' : 'Selected Focus:'}{' '}
+                          <strong className="text-[#165B68]">{selectedLearningTopic}</strong>
                         </span>
                       </div>
 
@@ -1890,7 +1989,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="text"
                           required
-                          placeholder="Full Name *"
+                          placeholder={`${t('drawer.form.name')} *`}
                           value={accordionForms.learning.name}
                           onChange={(e) => updateAccordionField('learning', 'name', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68]"
@@ -1898,7 +1997,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="text"
                           required
-                          placeholder="School / University / Institution *"
+                          placeholder={isId ? 'Sekolah / Universitas / Institusi *' : 'School / University / Institution *'}
                           value={accordionForms.learning.organization}
                           onChange={(e) => updateAccordionField('learning', 'organization', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68]"
@@ -1906,14 +2005,14 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="email"
                           required
-                          placeholder="Email Address *"
+                          placeholder={`${t('drawer.form.email')} *`}
                           value={accordionForms.learning.email}
                           onChange={(e) => updateAccordionField('learning', 'email', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68]"
                         />
                         <input
                           type="tel"
-                          placeholder="Phone / WhatsApp (Optional)"
+                          placeholder={t('drawer.form.phone')}
                           value={accordionForms.learning.phone}
                           onChange={(e) => updateAccordionField('learning', 'phone', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68]"
@@ -1922,7 +2021,11 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
 
                       <textarea
                         rows={2}
-                        placeholder="Share estimated group size, preferred dates, or learning objectives..."
+                        placeholder={
+                          isId
+                            ? 'Bagikan perkiraan jumlah peserta, jadwal yang diinginkan, atau tujuan pembelajaran...'
+                            : 'Share estimated group size, preferred dates, or learning objectives...'
+                        }
                         value={accordionForms.learning.message}
                         onChange={(e) => updateAccordionField('learning', 'message', e.target.value)}
                         className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#165B68] resize-y"
@@ -1933,7 +2036,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="text-xs text-stone-500 flex items-center gap-1.5">
                           <Mail className="w-3.5 h-3.5 text-[#165B68]" />
-                          Automatically sent via email to WIJNA Office
+                          {isId ? 'Terkirim otomatis melalui email ke Kantor WIJNA' : 'Automatically sent via email to WIJNA Office'}
                         </span>
                         <button
                           type="submit"
@@ -1943,12 +2046,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                           {dispatchStatus.learning.submitting ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              Sending Email...
+                              {t('common.sending')}
                             </>
                           ) : (
                             <>
                               <Send className="w-3.5 h-3.5" />
-                              Send Learning Inquiry
+                              {isId ? 'Kirim Permintaan Pembelajaran' : 'Send Learning Inquiry'}
                             </>
                           )}
                         </button>
@@ -1974,10 +2077,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   </div>
                   <div className="relative z-10">
                     <h2 className="font-sans text-lg sm:text-2xl font-extrabold tracking-tight text-white">
-                      Join Events &amp; Social Campaigns
+                      {t('drawer.givePeace.opt5Title')}
                     </h2>
                     <p className="text-xs sm:text-sm text-[#FDE047] font-bold mt-0.5">
-                      Meet People. Share Ideas. Be Part of Something Bigger.
+                      {isId
+                        ? 'Bertemu Sesama. Berbagi Gagasan. Jadi Bagian dari Sesuatu yang Lebih Besar.'
+                        : 'Meet People. Share Ideas. Be Part of Something Bigger.'}
                     </p>
                   </div>
                   <span className="relative z-10 w-9 h-9 rounded-full bg-[#F8B416] text-[#221F1F] flex items-center justify-center shrink-0">
@@ -1993,13 +2098,19 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                   <div className="bg-[#F3F7F8] p-5 sm:p-6 space-y-5 border-t border-[#104651]/20">
                     <div className="space-y-2.5 text-sm text-stone-700 leading-relaxed max-w-4xl">
                       <p>
-                        Sometimes, making a difference begins with simply showing up. Join public events, social campaigns, fundraising activities, and community initiatives that bring people together around causes that matter.
+                        {isId
+                          ? 'Terkadang, menghadirkan perubahan dimulai cukup dengan hadir. Bergabunglah dalam acara publik, kampanye sosial, kegiatan penggalangan dana, dan inisiatif komunitas yang mempertemukan orang-orang di sekitar isu yang penting.'
+                          : 'Sometimes, making a difference begins with simply showing up. Join public events, social campaigns, fundraising activities, and community initiatives that bring people together around causes that matter.'}
                       </p>
                       <p>
-                        Meet new people, exchange ideas, discover new perspectives, and find opportunities to turn your concerns into action. Whether you come to learn, volunteer, contribute, or simply connect, there&apos;s a place for you.
+                        {isId
+                          ? 'Temui orang-orang baru, bertukar gagasan, temukan perspektif segar, dan dapatkan kesempatan mengubah kepedulian Anda menjadi aksi nyata. Baik Anda datang untuk belajar, menjadi relawan, berkontribusi, maupun sekadar terhubung, selalu ada ruang untuk Anda.'
+                          : "Meet new people, exchange ideas, discover new perspectives, and find opportunities to turn your concerns into action. Whether you come to learn, volunteer, contribute, or simply connect, there's a place for you."}
                       </p>
                       <p className="font-extrabold text-[#104651]">
-                        Because a better world isn&apos;t built by a few people doing everything. It grows when more people choose to do something together.
+                        {isId
+                          ? 'Karena dunia yang lebih baik tidak dibangun oleh segelintir orang yang melakukan segalanya—dunia yang lebih baik tumbuh ketika semakin banyak orang memilih berbuat sesuatu bersama.'
+                          : "Because a better world isn't built by a few people doing everything. It grows when more people choose to do something together."}
                       </p>
                     </div>
 
@@ -2009,14 +2120,14 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       className="pt-4 border-t border-[#104651]/20 space-y-3.5"
                     >
                       <span className="block text-xs font-extrabold uppercase tracking-wider text-[#104651]">
-                        Register Your Interest for Upcoming Events
+                        {isId ? 'Daftarkan Minat Anda untuk Acara Mendatang' : 'Register Your Interest for Upcoming Events'}
                       </span>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <input
                           type="text"
                           required
-                          placeholder="Full Name *"
+                          placeholder={`${t('drawer.form.name')} *`}
                           value={accordionForms.events.name}
                           onChange={(e) => updateAccordionField('events', 'name', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#104651]"
@@ -2024,21 +2135,21 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                         <input
                           type="email"
                           required
-                          placeholder="Email Address *"
+                          placeholder={`${t('drawer.form.email')} *`}
                           value={accordionForms.events.email}
                           onChange={(e) => updateAccordionField('events', 'email', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#104651]"
                         />
                         <input
                           type="text"
-                          placeholder="City / Location (Optional)"
+                          placeholder={isId ? 'Kota / Lokasi (Opsional)' : 'City / Location (Optional)'}
                           value={accordionForms.events.location}
                           onChange={(e) => updateAccordionField('events', 'location', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#104651]"
                         />
                         <input
                           type="tel"
-                          placeholder="Phone / WhatsApp (Optional)"
+                          placeholder={t('drawer.form.phone')}
                           value={accordionForms.events.phone}
                           onChange={(e) => updateAccordionField('events', 'phone', e.target.value)}
                           className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#104651]"
@@ -2047,7 +2158,11 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
 
                       <textarea
                         rows={2}
-                        placeholder="How would you like to join? (e.g., public dialogue, volunteer, social campaign)..."
+                        placeholder={
+                          isId
+                            ? 'Bagaimana Anda ingin bergabung? (mis. dialog publik, relawan, kampanye sosial)...'
+                            : 'How would you like to join? (e.g., public dialogue, volunteer, social campaign)...'
+                        }
                         value={accordionForms.events.message}
                         onChange={(e) => updateAccordionField('events', 'message', e.target.value)}
                         className="w-full bg-white border border-stone-300 px-3.5 py-2.5 text-sm text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#104651] resize-y"
@@ -2058,7 +2173,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="text-xs text-stone-500 flex items-center gap-1.5">
                           <Mail className="w-3.5 h-3.5 text-[#104651]" />
-                          Automatically sent via email to WIJNA Office
+                          {isId ? 'Terkirim otomatis melalui email ke Kantor WIJNA' : 'Automatically sent via email to WIJNA Office'}
                         </span>
                         <button
                           type="submit"
@@ -2068,12 +2183,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                           {dispatchStatus.events.submitting ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              Sending Email...
+                              {t('common.sending')}
                             </>
                           ) : (
                             <>
                               <Send className="w-3.5 h-3.5" />
-                              Register Interest
+                              {isId ? 'Daftarkan Minat' : 'Register Interest'}
                             </>
                           )}
                         </button>
@@ -2087,7 +2202,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
         )}
       </div>
 
-      {/* Bottom Full-Bleed Banner on Give Peace a Chance Page (Gambar 2 Style + Gambar 1 Stay Connected Content) */}
+      {/* Bottom Full-Bleed Banner on Give Peace a Chance Page */}
       {isGivePeaceView && (
         <section className="relative py-10 sm:py-12 bg-[#1B313B] text-white overflow-hidden">
           <div
@@ -2099,16 +2214,20 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
 
           <div className="relative z-10 max-w-4xl mx-auto px-6 text-center space-y-3.5">
             <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#F8B416] block">
-              TOGETHER, LET&apos;S GIVE PEACE A CHANCE.
+              {isId ? 'BERSAMA, MARI BERI KEDAMAIAN KESEMPATAN.' : "TOGETHER, LET'S GIVE PEACE A CHANCE."}
             </span>
             <h3 className="font-sans text-xl sm:text-3xl text-white font-extrabold leading-[1.1] tracking-tight">
-              Stay Connected!
+              {isId ? 'Tetap Terhubung!' : 'Stay Connected!'}
             </h3>
             <p className="text-white/85 text-xs sm:text-sm font-normal leading-relaxed max-w-2xl mx-auto">
-              We&apos;d love to keep you connected to the work we&apos;re doing together. Every six months, we&apos;ll share a newsletter featuring updates from our peacebuilding initiatives, stories and perspectives from the communities and partners we work alongside, and the progress and lasting impact of our shared efforts to build more peaceful, inclusive, and just communities.
+              {isId
+                ? 'Kami ingin terus menjaga Anda terhubung dengan karya yang kita lakukan bersama. Setiap enam bulan, kami membagikan buletin berisi kabar terbaru dari inisiatif bina damai kami, kisah dan sudut pandang dari komunitas serta mitra dampingan, dan perkembangan dampak jangka panjang dari upaya bersama membangun masyarakat yang lebih damai, inklusif, dan adil.'
+                : "We'd love to keep you connected to the work we're doing together. Every six months, we'll share a newsletter featuring updates from our peacebuilding initiatives, stories and perspectives from the communities and partners we work alongside, and the progress and lasting impact of our shared efforts to build more peaceful, inclusive, and just communities."}
             </p>
             <p className="text-white/85 text-xs sm:text-sm font-normal leading-relaxed max-w-2xl mx-auto">
-              Your support helps make this work possible. Thank you for standing with us and being part of a shared effort to create a more peaceful and equitable future.
+              {isId
+                ? 'Dukungan Anda memungkinkan karya ini terwujud. Terima kasih telah berdiri bersama kami dan menjadi bagian dari upaya bersama menciptakan masa depan yang lebih damai dan setara.'
+                : 'Your support helps make this work possible. Thank you for standing with us and being part of a shared effort to create a more peaceful and equitable future.'}
             </p>
 
             <form
@@ -2118,7 +2237,7 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
               <input
                 type="email"
                 required
-                placeholder="Enter your email address..."
+                placeholder={isId ? 'Masukkan alamat email Anda...' : 'Enter your email address...'}
                 value={newsletterEmail}
                 onChange={(e) => setNewsletterEmail(e.target.value)}
                 className="w-full sm:w-64 px-4 py-2.5 rounded-full bg-white/10 border border-white/25 text-white placeholder:text-white/60 text-xs focus:outline-none focus:border-[#F8B416]"
@@ -2128,7 +2247,11 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
                 disabled={dispatchStatus.newsletter.submitting}
                 className="px-6 py-2.5 bg-[#F8B416] hover:bg-[#E5A209] disabled:opacity-60 text-[#221F1F] rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
               >
-                {dispatchStatus.newsletter.submitting ? 'Sending...' : 'Stay Connected →'}
+                {dispatchStatus.newsletter.submitting
+                  ? t('common.sending')
+                  : isId
+                    ? 'Tetap Terhubung →'
+                    : 'Stay Connected →'}
               </button>
             </form>
 
@@ -2138,8 +2261,12 @@ export const EditorialDrawer: React.FC<EditorialDrawerProps> = ({
             {dispatchStatus.newsletter.result && (
               <p className="text-xs text-[#FDE047] font-semibold">
                 {dispatchStatus.newsletter.result.emailSent
-                  ? `Subscribed! Confirmation sent automatically to ${dispatchStatus.newsletter.result.recipientEmail}.`
-                  : `Thank you! Your subscription has been recorded for ${dispatchStatus.newsletter.result.recipientEmail}.`}
+                  ? isId
+                    ? `Berlangganan berhasil! Konfirmasi terkirim otomatis ke ${dispatchStatus.newsletter.result.recipientEmail}.`
+                    : `Subscribed! Confirmation sent automatically to ${dispatchStatus.newsletter.result.recipientEmail}.`
+                  : isId
+                    ? `Terima kasih! Langganan Anda telah dicatat untuk ${dispatchStatus.newsletter.result.recipientEmail}.`
+                    : `Thank you! Your subscription has been recorded for ${dispatchStatus.newsletter.result.recipientEmail}.`}
               </p>
             )}
           </div>

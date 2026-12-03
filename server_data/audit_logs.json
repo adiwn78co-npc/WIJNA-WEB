@@ -1,5 +1,55 @@
 [
   {
+    "id": "audit-mx5hhty0-1tt7",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Governance Policies",
+    "target": "Our Policy Page",
+    "summary": "Saved 8 policy documents and 4 institutional stats.",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-02T02:05:43.512Z"
+  },
+  {
+    "id": "audit-mx5hht1j-cvxa",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Updated Governance Policies",
+    "target": "Our Policy Page",
+    "summary": "Saved 8 policy documents and 4 institutional stats.",
+    "publishingStatus": "published",
+    "createdAt": "2026-12-02T02:05:42.343Z"
+  },
+  {
+    "id": "audit-mx5hg9ms-zyu2",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Uploaded & Optimized Hero Image",
+    "target": "hero-1796177070531-hero-verify.webp",
+    "summary": "Optimized \"hero-verify.png\" (0 KB → 0 KB WEBP, 40×30px).",
+    "publishingStatus": "draft",
+    "createdAt": "2026-12-02T02:04:30.532Z"
+  },
+  {
+    "id": "audit-mx4kikxp-ynii",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Admin Sign-In (Google)",
+    "target": "Admin Dashboard",
+    "summary": "Authenticated via Google (youare31@gmail.com) as super_admin.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T10:42:31.165Z"
+  },
+  {
+    "id": "audit-mx4kht99-tcwn",
+    "actorName": "WIJNA Super Administrator",
+    "actorRole": "super_admin",
+    "action": "Admin Sign-In (Google)",
+    "target": "Admin Dashboard",
+    "summary": "Authenticated via Google (youare31@gmail.com) as super_admin.",
+    "publishingStatus": "system",
+    "createdAt": "2026-12-01T10:41:55.293Z"
+  },
+  {
     "id": "audit-mx4hnb2j-luw7",
     "actorName": "WIJNA Super Administrator",
     "actorRole": "super_admin",

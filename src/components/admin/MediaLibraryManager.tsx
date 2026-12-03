@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   Upload,
   Search,
@@ -9,9 +9,13 @@ import {
   RefreshCw,
   CheckCircle2,
   AlertCircle,
+  Pencil,
+  X,
+  Save,
+  Replace,
 } from 'lucide-react';
 import { useCms } from '../../context/CmsContext';
-import { MediaCategory } from '../../types/cms';
+import { MediaCategory, MediaItem } from '../../types/cms';
 
 const MEDIA_CATEGORIES: MediaCategory[] = [
   'Organization Branding',
@@ -39,7 +43,7 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
   });
 
 export const MediaLibraryManager: React.FC = () => {
-  const { media, fetchMedia, uploadSiteContentImage, deleteMedia } = useCms();
+  const { media, fetchMedia, uploadSiteContentImage, updateMediaMeta, deleteMedia } = useCms();
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -50,6 +54,19 @@ export const MediaLibraryManager: React.FC = () => {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
+
+  // Edit Metadata & Replace Image state
+  const [editingItem, setEditingItem] = useState<MediaItem | null>(null);
+  const [editAlt, setEditAlt] = useState('');
+  const [editCaption, setEditCaption] = useState('');
+  const [editCategory, setEditCategory] = useState<MediaCategory>('Community Photography');
+  const [replacePreview, setReplacePreview] = useState<{
+    name: string;
+    dataBase64: string;
+    mimeType: string;
+  } | null>(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const replaceInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     fetchMedia();
@@ -64,6 +81,7 @@ export const MediaLibraryManager: React.FC = () => {
         !q ||
         item.name.toLowerCase().includes(q) ||
         (item.altText || '').toLowerCase().includes(q) ||
+        (item.caption || '').toLowerCase().includes(q) ||
         item.url.toLowerCase().includes(q);
       return catMatch && searchMatch;
     });
@@ -121,6 +139,60 @@ export const MediaLibraryManager: React.FC = () => {
     }
   };
 
+  const handleOpenEdit = (item: MediaItem) => {
+    setEditingItem(item);
+    setEditAlt(item.altText || '');
+    setEditCaption(item.caption || '');
+    setEditCategory(item.category || 'Community Photography');
+    setReplacePreview(null);
+  };
+
+  const handleSelectReplaceFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      setFeedback({ type: 'error', text: 'Replacement image exceeds 15 MB limit.' });
+      return;
+    }
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setReplacePreview({
+        name: file.name,
+        dataBase64: dataUrl,
+        mimeType: file.type || 'image/png',
+      });
+    } catch {
+      setFeedback({ type: 'error', text: 'Failed to read replacement image file.' });
+    }
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    setIsSavingEdit(true);
+    const ok = await updateMediaMeta(
+      editingItem.id,
+      editAlt,
+      editCaption,
+      editCategory,
+      replacePreview || undefined
+    );
+    setIsSavingEdit(false);
+    if (ok) {
+      setEditingItem(null);
+      setReplacePreview(null);
+      setFeedback({
+        type: 'success',
+        text: replacePreview
+          ? 'Media file replaced (auto-optimized to WebP) and metadata saved.'
+          : 'Media alt text, caption, and category updated.',
+      });
+    } else {
+      setFeedback({ type: 'error', text: 'Failed to update media item.' });
+    }
+  };
+
   const handleDelete = async (id: string) => {
     const res = await deleteMedia(id);
     setConfirmDeleteId(null);
@@ -137,7 +209,7 @@ export const MediaLibraryManager: React.FC = () => {
         <div>
           <h1 className="text-xl font-extrabold text-[#221F1F]">Central Media Library</h1>
           <p className="text-xs text-stone-500 mt-1">
-            Upload images (auto-converted to optimized WebP), copy reusable asset URLs, and manage website photography.
+            Upload images (auto-converted to optimized WebP), edit alt text &amp; captions, replace files, and copy reusable asset URLs.
           </p>
         </div>
 
@@ -201,7 +273,7 @@ export const MediaLibraryManager: React.FC = () => {
           <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by filename, alt text, or URL..."
+            placeholder="Search by filename, alt text, caption, or URL..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-stone-200 text-xs focus:outline-none focus:border-[#165B68]"
@@ -255,9 +327,16 @@ export const MediaLibraryManager: React.FC = () => {
                   <p className="text-xs font-bold text-[#221F1F] truncate" title={item.name}>
                     {item.name}
                   </p>
-                  <p className="text-[11px] text-stone-500 truncate mt-0.5" title={item.url}>
-                    {item.url}
-                  </p>
+                  {item.altText && (
+                    <p className="text-[11px] text-stone-600 truncate mt-0.5" title={item.altText}>
+                      Alt: {item.altText}
+                    </p>
+                  )}
+                  {item.caption && (
+                    <p className="text-[11px] text-stone-500 truncate mt-0.5" title={item.caption}>
+                      {item.caption}
+                    </p>
+                  )}
                   <p className="text-[10px] text-stone-400 mt-1">
                     {formatBytes(item.sizeBytes)}
                     {item.width && item.height ? ` · ${item.width}×${item.height}px` : ''}
@@ -265,23 +344,33 @@ export const MediaLibraryManager: React.FC = () => {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
-                  <button
-                    type="button"
-                    onClick={() => handleCopyUrl(item.id, item.url)}
-                    className="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-[11px] font-bold text-stone-700 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedId === item.id ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy URL</span>
-                      </>
-                    )}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyUrl(item.id, item.url)}
+                      className="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-[11px] font-bold text-stone-700 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedId === item.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy URL</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(item)}
+                      className="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-[11px] font-bold text-[#165B68] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Edit</span>
+                    </button>
+                  </div>
 
                   {confirmDeleteId === item.id ? (
                     <div className="flex items-center gap-1">
@@ -314,6 +403,128 @@ export const MediaLibraryManager: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Edit Metadata & Replace Image Modal */}
+      {editingItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => setEditingItem(null)}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl border border-stone-200 max-w-lg w-full overflow-hidden shadow-xl"
+          >
+            <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#221F1F]">Edit Media Metadata &amp; Replace Image</h3>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 cursor-pointer"
+                aria-label="Close edit modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="w-28 h-20 rounded-lg bg-stone-100 border border-stone-200 overflow-hidden shrink-0">
+                  <img
+                    src={replacePreview ? replacePreview.dataBase64 : editingItem.url}
+                    alt={editAlt || editingItem.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[#221F1F] truncate">
+                    {replacePreview ? replacePreview.name : editingItem.name}
+                  </p>
+                  <input
+                    ref={replaceInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleSelectReplaceFile}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => replaceInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-semibold text-stone-700 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Replace className="w-3.5 h-3.5 text-[#165B68]" />
+                    <span>{replacePreview ? 'Choose Different File' : 'Replace Image File'}</span>
+                  </button>
+                  {replacePreview && (
+                    <p className="text-[11px] text-emerald-700 font-medium">
+                      New image ready — will be auto-optimized to WebP on save.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">Category</label>
+                <select
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value as MediaCategory)}
+                  className="w-full px-3 py-2 rounded-lg border border-stone-200 bg-white text-xs text-[#221F1F]"
+                >
+                  {MEDIA_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">Alt Text</label>
+                <input
+                  type="text"
+                  maxLength={240}
+                  value={editAlt}
+                  onChange={(e) => setEditAlt(e.target.value)}
+                  placeholder="Describe the image for accessibility & SEO"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs text-[#221F1F]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">Caption</label>
+                <textarea
+                  rows={2}
+                  maxLength={400}
+                  value={editCaption}
+                  onChange={(e) => setEditCaption(e.target.value)}
+                  placeholder="Optional photo caption or attribution..."
+                  className="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs text-[#221F1F]"
+                />
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-stone-200 bg-stone-50 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-xs font-bold text-stone-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingEdit}
+                className="px-4 py-2 rounded-lg bg-[#165B68] hover:bg-[#114651] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{isSavingEdit ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

@@ -10,6 +10,8 @@ import {
 } from '../../types/cms';
 import { CORE_AVAILABLE_PAGES, DEFAULT_FOOTER_BUNDLE } from '../../data/defaultContent';
 import { useCms } from '../../context/CmsContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { BilingualField } from './BilingualField';
 import {
   FooterSectionView,
   HOMEPAGE_SECTION_ANCHORS,
@@ -133,6 +135,8 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
     publishFooterBundle,
   } = useCms();
 
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
+
   const pageOptions = useMemo(
     () => (availablePages && availablePages.length > 0 ? availablePages : CORE_AVAILABLE_PAGES),
     [availablePages]
@@ -144,12 +148,55 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
   );
   const [hasLocalEdits, setHasLocalEdits] = useState(false);
 
+  // Bilingual Indonesian state for Footer settings, Explore menus, and Contact titles
+  const [settingsIdDraft, setSettingsIdDraft] = useState(() => ({
+    organization_description: getCmsIdField('footer', 'settings', 'organization_description'),
+    cta_text: getCmsIdField('footer', 'settings', 'cta_text'),
+    legal_information: getCmsIdField('footer', 'settings', 'legal_information'),
+    admin_link_label: getCmsIdField('footer', 'settings', 'admin_link_label'),
+  }));
+  const [exploreIdMap, setExploreIdMap] = useState<Record<string, string>>(() => {
+    const m: Record<string, string> = {};
+    for (const item of initialSource.explore_menus || []) {
+      m[item.id] = getCmsIdField('footer', item.id, 'label');
+    }
+    return m;
+  });
+  const [contactIdMap, setContactIdMap] = useState<Record<string, string>>(() => {
+    const m: Record<string, string> = {};
+    for (const c of initialSource.contacts || []) {
+      m[c.id] = getCmsIdField('footer', c.id, 'title');
+    }
+    return m;
+  });
+
+  const syncBilingualStateFromBundle = (src: FooterManagementBundle) => {
+    setSettingsIdDraft({
+      organization_description: getCmsIdField('footer', 'settings', 'organization_description'),
+      cta_text: getCmsIdField('footer', 'settings', 'cta_text'),
+      legal_information: getCmsIdField('footer', 'settings', 'legal_information'),
+      admin_link_label: getCmsIdField('footer', 'settings', 'admin_link_label'),
+    });
+    const exMap: Record<string, string> = {};
+    for (const item of src.explore_menus || []) {
+      exMap[item.id] = getCmsIdField('footer', item.id, 'label');
+    }
+    setExploreIdMap(exMap);
+    const ctMap: Record<string, string> = {};
+    for (const c of src.contacts || []) {
+      ctMap[c.id] = getCmsIdField('footer', c.id, 'title');
+    }
+    setContactIdMap(ctMap);
+  };
+
   // Sync workingBundle when server data finishes loading (unless Admin already edited locally)
   useEffect(() => {
     if (!hasLocalEdits) {
-      setWorkingBundle(cloneBundle(footerDraftBundle || footerBundle || DEFAULT_FOOTER_BUNDLE));
+      const next = cloneBundle(footerDraftBundle || footerBundle || DEFAULT_FOOTER_BUNDLE);
+      setWorkingBundle(next);
+      syncBilingualStateFromBundle(next);
     }
-  }, [footerBundle, footerDraftBundle, hasLocalEdits]);
+  }, [footerBundle, footerDraftBundle, hasLocalEdits, getCmsIdField]);
 
   // Keep global branding preview inside workingBundle synced when WebsiteIdentity updates
   useEffect(() => {
@@ -180,6 +227,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
   const [exploreFormOpen, setExploreFormOpen] = useState(false);
   const [editingExploreId, setEditingExploreId] = useState<string | null>(null);
   const [exploreLabel, setExploreLabel] = useState('');
+  const [exploreLabelId, setExploreLabelId] = useState('');
   const [exploreDestType, setExploreDestType] =
     useState<FooterExploreDestinationType>('internal_page');
   const [explorePageId, setExplorePageId] = useState('about');
@@ -388,6 +436,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
   const openAddExploreForm = () => {
     setEditingExploreId(null);
     setExploreLabel('');
+    setExploreLabelId('');
     setExploreDestType('internal_page');
     setExplorePageId(pageOptions[0]?.id || 'about');
     setExploreAnchor(HOMEPAGE_SECTION_ANCHORS[0].id);
@@ -399,6 +448,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
   const openEditExploreForm = (item: FooterExploreMenuRecord) => {
     setEditingExploreId(item.id);
     setExploreLabel(item.label);
+    setExploreLabelId(exploreIdMap[item.id] ?? getCmsIdField('footer', item.id, 'label'));
     setExploreDestType(item.destination_type);
     setExplorePageId(normalizePageIdForSelect(item.page_id));
     setExploreAnchor(item.section_anchor || HOMEPAGE_SECTION_ANCHORS[0].id);
@@ -419,6 +469,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
     }
 
     const now = new Date().toISOString();
+    const targetId = editingExploreId || `fmenu-${Date.now()}`;
     setWorkingBundle((prev) => {
       let nextMenus: FooterExploreMenuRecord[];
       if (editingExploreId) {
@@ -441,7 +492,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
         );
       } else {
         const newItem: FooterExploreMenuRecord = {
-          id: `fmenu-${Date.now()}`,
+          id: targetId,
           label: exploreLabel.trim(),
           destination_type: exploreDestType,
           page_id:
@@ -463,6 +514,10 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
         explore_menus: nextMenus.map((m, idx) => ({ ...m, display_order: idx + 1 })),
       };
     });
+    setExploreIdMap((prev) => ({
+      ...prev,
+      [targetId]: exploreLabelId.trim(),
+    }));
     setHasLocalEdits(true);
     setExploreFormOpen(false);
     setEditingExploreId(null);
@@ -609,6 +664,37 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
     previewSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const buildBilingualFooterPatches = (source: FooterManagementBundle) => [
+    {
+      section: 'footer',
+      recordId: 'settings',
+      en: {
+        organization_description: source.settings.organization_description,
+        cta_text: source.settings.cta_text,
+        legal_information: source.settings.legal_information,
+        admin_link_label: source.settings.admin_link_label,
+      },
+      id: {
+        organization_description: settingsIdDraft.organization_description,
+        cta_text: settingsIdDraft.cta_text,
+        legal_information: settingsIdDraft.legal_information,
+        admin_link_label: settingsIdDraft.admin_link_label,
+      },
+    },
+    ...source.explore_menus.map((item) => ({
+      section: 'footer',
+      recordId: item.id,
+      en: { label: item.label },
+      id: { label: exploreIdMap[item.id] ?? '' },
+    })),
+    ...source.contacts.map((c) => ({
+      section: 'footer',
+      recordId: c.id,
+      en: { title: c.title },
+      id: { title: contactIdMap[c.id] ?? '' },
+    })),
+  ];
+
   const handleSaveDraft = async () => {
     setBanner(null);
     const validationErr = validateWorkingBundle();
@@ -631,6 +717,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
         });
         return;
       }
+      await patchCmsTranslations(buildBilingualFooterPatches(res.draft || workingBundle));
       if (res.draft) {
         setWorkingBundle(cloneBundle(res.draft));
       }
@@ -638,7 +725,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
       setBanner({
         type: 'success',
         message:
-          'Draft Footer berhasil disimpan. Periksa Live Preview di bawah, lalu klik "Publish ke Seluruh Website" untuk menerapkan secara global.',
+          'Draft Footer (EN & ID) berhasil disimpan. Periksa Live Preview di bawah, lalu klik "Publish ke Seluruh Website" untuk menerapkan secara global.',
       });
     } finally {
       setIsSavingDraft(false);
@@ -667,6 +754,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
         });
         return;
       }
+      await patchCmsTranslations(buildBilingualFooterPatches(res.data || workingBundle));
       if (res.data) {
         setWorkingBundle(cloneBundle(res.data));
       }
@@ -674,7 +762,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
       setBanner({
         type: 'success',
         message:
-          'Perubahan Footer & Informasi Kontak berhasil dipublikasikan dan kini aktif secara konsisten di seluruh halaman website WIJNA.',
+          'Perubahan Footer & Informasi Kontak (EN & ID) berhasil dipublikasikan dan kini aktif secara konsisten di seluruh halaman website WIJNA.',
       });
     } finally {
       setIsPublishing(false);
@@ -685,6 +773,7 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
     setBanner(null);
     setIsDiscarding(true);
     try {
+      let restored: FooterManagementBundle;
       if (hasFooterUnpublishedDraft) {
         const res = await discardFooterDraft();
         if (!res.success) {
@@ -694,10 +783,12 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
           });
           return;
         }
-        setWorkingBundle(cloneBundle(res.published || footerBundle));
+        restored = cloneBundle(res.published || footerBundle);
       } else {
-        setWorkingBundle(cloneBundle(footerBundle));
+        restored = cloneBundle(footerBundle);
       }
+      setWorkingBundle(restored);
+      syncBilingualStateFromBundle(restored);
       setHasLocalEdits(false);
       setConfirmDiscardOpen(false);
       setBanner({
@@ -915,28 +1006,21 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
               />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label
-                  htmlFor="footer-org-desc"
-                  className="block text-xs font-bold text-stone-800"
-                >
-                  Short Description
-                </label>
-                <span className="text-[11px] text-stone-500 tabular-nums">
-                  {settings.organization_description.length}/600
-                </span>
-              </div>
-              <textarea
-                id="footer-org-desc"
-                rows={4}
-                maxLength={600}
-                value={settings.organization_description}
-                onChange={(e) => updateSettings({ organization_description: e.target.value })}
-                placeholder="Deskripsi singkat misi dan peran WIJNA bersama komunitas..."
-                className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] leading-relaxed focus:outline-none focus:border-[#165B68] resize-y"
-              />
-            </div>
+            <BilingualField
+              label="Short Description (Deskripsi Singkat Organisasi)"
+              multiline
+              rows={4}
+              compact
+              valueId={settingsIdDraft.organization_description}
+              valueEn={settings.organization_description}
+              onChangeId={(val) => {
+                setSettingsIdDraft((prev) => ({ ...prev, organization_description: val }));
+                setHasLocalEdits(true);
+              }}
+              onChangeEn={(val) => updateSettings({ organization_description: val })}
+              placeholderId="Deskripsi singkat misi dan peran WIJNA bersama komunitas..."
+              placeholderEn="Brief description of WIJNA's mission and community work..."
+            />
           </div>
 
           {/* Organization Logo & Global Branding Sync */}
@@ -1085,24 +1169,21 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
           </button>
         </div>
 
+        <BilingualField
+          label="Teks Tombol CTA (Footer Button Text)"
+          compact
+          valueId={settingsIdDraft.cta_text}
+          valueEn={settings.cta_text}
+          onChangeId={(val) => {
+            setSettingsIdDraft((prev) => ({ ...prev, cta_text: val }));
+            setHasLocalEdits(true);
+          }}
+          onChangeEn={(val) => updateSettings({ cta_text: val })}
+          placeholderId="Bermitra Bersama Kami"
+          placeholderEn="Partner With Us"
+        />
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label
-              htmlFor="footer-cta-text"
-              className="block text-xs font-bold text-stone-800 mb-1.5"
-            >
-              Teks Tombol CTA
-            </label>
-            <input
-              id="footer-cta-text"
-              type="text"
-              maxLength={80}
-              value={settings.cta_text}
-              onChange={(e) => updateSettings({ cta_text: e.target.value })}
-              placeholder="Partner With Us"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-            />
-          </div>
 
           <div>
             <label
@@ -1256,21 +1337,19 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
               </button>
             </div>
 
+            <BilingualField
+              label="Nama Menu Explore"
+              requiredEn
+              compact
+              valueId={exploreLabelId}
+              valueEn={exploreLabel}
+              onChangeId={setExploreLabelId}
+              onChangeEn={setExploreLabel}
+              placeholderId="Contoh: Tentang WIJNA"
+              placeholderEn="Example: About WIJNA"
+            />
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-stone-800 mb-1">
-                  Nama Menu *
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={80}
-                  value={exploreLabel}
-                  onChange={(e) => setExploreLabel(e.target.value)}
-                  placeholder="Contoh: About WIJNA"
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F]"
-                />
-              </div>
 
               <div>
                 <label className="block text-xs font-bold text-stone-800 mb-1">
@@ -1540,19 +1619,20 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
           </div>
 
           <div className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-bold text-stone-800 mb-1">
-                Contact Title *
-              </label>
-              <input
-                type="text"
-                maxLength={80}
-                value={officeContact.title}
-                onChange={(e) => updateContact('office', { title: e.target.value })}
-                placeholder="WIJNA OFFICE"
-                className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm text-[#221F1F]"
-              />
-            </div>
+            <BilingualField
+              label="Contact Title (Judul Kontak Kantor)"
+              requiredEn
+              compact
+              valueId={contactIdMap[officeContact.id] ?? ''}
+              valueEn={officeContact.title}
+              onChangeId={(val) => {
+                setContactIdMap((prev) => ({ ...prev, [officeContact.id]: val }));
+                setHasLocalEdits(true);
+              }}
+              onChangeEn={(val) => updateContact('office', { title: val })}
+              placeholderId="KANTOR WIJNA"
+              placeholderEn="WIJNA OFFICE"
+            />
 
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -1630,19 +1710,20 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
           </div>
 
           <div className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-bold text-stone-800 mb-1">
-                Title *
-              </label>
-              <input
-                type="text"
-                maxLength={80}
-                value={safeguardingContact.title}
-                onChange={(e) => updateContact('safeguarding', { title: e.target.value })}
-                placeholder="FEEDBACK & SAFEGUARDING"
-                className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm text-[#221F1F]"
-              />
-            </div>
+            <BilingualField
+              label="Title (Judul Hotline Safeguarding)"
+              requiredEn
+              compact
+              valueId={contactIdMap[safeguardingContact.id] ?? ''}
+              valueEn={safeguardingContact.title}
+              onChangeId={(val) => {
+                setContactIdMap((prev) => ({ ...prev, [safeguardingContact.id]: val }));
+                setHasLocalEdits(true);
+              }}
+              onChangeEn={(val) => updateContact('safeguarding', { title: val })}
+              placeholderId="UMPAN BALIK & PERLINDUNGAN"
+              placeholderEn="FEEDBACK & SAFEGUARDING"
+            />
 
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -1704,57 +1785,39 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
         </div>
 
         <div className="space-y-4">
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="footer-legal-info"
-                className="block text-xs font-bold text-stone-800"
-              >
-                Informasi Legal &amp; Nomor Registrasi Resmi *
-              </label>
-              <span className="text-[11px] text-stone-500 tabular-nums">
-                {settings.legal_information.length}/500
-              </span>
-            </div>
-            <textarea
-              id="footer-legal-info"
-              rows={2}
-              maxLength={500}
-              value={settings.legal_information}
-              onChange={(e) => updateSettings({ legal_information: e.target.value })}
-              placeholder="Yayasan Wahana Wijnamurti Indonesia is registered with the Ministry of Law and Human Rights..."
-              className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68] resize-y"
-            />
-          </div>
+          <BilingualField
+            label="Informasi Legal & Nomor Registrasi Resmi"
+            requiredEn
+            multiline
+            rows={2}
+            valueId={settingsIdDraft.legal_information}
+            valueEn={settings.legal_information}
+            onChangeId={(val) => {
+              setSettingsIdDraft((prev) => ({ ...prev, legal_information: val }));
+              setHasLocalEdits(true);
+            }}
+            onChangeEn={(val) => updateSettings({ legal_information: val })}
+            placeholderId="Yayasan Wahana Wijnamurti Indonesia terdaftar di Kementerian Hukum dan HAM RI..."
+            placeholderEn="Yayasan Wahana Wijnamurti Indonesia is registered with the Ministry of Law and Human Rights..."
+          />
 
-          <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <div className="text-xs font-bold text-stone-800">
-                Tampilkan Link Admin Panel pada Footer
+          <div className="pt-2 border-t border-stone-100 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <div className="text-xs font-bold text-stone-800">
+                  Tampilkan Link Admin Panel pada Footer
+                </div>
+                <p className="text-xs text-stone-500">
+                  Jika dinonaktifkan, pengunjung tidak melihat tautan Admin Panel di Footer (halaman
+                  tetap dapat diakses langsung melalui URL <span className="font-mono">#/admin</span>
+                  ).
+                </p>
               </div>
-              <p className="text-xs text-stone-500">
-                Jika dinonaktifkan, pengunjung tidak melihat tautan Admin Panel di Footer (halaman
-                tetap dapat diakses langsung melalui URL <span className="font-mono">#/admin</span>
-                ).
-              </p>
-            </div>
 
-            <div className="flex items-center gap-3 shrink-0">
-              {settings.show_admin_link && (
-                <input
-                  type="text"
-                  maxLength={40}
-                  value={settings.admin_link_label}
-                  onChange={(e) => updateSettings({ admin_link_label: e.target.value })}
-                  placeholder="Admin Panel"
-                  aria-label="Label link Admin Panel"
-                  className="w-36 px-3 py-1.5 rounded-lg border border-stone-300 text-xs text-[#221F1F]"
-                />
-              )}
               <button
                 type="button"
                 onClick={() => updateSettings({ show_admin_link: !settings.show_admin_link })}
-                className={`px-3.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer whitespace-nowrap ${
+                className={`px-3.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer whitespace-nowrap self-start sm:self-auto ${
                   settings.show_admin_link
                     ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                     : 'border-stone-300 bg-stone-100 text-stone-600'
@@ -1763,6 +1826,22 @@ export const FooterContactManager: React.FC<FooterContactManagerProps> = ({
                 {settings.show_admin_link ? 'Ditampilkan' : 'Disembunyikan'}
               </button>
             </div>
+
+            {settings.show_admin_link && (
+              <BilingualField
+                label="Label Link Admin Panel"
+                compact
+                valueId={settingsIdDraft.admin_link_label}
+                valueEn={settings.admin_link_label}
+                onChangeId={(val) => {
+                  setSettingsIdDraft((prev) => ({ ...prev, admin_link_label: val }));
+                  setHasLocalEdits(true);
+                }}
+                onChangeEn={(val) => updateSettings({ admin_link_label: val })}
+                placeholderId="Panel Admin"
+                placeholderEn="Admin Panel"
+              />
+            )}
           </div>
         </div>
       </section>

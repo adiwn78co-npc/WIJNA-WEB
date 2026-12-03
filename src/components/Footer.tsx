@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ActiveDrawer } from '../types';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
+import { useLanguage } from '../context/LanguageContext';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { ShieldCheck, X, CheckCircle2, Phone, Mail, Lock } from 'lucide-react';
 import {
   AvailableInternalPage,
@@ -147,7 +149,7 @@ const PhoneChatIcon: React.FC = () => (
     viewBox="0 0 36 36"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className="w-7 h-7 sm:w-8 sm:h-8 text-[#EB1C24]"
+    className="w-7 h-7 sm:w-8 sm:h-8 text-[#EA580C]"
     aria-hidden="true"
   >
     <path
@@ -181,6 +183,7 @@ export const FooterSectionView: React.FC<FooterSectionViewProps> = ({
   isPreview = false,
   previewViewport = 'desktop',
 }) => {
+  const { t } = useLanguage();
   const [logoError, setLogoError] = useState(false);
   const [logoAspectRatio, setLogoAspectRatio] = useState<number>(() => {
     const s = bundle?.settings;
@@ -374,7 +377,7 @@ export const FooterSectionView: React.FC<FooterSectionViewProps> = ({
                   <span className="font-extrabold text-[#221F1F] mr-1.5">
                     {activeSafeguardingContact.title}:
                   </span>
-                  <span>Saluran pelaporan rahasia &amp; akuntabilitas komunitas WIJNA</span>
+                  <span>{t('footer.safeguardingBannerText')}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                   {activeSafeguardingContact.phone && (
@@ -417,7 +420,7 @@ export const FooterSectionView: React.FC<FooterSectionViewProps> = ({
               }}
               className="px-5 py-2.5 rounded-full bg-[#221F1F] hover:bg-stone-800 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start md:self-auto"
             >
-              Sampaikan Masukan / Laporan Aman
+              {t('footer.safeguardingBannerCta')}
             </button>
           </div>
         </section>
@@ -521,7 +524,7 @@ export const FooterSectionView: React.FC<FooterSectionViewProps> = ({
           {/* 2. Explore Navigation Links */}
           <div className={`${isMobileLayout ? '' : 'md:col-span-3'} space-y-4`}>
             <p className="text-xs font-bold tracking-widest uppercase text-[#F8B416]">
-              Explore
+              {t('footer.exploreHeading')}
             </p>
             {activeExploreMenus.length > 0 ? (
               <ul className="space-y-3 list-none p-0 m-0">
@@ -567,7 +570,7 @@ export const FooterSectionView: React.FC<FooterSectionViewProps> = ({
                     handleContactCardActivate(contact);
                   }
                 }}
-                className="w-full max-w-[360px] rounded-full bg-[#EB1C24] hover:bg-[#D4151C] text-white px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 sm:gap-4 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8B416]"
+                className="w-full max-w-[360px] rounded-full bg-[#EA580C] hover:bg-[#C2410C] text-white px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 sm:gap-4 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8B416]"
               >
                 <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white flex items-center justify-center shrink-0">
                   <PhoneChatIcon />
@@ -618,28 +621,27 @@ export const FooterSectionView: React.FC<FooterSectionViewProps> = ({
             {settings.legal_information}
           </p>
 
-          {(hubsDisplay || settings.show_admin_link) && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 justify-center lg:justify-end">
-              {hubsDisplay && <span className="text-stone-400">{hubsDisplay}</span>}
-              {hubsDisplay && settings.show_admin_link && (
-                <span aria-hidden="true" className="text-stone-600">
-                  ·
-                </span>
-              )}
-              {settings.show_admin_link && (
-                <a
-                  href="#/admin"
-                  id={isPreview ? undefined : 'footer-admin-panel-link'}
-                  onClick={(e) => {
-                    if (isPreview) e.preventDefault();
-                  }}
-                  className="text-stone-400 hover:text-[#F8B416] font-semibold transition-colors whitespace-nowrap shrink-0"
-                >
-                  {settings.admin_link_label || 'Admin Panel'}
-                </a>
-              )}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 justify-center lg:justify-end">
+            {!isPreview && <LanguageSwitcher variant="footer-dark" />}
+            {hubsDisplay && <span className="text-stone-400">{hubsDisplay}</span>}
+            {hubsDisplay && settings.show_admin_link && (
+              <span aria-hidden="true" className="text-stone-600">
+                ·
+              </span>
+            )}
+            {settings.show_admin_link && (
+              <a
+                href="#/admin"
+                id={isPreview ? undefined : 'footer-admin-panel-link'}
+                onClick={(e) => {
+                  if (isPreview) e.preventDefault();
+                }}
+                className="text-stone-400 hover:text-[#F8B416] font-semibold transition-colors whitespace-nowrap shrink-0"
+              >
+                {settings.admin_link_label || t('footer.adminPanel')}
+              </a>
+            )}
+          </div>
         </div>
       </div>
       </footer>
@@ -653,7 +655,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
     availablePages,
     isSafeguardingModalOpen,
     setIsSafeguardingModalOpen,
-  } = useCms();
+    t,
+  } = useLocalizedCms();
 
   const [feedbackCategory, setFeedbackCategory] = useState('Community Feedback (CFM)');
   const [feedbackName, setFeedbackName] = useState('');
@@ -707,10 +710,10 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
                 </div>
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-widest text-white/90 block">
-                    Accountability &amp; Protection Channel
+                    {t('footer.safeguardingBannerLabel')}
                   </span>
                   <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
-                    {safeguardingContact.title || 'Feedback Mechanism & Safeguarding'}
+                    {safeguardingContact.title || t('footer.modalTitle')}
                   </h3>
                 </div>
               </div>
@@ -718,7 +721,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
                 type="button"
                 onClick={() => setIsSafeguardingModalOpen(false)}
                 className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
-                aria-label="Close modal"
+                aria-label={t('common.close')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -726,10 +729,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
 
             <div className="p-6 space-y-5">
               <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                WIJNA berkomitmen penuh terhadap akuntabilitas komunitas (
-                <strong>Community Feedback Mechanism / CFM</strong>), perlindungan anak dan
-                kelompok rentan (<strong>Safeguarding &amp; PSEAH</strong>), serta pelaporan
-                pelanggaran kode etik secara aman dan rahasia.
+                {t('footer.modalIntro')}
               </p>
 
               {/* Direct Hotline Info Bar */}
@@ -758,26 +758,24 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
                 <div className="p-6 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
                   <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
                   <h4 className="text-base font-bold text-emerald-950">
-                    Laporan &amp; Masukan Anda Telah Diterima
+                    {t('footer.modalSuccessTitle')}
                   </h4>
                   <p className="text-xs text-emerald-800 leading-relaxed max-w-md mx-auto">
-                    Terima kasih. Tim Komite Safeguarding &amp; Akuntabilitas WIJNA menangani
-                    setiap laporan secara rahasia dan independen sesuai standar perlindungan
-                    kemanusiaan.
+                    {t('footer.modalSuccessDesc')}
                   </p>
                   <button
                     type="button"
                     onClick={() => setIsSafeguardingModalOpen(false)}
                     className="px-5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
                   >
-                    Tutup Jendela
+                    {t('common.close')}
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSafeguardingSubmit} className="space-y-4">
                   <div>
                     <label className="block text-xs font-bold uppercase text-stone-700 mb-1">
-                      Kategori Masukan / Laporan
+                      {t('footer.modalCategoryLabel')}
                     </label>
                     <select
                       value={feedbackCategory}
@@ -785,16 +783,16 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
                       className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-lg border border-stone-300 bg-white focus:outline-none focus:border-[#EB1C24]"
                     >
                       <option value="Community Feedback (CFM)">
-                        Community Feedback Mechanism (Masukan Program &amp; Komunitas)
+                        {t('footer.modalCatFeedback')}
                       </option>
                       <option value="Safeguarding & PSEAH">
-                        Safeguarding &amp; PSEAH (Perlindungan dari Eksploitasi &amp; Pelecehan)
+                        {t('footer.modalCatSafeguarding')}
                       </option>
                       <option value="Whistleblowing / Fraud">
-                        Whistleblowing (Laporan Etika, Korupsi, atau Penyalahgunaan)
+                        {t('footer.modalCatEthics')}
                       </option>
-                      <option value="General Grievance">
-                        Keluhan Umum / Pertanyaan Akuntabilitas
+                      <option value="Appreciation">
+                        {t('footer.modalCatAppreciation')}
                       </option>
                     </select>
                   </div>
@@ -812,7 +810,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
                       className="text-xs font-semibold text-stone-700 flex items-center gap-1.5 cursor-pointer"
                     >
                       <Lock className="w-3.5 h-3.5 text-stone-500" />
-                      Kirim secara Anonim (Identitas dirahasiakan)
+                      {t('footer.modalAnonToggle')}
                     </label>
                   </div>
 
@@ -820,25 +818,25 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-semibold text-stone-700 mb-1">
-                          Nama Anda (Opsional)
+                          {t('footer.modalNameLabel')}
                         </label>
                         <input
                           type="text"
                           value={feedbackName}
                           onChange={(e) => setFeedbackName(e.target.value)}
-                          placeholder="Nama lengkap atau inisial"
+                          placeholder={t('footer.modalNamePlaceholder')}
                           className="w-full text-xs px-3 py-2 rounded-lg border border-stone-300"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-stone-700 mb-1">
-                          Nomor Telepon / Email (Opsional)
+                          {t('footer.modalContactLabel')}
                         </label>
                         <input
                           type="text"
                           value={feedbackContact}
                           onChange={(e) => setFeedbackContact(e.target.value)}
-                          placeholder="+62... atau email"
+                          placeholder={t('footer.modalContactPlaceholder')}
                           className="w-full text-xs px-3 py-2 rounded-lg border border-stone-300"
                         />
                       </div>
@@ -847,17 +845,21 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
 
                   <div>
                     <label className="block text-xs font-bold uppercase text-stone-700 mb-1">
-                      Pesan, Masukan, atau Kronologi Laporan *
+                      {t('footer.modalDetailsLabel')} *
                     </label>
                     <textarea
                       rows={4}
                       required
                       value={feedbackMessage}
                       onChange={(e) => setFeedbackMessage(e.target.value)}
-                      placeholder="Tuliskan masukan komunitas, lokasi program, atau hal yang ingin Anda laporkan..."
+                      placeholder={t('footer.modalDetailsPlaceholder')}
                       className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-lg border border-stone-300 focus:outline-none focus:border-[#EB1C24] resize-none"
                     />
                   </div>
+
+                  <p className="text-[11px] text-stone-500">
+                    {t('footer.modalPrivacyNote')}
+                  </p>
 
                   <div className="flex items-center justify-end gap-3 pt-2">
                     <button
@@ -865,13 +867,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDrawer }) => {
                       onClick={() => setIsSafeguardingModalOpen(false)}
                       className="px-4 py-2 rounded-full text-xs font-semibold text-stone-600 hover:bg-stone-100 cursor-pointer"
                     >
-                      Batal
+                      {t('common.cancel')}
                     </button>
                     <button
                       type="submit"
                       className="px-6 py-2.5 rounded-full bg-[#EB1C24] hover:bg-[#D4151C] text-white text-xs font-bold transition-colors cursor-pointer shadow-sm"
                     >
-                      Kirim Laporan Rahasia
+                      {t('footer.modalSubmitBtn')}
                     </button>
                   </div>
                 </form>

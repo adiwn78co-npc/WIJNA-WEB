@@ -39,6 +39,9 @@ import {
   ImpactProjectsSectionView,
   resolveImpactProjectsCtaHref,
 } from '../OurImpactTeaser';
+import { ImageProportionGuide } from './ImageProportionGuide';
+import { useLanguage } from '../../context/LanguageContext';
+import { BilingualField } from './BilingualField';
 
 type PreviewViewport = 'desktop' | 'mobile';
 
@@ -109,10 +112,18 @@ export const ImpactProjectsManager: React.FC = () => {
     deleteStrategicPillarRecord,
   } = useCms();
 
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
+
   // Section editable state
   const [sectionDraft, setSectionDraft] = useState<ImpactProjectsSectionRecord>(
     impactProjectsBundle.section
   );
+  const [sectionIdDraft, setSectionIdDraft] = useState({
+    section_label: '',
+    title: '',
+    description: '',
+    cta_text: '',
+  });
   const [mobileOptimizedBytes, setMobileOptimizedBytes] = useState<number>(0);
 
   // Ordered Strategic Pillars state
@@ -137,6 +148,10 @@ export const ImpactProjectsManager: React.FC = () => {
     image_width: 1376,
     image_height: 768,
     is_active: true,
+  });
+  const [pillarIdDraft, setPillarIdDraft] = useState({
+    title: '',
+    description: '',
   });
   const [pendingDeletePillarId, setPendingDeletePillarId] = useState<string | null>(null);
   const [isSavingPillar, setIsSavingPillar] = useState<boolean>(false);
@@ -167,7 +182,13 @@ export const ImpactProjectsManager: React.FC = () => {
   useEffect(() => {
     setSectionDraft(impactProjectsBundle.section);
     setOrderedPillars(impactProjectsBundle.strategic_pillars);
-  }, [impactProjectsBundle]);
+    setSectionIdDraft({
+      section_label: getCmsIdField('impact', 'section', 'section_label'),
+      title: getCmsIdField('impact', 'section', 'title'),
+      description: getCmsIdField('impact', 'section', 'description'),
+      cta_text: getCmsIdField('impact', 'section', 'cta_text'),
+    });
+  }, [impactProjectsBundle, getCmsIdField]);
 
   useEffect(() => {
     setImgThumbBroken(false);
@@ -492,6 +513,7 @@ export const ImpactProjectsManager: React.FC = () => {
       image_height: sectionDraft.image_height || 768,
       is_active: true,
     });
+    setPillarIdDraft({ title: '', description: '' });
     setIsPillarFormOpen(true);
   };
 
@@ -513,6 +535,10 @@ export const ImpactProjectsManager: React.FC = () => {
       image_width: pillar.image_width || 1376,
       image_height: pillar.image_height || 768,
       is_active: pillar.is_active,
+    });
+    setPillarIdDraft({
+      title: getCmsIdField('impact', pillar.id, 'title'),
+      description: getCmsIdField('impact', pillar.id, 'description'),
     });
     setIsPillarFormOpen(true);
   };
@@ -574,16 +600,28 @@ export const ImpactProjectsManager: React.FC = () => {
         ...payload,
         display_order: existingOrder,
       });
-      setIsSavingPillar(false);
 
       if (res.success) {
+        await patchCmsTranslations([
+          {
+            section: 'impact',
+            recordId: editingPillarId,
+            en: { title: cleanTitle, description: cleanDesc },
+            id: {
+              title: pillarIdDraft.title.trim(),
+              description: pillarIdDraft.description.trim(),
+            },
+          },
+        ]);
+        setIsSavingPillar(false);
         setIsPillarFormOpen(false);
         setEditingPillarId(null);
         showBannerMessage(
           'success',
-          `Strategic Pillar "${cleanNum} — ${cleanTitle}" beserta gambar topiknya berhasil diperbarui.`
+          `Strategic Pillar "${cleanNum} — ${cleanTitle}" (Bahasa Indonesia & English) berhasil diperbarui.`
         );
       } else {
+        setIsSavingPillar(false);
         showBannerMessage('error', res.error || 'Gagal memperbarui Strategic Pillar.');
       }
     } else {
@@ -591,15 +629,29 @@ export const ImpactProjectsManager: React.FC = () => {
         ...payload,
         display_order: orderedPillars.length + 1,
       });
-      setIsSavingPillar(false);
 
       if (res.success) {
+        if (res.pillar?.id) {
+          await patchCmsTranslations([
+            {
+              section: 'impact',
+              recordId: res.pillar.id,
+              en: { title: cleanTitle, description: cleanDesc },
+              id: {
+                title: pillarIdDraft.title.trim(),
+                description: pillarIdDraft.description.trim(),
+              },
+            },
+          ]);
+        }
+        setIsSavingPillar(false);
         setIsPillarFormOpen(false);
         showBannerMessage(
           'success',
-          `Strategic Pillar baru "${cleanNum} — ${cleanTitle}" beserta gambar topiknya berhasil ditambahkan.`
+          `Strategic Pillar baru "${cleanNum} — ${cleanTitle}" (Bahasa Indonesia & English) berhasil ditambahkan.`
         );
       } else {
+        setIsSavingPillar(false);
         showBannerMessage('error', res.error || 'Gagal menambahkan Strategic Pillar.');
       }
     }
@@ -686,14 +738,32 @@ export const ImpactProjectsManager: React.FC = () => {
       orderedPillarIds: orderedPillars.map((p) => p.id),
     });
 
-    setIsPublishing(false);
-
     if (res.success) {
+      await patchCmsTranslations([
+        {
+          section: 'impact',
+          recordId: 'section',
+          en: {
+            section_label: cleanLabel,
+            title: cleanTitle,
+            description: cleanDesc,
+            cta_text: cleanCta,
+          },
+          id: {
+            section_label: sectionIdDraft.section_label.trim(),
+            title: sectionIdDraft.title.trim(),
+            description: sectionIdDraft.description.trim(),
+            cta_text: sectionIdDraft.cta_text.trim(),
+          },
+        },
+      ]);
+      setIsPublishing(false);
       showBannerMessage(
         'success',
-        'Perubahan Impact & Ongoing Projects berhasil disimpan dan langsung dipublikasikan ke website utama.'
+        'Perubahan Impact & Ongoing Projects (Bahasa Indonesia & English) berhasil disimpan dan dipublikasikan.'
       );
     } else {
+      setIsPublishing(false);
       showBannerMessage('error', res.error || 'Gagal menyimpan pengaturan section.');
     }
   };
@@ -838,80 +908,52 @@ export const ImpactProjectsManager: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Section Label */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <label htmlFor="impact-section-label" className="font-bold text-[#221F1F]">
-                Section Label (Eyebrow)
-              </label>
-              <span className="text-stone-500 tabular-nums">
-                {sectionDraft.section_label.length}/80
-              </span>
-            </div>
-            <input
-              id="impact-section-label"
-              type="text"
-              maxLength={80}
-              value={sectionDraft.section_label}
-              onChange={(e) =>
-                setSectionDraft((prev) => ({ ...prev, section_label: e.target.value }))
-              }
-              placeholder="OUR WORK IN ACTION"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-            />
-            <p className="text-[11px] text-stone-500">
-              Ditampilkan dengan warna aksen emas WIJNA di bagian atas panel.
-            </p>
-          </div>
-
-          {/* Main Title */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <label htmlFor="impact-section-title" className="font-bold text-[#221F1F]">
-                Main Title (Judul Utama)
-              </label>
-              <span className="text-stone-500 tabular-nums">
-                {sectionDraft.title.length}/180
-              </span>
-            </div>
-            <input
-              id="impact-section-title"
-              type="text"
-              maxLength={180}
-              value={sectionDraft.title}
-              onChange={(e) =>
-                setSectionDraft((prev) => ({ ...prev, title: e.target.value }))
-              }
-              placeholder="See the work. Explore the results."
-              className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-            />
-            <p className="text-[11px] text-stone-500">
-              Judul ajakan utama untuk mengeksplorasi dampak dan proyek lapangan.
-            </p>
-          </div>
-        </div>
-
-        {/* Description */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <label htmlFor="impact-section-description" className="font-bold text-[#221F1F]">
-              Description (Deskripsi Singkat)
-            </label>
-            <span className="text-stone-500 tabular-nums">
-              {sectionDraft.description.length}/600
-            </span>
-          </div>
-          <textarea
-            id="impact-section-description"
-            rows={3}
-            maxLength={600}
-            value={sectionDraft.description}
-            onChange={(e) =>
-              setSectionDraft((prev) => ({ ...prev, description: e.target.value }))
+        <div className="space-y-4">
+          <BilingualField
+            label="Section Label (Eyebrow)"
+            requiredEn
+            valueId={sectionIdDraft.section_label}
+            valueEn={sectionDraft.section_label}
+            onChangeId={(val) =>
+              setSectionIdDraft((prev) => ({ ...prev, section_label: val }))
             }
-            placeholder="WIJNA works alongside communities and partners to strengthen locally led initiatives, project quality, learning, and long-term impact."
-            className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] leading-relaxed focus:outline-none focus:border-[#165B68]"
+            onChangeEn={(val) =>
+              setSectionDraft((prev) => ({ ...prev, section_label: val }))
+            }
+            placeholderId="KARYA NYATA KAMI"
+            placeholderEn="OUR WORK IN ACTION"
+          />
+
+          <BilingualField
+            label="Main Title (Judul Utama)"
+            requiredEn
+            valueId={sectionIdDraft.title}
+            valueEn={sectionDraft.title}
+            onChangeId={(val) =>
+              setSectionIdDraft((prev) => ({ ...prev, title: val }))
+            }
+            onChangeEn={(val) =>
+              setSectionDraft((prev) => ({ ...prev, title: val }))
+            }
+            placeholderId="Lihat karyanya. Jelajahi dampaknya."
+            placeholderEn="See the work. Explore the results."
+          />
+
+          <BilingualField
+            label="Description (Deskripsi Singkat)"
+            requiredEn
+            multiline
+            rows={3}
+            valueId={sectionIdDraft.description}
+            valueEn={sectionDraft.description}
+            onChangeId={(val) =>
+              setSectionIdDraft((prev) => ({ ...prev, description: val }))
+            }
+            onChangeEn={(val) =>
+              setSectionDraft((prev) => ({ ...prev, description: val }))
+            }
+            placeholderId="WIJNA bekerja bersama komunitas dan mitra untuk memperkuat inisiatif lokal, kualitas proyek, pembelajaran, dan dampak jangka panjang."
+            placeholderEn="WIJNA works alongside communities and partners to strengthen locally led initiatives, project quality, learning, and long-term impact."
           />
         </div>
       </section>
@@ -976,52 +1018,19 @@ export const ImpactProjectsManager: React.FC = () => {
               </span>
             </div>
 
-            <div
-              ref={focalBoxRef}
-              onClick={handleFocalCanvasClick}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSectionDraft((prev) => ({ ...prev, background_focal_position: 'center' }));
-                }
-              }}
-              aria-label="Kanvas pengaturan titik fokus gambar background"
-              className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border border-stone-300 bg-gradient-to-br from-[#165B68] to-[#1B313B] cursor-crosshair select-none"
-            >
-              {!imgThumbBroken && (
-                <img
-                  src={sectionDraft.background_image_url}
-                  alt={sectionDraft.background_image_alt || sectionDraft.title}
-                  onError={() => setImgThumbBroken(true)}
-                  className={`w-full h-full object-cover ${getHeroFocalImageClasses(
-                    sectionDraft.background_focal_position
-                  )}`}
-                  referrerPolicy="no-referrer"
-                 loading="lazy" decoding="async" />
-              )}
-
-              {/* Subtle guide showing where left information panel sits on desktop */}
-              <div
-                className="absolute inset-y-4 left-4 w-[42%] rounded-lg border border-dashed border-white/50 bg-[#1B313B]/45 pointer-events-none flex items-end p-2.5"
-                aria-hidden="true"
-              >
-                <span className="text-[10px] font-bold text-white/90 tracking-wide">
-                  Area Panel Informasi Kiri (Desktop)
-                </span>
-              </div>
-
-              {/* Focal Point Crosshair Pin (CSS classes, zero inline style) */}
-              <div
-                className={`${getHeroFocalPinClasses(
-                  sectionDraft.background_focal_position
-                )} w-7 h-7 rounded-full border-2 border-white bg-[#F8B416] shadow-md flex items-center justify-center`}
-                aria-hidden="true"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#221F1F]" />
-              </div>
-            </div>
+            <ImageProportionGuide
+              src={!imgThumbBroken ? sectionDraft.background_image_url : ''}
+              alt={sectionDraft.background_image_alt || sectionDraft.title}
+              aspectClass="aspect-[16/10]"
+              focalPosition={sectionDraft.background_focal_position}
+              onFocalChange={(next) =>
+                setSectionDraft((prev) => ({ ...prev, background_focal_position: next }))
+              }
+              showSafeLeftOverlay
+              safeLeftLabel="Area Panel Informasi Kiri (Desktop)"
+              allowDeviceSwitch
+              onImageError={() => setImgThumbBroken(true)}
+            />
 
             <p className="text-[11px] text-stone-500">
               Tips: Karena panel teks berada di sisi kiri layar pada tampilan desktop, letakkan titik
@@ -1151,30 +1160,24 @@ export const ImpactProjectsManager: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* CTA Button Text */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <label htmlFor="impact-cta-text" className="font-bold text-[#221F1F]">
-                Button Text (Teks Tombol CTA)
-              </label>
-              <span className="text-stone-500 tabular-nums">
-                {sectionDraft.cta_text.length}/100
-              </span>
-            </div>
-            <input
-              id="impact-cta-text"
-              type="text"
-              maxLength={100}
-              value={sectionDraft.cta_text}
-              onChange={(e) =>
-                setSectionDraft((prev) => ({ ...prev, cta_text: e.target.value }))
-              }
-              placeholder="EXPLORE IMPACT & ONGOING PROJECTS"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-            />
-          </div>
+        <div className="space-y-5">
+          <BilingualField
+            label="Button Text (Teks Tombol CTA)"
+            requiredEn
+            compact
+            valueId={sectionIdDraft.cta_text}
+            valueEn={sectionDraft.cta_text}
+            onChangeId={(val) =>
+              setSectionIdDraft((prev) => ({ ...prev, cta_text: val }))
+            }
+            onChangeEn={(val) =>
+              setSectionDraft((prev) => ({ ...prev, cta_text: val }))
+            }
+            placeholderId="JELAJAHI DAMPAK & PROYEK BERJALAN"
+            placeholderEn="EXPLORE IMPACT & ONGOING PROJECTS"
+          />
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Open Target (_self vs _blank) */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-[#221F1F]">
@@ -1207,6 +1210,7 @@ export const ImpactProjectsManager: React.FC = () => {
               })}
             </div>
           </div>
+        </div>
         </div>
 
         {/* Destination Type Selector */}
@@ -1476,10 +1480,10 @@ export const ImpactProjectsManager: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-              <div className="sm:col-span-3 space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
                 <label htmlFor="pillar-display-num" className="block text-xs font-bold text-[#221F1F]">
-                  Display Number
+                  Display Number (Shared)
                 </label>
                 <input
                   id="pillar-display-num"
@@ -1494,29 +1498,7 @@ export const ImpactProjectsManager: React.FC = () => {
                 />
               </div>
 
-              <div className="sm:col-span-6 space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="pillar-title" className="font-bold text-[#221F1F]">
-                    Pillar Title (Topik)
-                  </label>
-                  <span className="text-stone-500 tabular-nums">
-                    {pillarDraft.title.length}/120
-                  </span>
-                </div>
-                <input
-                  id="pillar-title"
-                  type="text"
-                  maxLength={120}
-                  value={pillarDraft.title}
-                  onChange={(e) =>
-                    setPillarDraft((prev) => ({ ...prev, title: e.target.value }))
-                  }
-                  placeholder="LOCAL ACTION"
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                />
-              </div>
-
-              <div className="sm:col-span-3 space-y-1">
+              <div className="space-y-1">
                 <span className="block text-xs font-bold text-[#221F1F]">Status Tampil</span>
                 <button
                   type="button"
@@ -1544,27 +1526,31 @@ export const ImpactProjectsManager: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <label htmlFor="pillar-desc" className="font-bold text-[#221F1F]">
-                  Short Description
-                </label>
-                <span className="text-stone-500 tabular-nums">
-                  {pillarDraft.description.length}/320
-                </span>
-              </div>
-              <textarea
-                id="pillar-desc"
-                rows={2}
-                maxLength={320}
-                value={pillarDraft.description}
-                onChange={(e) =>
-                  setPillarDraft((prev) => ({ ...prev, description: e.target.value }))
-                }
-                placeholder="Supporting locally led initiatives and community priorities."
-                className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-              />
-            </div>
+            <BilingualField
+              label="Pillar Title (Topik)"
+              requiredEn
+              compact
+              valueId={pillarIdDraft.title}
+              valueEn={pillarDraft.title}
+              onChangeId={(val) => setPillarIdDraft((prev) => ({ ...prev, title: val }))}
+              onChangeEn={(val) => setPillarDraft((prev) => ({ ...prev, title: val }))}
+              placeholderId="AKSI LOKAL"
+              placeholderEn="LOCAL ACTION"
+            />
+
+            <BilingualField
+              label="Short Description"
+              requiredEn
+              multiline
+              rows={2}
+              compact
+              valueId={pillarIdDraft.description}
+              valueEn={pillarDraft.description}
+              onChangeId={(val) => setPillarIdDraft((prev) => ({ ...prev, description: val }))}
+              onChangeEn={(val) => setPillarDraft((prev) => ({ ...prev, description: val }))}
+              placeholderId="Mendukung inisiatif yang dipimpin komunitas lokal dan prioritas warga."
+              placeholderEn="Supporting locally led initiatives and community priorities."
+            />
 
             {/* Per-Topic Background Image Upload, Media Picker & Focal Point */}
             <div className="pt-4 border-t border-stone-200 space-y-4">
@@ -1625,50 +1611,19 @@ export const ImpactProjectsManager: React.FC = () => {
                     </span>
                   </div>
 
-                  <div
-                    ref={pillarFocalBoxRef}
-                    onClick={handlePillarFocalCanvasClick}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setPillarDraft((prev) => ({ ...prev, focal_position: 'center-right' }));
-                      }
-                    }}
-                    aria-label="Kanvas pengaturan titik fokus gambar Strategic Pillar"
-                    className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border border-stone-300 bg-gradient-to-br from-[#165B68] to-[#1B313B] cursor-crosshair select-none"
-                  >
-                    {!pillarImgBroken && pillarDraft.image_url && (
-                      <img
-                        src={pillarDraft.image_url}
-                        alt={pillarDraft.image_alt || pillarDraft.title || 'Preview topik pillar'}
-                        onError={() => setPillarImgBroken(true)}
-                        className={`w-full h-full object-cover ${getHeroFocalImageClasses(
-                          pillarDraft.focal_position
-                        )}`}
-                        referrerPolicy="no-referrer"
-                       loading="lazy" decoding="async" />
-                    )}
-
-                    <div
-                      className="absolute inset-y-3 left-3 w-[42%] rounded-lg border border-dashed border-white/50 bg-[#1B313B]/45 pointer-events-none flex items-end p-2"
-                      aria-hidden="true"
-                    >
-                      <span className="text-[10px] font-bold text-white/90">
-                        Panel Kiri (Desktop)
-                      </span>
-                    </div>
-
-                    <div
-                      className={`${getHeroFocalPinClasses(
-                        pillarDraft.focal_position
-                      )} w-6 h-6 rounded-full border-2 border-white bg-[#F8B416] shadow-md flex items-center justify-center`}
-                      aria-hidden="true"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#221F1F]" />
-                    </div>
-                  </div>
+                  <ImageProportionGuide
+                    src={!pillarImgBroken ? pillarDraft.image_url : ''}
+                    alt={pillarDraft.image_alt || pillarDraft.title || 'Preview topik pillar'}
+                    aspectClass="aspect-[16/10]"
+                    focalPosition={pillarDraft.focal_position}
+                    onFocalChange={(next) =>
+                      setPillarDraft((prev) => ({ ...prev, focal_position: next }))
+                    }
+                    showSafeLeftOverlay
+                    safeLeftLabel="Panel Kiri (Desktop)"
+                    allowDeviceSwitch
+                    onImageError={() => setPillarImgBroken(true)}
+                  />
                 </div>
 
                 {/* Pillar Presets & Alt Text */}

@@ -3,7 +3,6 @@ import {
   Save,
   Plus,
   Trash2,
-  Upload,
   CheckCircle2,
   AlertCircle,
   Layers,
@@ -13,81 +12,322 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useCms } from '../../context/CmsContext';
+import { useLanguage, BilingualCmsPatchEntry } from '../../context/LanguageContext';
 import {
   ProgramsCmsBundle,
   FaithHighlightStoryRecord,
 } from '../../types/siteContent';
+import { AdminImageControl } from './AdminImageControl';
+import { BilingualField } from './BilingualField';
 
 type FbpTab = 'hero' | 'why' | 'collab' | 'actions' | 'stories';
 
-const readFileAsDataUrl = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('Failed to read image file.'));
-    reader.readAsDataURL(file);
-  });
+interface HeroSlideIdState {
+  title: string;
+  description: string;
+  primaryCtaLabel: string;
+  secondaryCtaLabel: string;
+}
+
+interface WhyPillarIdState {
+  title: string;
+  shortTitle: string;
+  description: string;
+  photoCaption: string;
+}
+
+interface CollabPillarIdState {
+  title: string;
+  subtitle: string;
+  shortTag: string;
+  description: string;
+  photoCaption: string;
+}
+
+interface CommunityActionIdState {
+  title: string;
+  description: string;
+  ctaLine1: string;
+  ctaLine2: string;
+  photoCaption: string;
+}
+
+interface HighlightStoryIdState {
+  category: string;
+  title: string;
+  excerpt: string;
+  ctaLabel: string;
+  quoteText: string;
+  quoteRole: string;
+  narrative: string;
+  keyInsights: string;
+}
 
 export const FaithBasedPartnerManager: React.FC = () => {
-  const { siteContent, updateProgramsBundle, uploadSiteContentImage } = useCms();
+  const { siteContent, updateProgramsBundle } = useCms();
+  const { bilingualBundle, getCmsIdField, patchCmsTranslations } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<FbpTab>('hero');
   const [fbp, setFbp] = useState<ProgramsCmsBundle['faithBasedPartner']>(
     siteContent.programs.faithBasedPartner
   );
+  const [heroId, setHeroId] = useState<Record<string, HeroSlideIdState>>({});
+  const [whyId, setWhyId] = useState<Record<string, WhyPillarIdState>>({});
+  const [collabId, setCollabId] = useState<Record<string, CollabPillarIdState>>({});
+  const [actionsId, setActionsId] = useState<Record<string, CommunityActionIdState>>({});
+  const [storiesId, setStoriesId] = useState<Record<string, HighlightStoryIdState>>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
 
   useEffect(() => {
-    setFbp(siteContent.programs.faithBasedPartner);
-  }, [siteContent.programs.faithBasedPartner]);
+    const src = siteContent.programs.faithBasedPartner;
+    setFbp(src);
+
+    const nextHero: Record<string, HeroSlideIdState> = {};
+    src.heroSlides.forEach((s) => {
+      nextHero[s.id] = {
+        title: getCmsIdField('faithPartner', s.id, 'title'),
+        description: getCmsIdField('faithPartner', s.id, 'description'),
+        primaryCtaLabel: getCmsIdField('faithPartner', s.id, 'primaryCtaLabel'),
+        secondaryCtaLabel: getCmsIdField('faithPartner', s.id, 'secondaryCtaLabel'),
+      };
+    });
+    setHeroId(nextHero);
+
+    const nextWhy: Record<string, WhyPillarIdState> = {};
+    src.whyPillars.forEach((p) => {
+      const recId = `why-${p.index}`;
+      nextWhy[recId] = {
+        title: getCmsIdField('faithPartner', recId, 'title'),
+        shortTitle: getCmsIdField('faithPartner', recId, 'shortTitle'),
+        description: getCmsIdField('faithPartner', recId, 'description'),
+        photoCaption: getCmsIdField('faithPartner', recId, 'photoCaption'),
+      };
+    });
+    setWhyId(nextWhy);
+
+    const nextCollab: Record<string, CollabPillarIdState> = {};
+    src.collaborationPillars.forEach((p) => {
+      const recId = `collab-${p.index}`;
+      nextCollab[recId] = {
+        title: getCmsIdField('faithPartner', recId, 'title'),
+        subtitle: getCmsIdField('faithPartner', recId, 'subtitle'),
+        shortTag: getCmsIdField('faithPartner', recId, 'shortTag'),
+        description: getCmsIdField('faithPartner', recId, 'description'),
+        photoCaption: getCmsIdField('faithPartner', recId, 'photoCaption'),
+      };
+    });
+    setCollabId(nextCollab);
+
+    const nextActions: Record<string, CommunityActionIdState> = {};
+    src.communityActions.forEach((a) => {
+      nextActions[a.id] = {
+        title: getCmsIdField('faithPartner', a.id, 'title'),
+        description: getCmsIdField('faithPartner', a.id, 'description'),
+        ctaLine1: getCmsIdField('faithPartner', a.id, 'ctaLine1'),
+        ctaLine2: getCmsIdField('faithPartner', a.id, 'ctaLine2'),
+        photoCaption: getCmsIdField('faithPartner', a.id, 'photoCaption'),
+      };
+    });
+    setActionsId(nextActions);
+
+    const nextStories: Record<string, HighlightStoryIdState> = {};
+    src.highlightStories.forEach((st) => {
+      nextStories[st.id] = {
+        category: getCmsIdField('faithPartner', st.id, 'category'),
+        title: getCmsIdField('faithPartner', st.id, 'title'),
+        excerpt: getCmsIdField('faithPartner', st.id, 'excerpt'),
+        ctaLabel: getCmsIdField('faithPartner', st.id, 'ctaLabel'),
+        quoteText: getCmsIdField('faithPartner', st.id, 'quoteText'),
+        quoteRole: getCmsIdField('faithPartner', st.id, 'quoteRole'),
+        narrative: getCmsIdField('faithPartner', st.id, 'narrative'),
+        keyInsights: getCmsIdField('faithPartner', st.id, 'keyInsights'),
+      };
+    });
+    setStoriesId(nextStories);
+  }, [siteContent.programs.faithBasedPartner, bilingualBundle, getCmsIdField]);
 
   const handleSave = async () => {
     setIsSaving(true);
     setFeedback(null);
+
+    const cleanedFbp: ProgramsCmsBundle['faithBasedPartner'] = {
+      ...fbp,
+      highlightStories: fbp.highlightStories.map((st) => ({
+        ...st,
+        narrative: (st.narrative || []).map((line) => line.trim()).filter(Boolean),
+        keyInsights: (st.keyInsights || []).map((line) => line.trim()).filter(Boolean),
+      })),
+    };
+
     const res = await updateProgramsBundle({
       ...siteContent.programs,
-      faithBasedPartner: fbp,
+      faithBasedPartner: cleanedFbp,
     });
+    if (!res.success) {
+      setIsSaving(false);
+      setFeedback({ type: 'error', text: res.error || 'Failed to save changes.' });
+      return;
+    }
+
+    const entries: BilingualCmsPatchEntry[] = [
+      ...cleanedFbp.heroSlides.map((s) => {
+        const idVals = heroId[s.id] || {
+          title: '',
+          description: '',
+          primaryCtaLabel: '',
+          secondaryCtaLabel: '',
+        };
+        return {
+          section: 'faithPartner',
+          recordId: s.id,
+          en: {
+            title: s.title,
+            description: s.description,
+            primaryCtaLabel: s.primaryCtaLabel,
+            secondaryCtaLabel: s.secondaryCtaLabel,
+          },
+          id: {
+            title: idVals.title,
+            description: idVals.description,
+            primaryCtaLabel: idVals.primaryCtaLabel,
+            secondaryCtaLabel: idVals.secondaryCtaLabel,
+          },
+        };
+      }),
+      ...cleanedFbp.whyPillars.map((p) => {
+        const recId = `why-${p.index}`;
+        const idVals = whyId[recId] || {
+          title: '',
+          shortTitle: '',
+          description: '',
+          photoCaption: '',
+        };
+        return {
+          section: 'faithPartner',
+          recordId: recId,
+          en: {
+            title: p.title,
+            shortTitle: p.shortTitle,
+            description: p.description,
+            photoCaption: p.photoCaption,
+          },
+          id: {
+            title: idVals.title,
+            shortTitle: idVals.shortTitle,
+            description: idVals.description,
+            photoCaption: idVals.photoCaption,
+          },
+        };
+      }),
+      ...cleanedFbp.collaborationPillars.map((p) => {
+        const recId = `collab-${p.index}`;
+        const idVals = collabId[recId] || {
+          title: '',
+          subtitle: '',
+          shortTag: '',
+          description: '',
+          photoCaption: '',
+        };
+        return {
+          section: 'faithPartner',
+          recordId: recId,
+          en: {
+            title: p.title,
+            subtitle: p.subtitle,
+            shortTag: p.shortTag,
+            description: p.description,
+            photoCaption: p.photoCaption,
+          },
+          id: {
+            title: idVals.title,
+            subtitle: idVals.subtitle,
+            shortTag: idVals.shortTag,
+            description: idVals.description,
+            photoCaption: idVals.photoCaption,
+          },
+        };
+      }),
+      ...cleanedFbp.communityActions.map((a) => {
+        const idVals = actionsId[a.id] || {
+          title: '',
+          description: '',
+          ctaLine1: '',
+          ctaLine2: '',
+          photoCaption: '',
+        };
+        return {
+          section: 'faithPartner',
+          recordId: a.id,
+          en: {
+            title: a.title,
+            description: a.description,
+            ctaLine1: a.ctaLine1,
+            ctaLine2: a.ctaLine2,
+            photoCaption: a.photoCaption,
+          },
+          id: {
+            title: idVals.title,
+            description: idVals.description,
+            ctaLine1: idVals.ctaLine1,
+            ctaLine2: idVals.ctaLine2,
+            photoCaption: idVals.photoCaption,
+          },
+        };
+      }),
+      ...cleanedFbp.highlightStories.map((st) => {
+        const idVals = storiesId[st.id] || {
+          category: '',
+          title: '',
+          excerpt: '',
+          ctaLabel: '',
+          quoteText: '',
+          quoteRole: '',
+          narrative: '',
+          keyInsights: '',
+        };
+        return {
+          section: 'faithPartner',
+          recordId: st.id,
+          en: {
+            category: st.category,
+            title: st.title,
+            excerpt: st.excerpt,
+            ctaLabel: st.ctaLabel,
+            quoteText: st.quote.text,
+            quoteRole: st.quote.role,
+            narrative: st.narrative.join('\n'),
+            keyInsights: st.keyInsights.join('\n'),
+          },
+          id: {
+            category: idVals.category,
+            title: idVals.title,
+            excerpt: idVals.excerpt,
+            ctaLabel: idVals.ctaLabel,
+            quoteText: idVals.quoteText,
+            quoteRole: idVals.quoteRole,
+            narrative: idVals.narrative,
+            keyInsights: idVals.keyInsights,
+          },
+        };
+      }),
+    ];
+
+    const i18nRes = await patchCmsTranslations(entries);
     setIsSaving(false);
-    if (res.success) {
+
+    if (i18nRes.success) {
       setFeedback({
         type: 'success',
-        text: 'Faith-Based Partner program content saved and published.',
+        text: 'Faith-Based Partner program content saved and published in English & Bahasa Indonesia.',
       });
     } else {
-      setFeedback({ type: 'error', text: res.error || 'Failed to save changes.' });
-    }
-  };
-
-  const handleUploadPhoto = async (
-    file: File,
-    key: string,
-    onDone: (url: string) => void
-  ) => {
-    setUploadingKey(key);
-    setFeedback(null);
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      const res = await uploadSiteContentImage(
-        file.name,
-        dataUrl,
-        'Community Photography',
-        'Faith-Based Partner photo'
-      );
-      if (res.success && res.url) {
-        onDone(res.url);
-        setFeedback({ type: 'success', text: 'Photo uploaded and optimized to WebP.' });
-      } else {
-        setFeedback({ type: 'error', text: res.error || 'Upload failed.' });
-      }
-    } catch {
-      setFeedback({ type: 'error', text: 'Failed to read image file.' });
-    } finally {
-      setUploadingKey(null);
+      setFeedback({
+        type: 'error',
+        text: i18nRes.error || 'Content saved, but failed to sync bilingual translations.',
+      });
     }
   };
 
@@ -99,7 +339,7 @@ export const FaithBasedPartnerManager: React.FC = () => {
             Faith-Based Partner Program Management
           </h1>
           <p className="text-xs text-stone-500 mt-1">
-            Manage hero slides, partnership rationale, collaboration pillars, community action cards, and highlight field stories.
+            Manage hero slides, partnership rationale, collaboration pillars, community action cards, and highlight field stories in Bahasa Indonesia and English.
           </p>
         </div>
 
@@ -163,349 +403,551 @@ export const FaithBasedPartnerManager: React.FC = () => {
       {/* TAB 1: HERO SLIDES */}
       {activeTab === 'hero' && (
         <div className="space-y-4">
-          {fbp.heroSlides.map((slide, idx) => (
-            <div key={slide.id} className="p-5 rounded-xl border border-stone-200 bg-white space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-[#165B68] uppercase">
-                  Slide #{idx + 1}
-                </span>
-                {fbp.heroSlides.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFbp((prev) => ({
-                        ...prev,
-                        heroSlides: prev.heroSlides.filter((_, i) => i !== idx),
-                      }))
-                    }
-                    className="p-1.5 rounded text-red-600 hover:bg-red-50 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-              <input
-                type="text"
-                value={slide.title}
-                onChange={(e) => {
-                  const next = [...fbp.heroSlides];
-                  next[idx] = { ...next[idx], title: e.target.value };
-                  setFbp((prev) => ({ ...prev, heroSlides: next }));
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm font-bold"
-              />
-              <textarea
-                rows={2}
-                value={slide.description}
-                onChange={(e) => {
-                  const next = [...fbp.heroSlides];
-                  next[idx] = { ...next[idx], description: e.target.value };
-                  setFbp((prev) => ({ ...prev, heroSlides: next }));
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  placeholder="Primary CTA Label"
-                  value={slide.primaryCtaLabel}
-                  onChange={(e) => {
-                    const next = [...fbp.heroSlides];
-                    next[idx] = { ...next[idx], primaryCtaLabel: e.target.value };
-                    setFbp((prev) => ({ ...prev, heroSlides: next }));
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Secondary CTA Label"
-                  value={slide.secondaryCtaLabel}
-                  onChange={(e) => {
-                    const next = [...fbp.heroSlides];
-                    next[idx] = { ...next[idx], secondaryCtaLabel: e.target.value };
-                    setFbp((prev) => ({ ...prev, heroSlides: next }));
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={slide.photo}
-                  onChange={(e) => {
-                    const next = [...fbp.heroSlides];
-                    next[idx] = { ...next[idx], photo: e.target.value };
-                    setFbp((prev) => ({ ...prev, heroSlides: next }));
-                  }}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-                <label className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingKey === `hero-${idx}` ? '...' : 'Upload Photo'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        handleUploadPhoto(file, `hero-${idx}`, (url) => {
-                          const next = [...fbp.heroSlides];
-                          next[idx] = { ...next[idx], photo: url };
-                          setFbp((prev) => ({ ...prev, heroSlides: next }));
-                        });
+          {fbp.heroSlides.map((slide, idx) => {
+            const idVals = heroId[slide.id] || {
+              title: '',
+              description: '',
+              primaryCtaLabel: '',
+              secondaryCtaLabel: '',
+            };
+            const updateHeroId = (field: keyof HeroSlideIdState, val: string) => {
+              setHeroId((prev) => ({
+                ...prev,
+                [slide.id]: {
+                  ...(prev[slide.id] || {
+                    title: '',
+                    description: '',
+                    primaryCtaLabel: '',
+                    secondaryCtaLabel: '',
+                  }),
+                  [field]: val,
+                },
+              }));
+            };
+
+            return (
+              <div key={slide.id} className="p-5 rounded-xl border border-stone-200 bg-white space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-100">
+                  <span className="text-xs font-extrabold text-[#165B68] uppercase">
+                    Slide #{idx + 1}
+                  </span>
+                  {fbp.heroSlides.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFbp((prev) => ({
+                          ...prev,
+                          heroSlides: prev.heroSlides.filter((_, i) => i !== idx),
+                        }))
                       }
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
+                      className="p-1.5 rounded text-red-600 hover:bg-red-50 cursor-pointer"
+                      aria-label="Remove hero slide"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <BilingualField
+                  label="Slide Title"
+                  valueId={idVals.title}
+                  valueEn={slide.title}
+                  onChangeId={(val) => updateHeroId('title', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.heroSlides];
+                    next[idx] = { ...next[idx], title: val };
+                    setFbp((prev) => ({ ...prev, heroSlides: next }));
+                  }}
+                  placeholderId="Judul slide hero (Bahasa Indonesia)"
+                  placeholderEn="Hero slide title (English)"
+                />
+
+                <BilingualField
+                  label="Slide Description"
+                  multiline
+                  rows={2}
+                  valueId={idVals.description}
+                  valueEn={slide.description}
+                  onChangeId={(val) => updateHeroId('description', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.heroSlides];
+                    next[idx] = { ...next[idx], description: val };
+                    setFbp((prev) => ({ ...prev, heroSlides: next }));
+                  }}
+                  placeholderId="Deskripsi slide hero (Bahasa Indonesia)"
+                  placeholderEn="Hero slide description (English)"
+                />
+
+                <BilingualField
+                  label="Primary CTA Label"
+                  compact
+                  valueId={idVals.primaryCtaLabel}
+                  valueEn={slide.primaryCtaLabel}
+                  onChangeId={(val) => updateHeroId('primaryCtaLabel', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.heroSlides];
+                    next[idx] = { ...next[idx], primaryCtaLabel: val };
+                    setFbp((prev) => ({ ...prev, heroSlides: next }));
+                  }}
+                  placeholderId="Label tombol utama (Bahasa Indonesia)"
+                  placeholderEn="Primary CTA label (English)"
+                />
+
+                <BilingualField
+                  label="Secondary CTA Label"
+                  compact
+                  valueId={idVals.secondaryCtaLabel}
+                  valueEn={slide.secondaryCtaLabel}
+                  onChangeId={(val) => updateHeroId('secondaryCtaLabel', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.heroSlides];
+                    next[idx] = { ...next[idx], secondaryCtaLabel: val };
+                    setFbp((prev) => ({ ...prev, heroSlides: next }));
+                  }}
+                  placeholderId="Label tombol sekunder (Bahasa Indonesia)"
+                  placeholderEn="Secondary CTA label (English)"
+                />
+
+                <AdminImageControl
+                  label="Hero Slide Photo"
+                  value={slide.photo}
+                  onChange={(url) => {
+                    const next = [...fbp.heroSlides];
+                    next[idx] = { ...next[idx], photo: url };
+                    setFbp((prev) => ({ ...prev, heroSlides: next }));
+                  }}
+                  category="Homepage Banners"
+                  aspectClass="aspect-[16/9]"
+                  defaultValue="asset:fbp-hero-interfaith"
+                  showDevicePreview
+                  focalPosition={slide.focal_position || 'center'}
+                  onFocalChange={(pos) => {
+                    const next = [...fbp.heroSlides];
+                    next[idx] = { ...next[idx], focal_position: pos };
+                    setFbp((prev) => ({ ...prev, heroSlides: next }));
+                  }}
+                  altText={slide.photoAlt}
+                  onAltChange={(alt) => {
+                    const next = [...fbp.heroSlides];
+                    next[idx] = { ...next[idx], photoAlt: alt };
+                    setFbp((prev) => ({ ...prev, heroSlides: next }));
+                  }}
+                />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {/* TAB 2: WHY PILLARS */}
       {activeTab === 'why' && (
         <div className="space-y-4">
-          {fbp.whyPillars.map((pillar, idx) => (
-            <div key={pillar.index + idx} className="p-5 rounded-xl border border-stone-200 bg-white space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  value={pillar.title}
-                  onChange={(e) => {
+          {fbp.whyPillars.map((pillar, idx) => {
+            const recId = `why-${pillar.index}`;
+            const idVals = whyId[recId] || {
+              title: '',
+              shortTitle: '',
+              description: '',
+              photoCaption: '',
+            };
+            const updateWhyId = (field: keyof WhyPillarIdState, val: string) => {
+              setWhyId((prev) => ({
+                ...prev,
+                [recId]: {
+                  ...(prev[recId] || {
+                    title: '',
+                    shortTitle: '',
+                    description: '',
+                    photoCaption: '',
+                  }),
+                  [field]: val,
+                },
+              }));
+            };
+
+            return (
+              <div key={pillar.index + idx} className="p-5 rounded-xl border border-stone-200 bg-white space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-stone-100">
+                  <span className="text-xs font-extrabold text-[#165B68] uppercase">
+                    Why Pillar #{pillar.index}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <label className="text-[11px] font-bold text-stone-500">Location Tag (Shared)</label>
+                    <input
+                      type="text"
+                      value={pillar.locationTag}
+                      onChange={(e) => {
+                        const next = [...fbp.whyPillars];
+                        next[idx] = { ...next[idx], locationTag: e.target.value };
+                        setFbp((prev) => ({ ...prev, whyPillars: next }));
+                      }}
+                      className="w-48 px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <BilingualField
+                  label="Pillar Title"
+                  valueId={idVals.title}
+                  valueEn={pillar.title}
+                  onChangeId={(val) => updateWhyId('title', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.whyPillars];
-                    next[idx] = { ...next[idx], title: e.target.value };
+                    next[idx] = { ...next[idx], title: val };
                     setFbp((prev) => ({ ...prev, whyPillars: next }));
                   }}
-                  className="sm:col-span-2 px-3 py-2 rounded-lg border border-stone-200 text-sm font-bold"
+                  placeholderId="Judul pilar (Bahasa Indonesia)"
+                  placeholderEn="Pillar title (English)"
                 />
-                <input
-                  type="text"
-                  value={pillar.locationTag}
-                  onChange={(e) => {
+
+                <BilingualField
+                  label="Short Title (Tab Label)"
+                  compact
+                  valueId={idVals.shortTitle}
+                  valueEn={pillar.shortTitle}
+                  onChangeId={(val) => updateWhyId('shortTitle', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.whyPillars];
-                    next[idx] = { ...next[idx], locationTag: e.target.value };
+                    next[idx] = { ...next[idx], shortTitle: val };
                     setFbp((prev) => ({ ...prev, whyPillars: next }));
                   }}
-                  className="px-3 py-2 rounded-lg border border-stone-200 text-xs"
+                  placeholderId="Judul singkat tab (Bahasa Indonesia)"
+                  placeholderEn="Short tab title (English)"
                 />
-              </div>
-              <textarea
-                rows={3}
-                value={pillar.description}
-                onChange={(e) => {
-                  const next = [...fbp.whyPillars];
-                  next[idx] = { ...next[idx], description: e.target.value };
-                  setFbp((prev) => ({ ...prev, whyPillars: next }));
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs"
-              />
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
+
+                <BilingualField
+                  label="Description"
+                  multiline
+                  rows={3}
+                  valueId={idVals.description}
+                  valueEn={pillar.description}
+                  onChangeId={(val) => updateWhyId('description', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.whyPillars];
+                    next[idx] = { ...next[idx], description: val };
+                    setFbp((prev) => ({ ...prev, whyPillars: next }));
+                  }}
+                  placeholderId="Deskripsi alasan kemitraan (Bahasa Indonesia)"
+                  placeholderEn="Partnership rationale description (English)"
+                />
+
+                <AdminImageControl
+                  label="Why Pillar Photo"
                   value={pillar.photo}
-                  onChange={(e) => {
+                  onChange={(url) => {
                     const next = [...fbp.whyPillars];
-                    next[idx] = { ...next[idx], photo: e.target.value };
+                    next[idx] = { ...next[idx], photo: url };
                     setFbp((prev) => ({ ...prev, whyPillars: next }));
                   }}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                  category="Community Photography"
+                  aspectClass="aspect-[16/10]"
+                  defaultValue="asset:fbp-community-trust"
+                  focalPosition={pillar.focal_position || 'center'}
+                  onFocalChange={(pos) => {
+                    const next = [...fbp.whyPillars];
+                    next[idx] = { ...next[idx], focal_position: pos };
+                    setFbp((prev) => ({ ...prev, whyPillars: next }));
+                  }}
+                  altText={pillar.photoAlt}
+                  onAltChange={(alt) => {
+                    const next = [...fbp.whyPillars];
+                    next[idx] = { ...next[idx], photoAlt: alt };
+                    setFbp((prev) => ({ ...prev, whyPillars: next }));
+                  }}
                 />
-                <label className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingKey === `why-${idx}` ? '...' : 'Upload'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        handleUploadPhoto(file, `why-${idx}`, (url) => {
-                          const next = [...fbp.whyPillars];
-                          next[idx] = { ...next[idx], photo: url };
-                          setFbp((prev) => ({ ...prev, whyPillars: next }));
-                        });
-                      }
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
+
+                <BilingualField
+                  label="Photo Caption"
+                  compact
+                  valueId={idVals.photoCaption}
+                  valueEn={pillar.photoCaption}
+                  onChangeId={(val) => updateWhyId('photoCaption', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.whyPillars];
+                    next[idx] = { ...next[idx], photoCaption: val };
+                    setFbp((prev) => ({ ...prev, whyPillars: next }));
+                  }}
+                  placeholderId="Keterangan foto (Bahasa Indonesia)"
+                  placeholderEn="Photo caption (English)"
+                />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {/* TAB 3: COLLABORATION PILLARS */}
       {activeTab === 'collab' && (
         <div className="space-y-4">
-          {fbp.collaborationPillars.map((item, idx) => (
-            <div key={item.index + idx} className="p-5 rounded-xl border border-stone-200 bg-white space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  value={item.title}
-                  onChange={(e) => {
+          {fbp.collaborationPillars.map((item, idx) => {
+            const recId = `collab-${item.index}`;
+            const idVals = collabId[recId] || {
+              title: '',
+              subtitle: '',
+              shortTag: '',
+              description: '',
+              photoCaption: '',
+            };
+            const updateCollabId = (field: keyof CollabPillarIdState, val: string) => {
+              setCollabId((prev) => ({
+                ...prev,
+                [recId]: {
+                  ...(prev[recId] || {
+                    title: '',
+                    subtitle: '',
+                    shortTag: '',
+                    description: '',
+                    photoCaption: '',
+                  }),
+                  [field]: val,
+                },
+              }));
+            };
+
+            return (
+              <div key={item.index + idx} className="p-5 rounded-xl border border-stone-200 bg-white space-y-4">
+                <div className="pb-2 border-b border-stone-100">
+                  <span className="text-xs font-extrabold text-[#165B68] uppercase">
+                    Collaboration Pillar #{item.index}
+                  </span>
+                </div>
+
+                <BilingualField
+                  label="Pillar Title"
+                  valueId={idVals.title}
+                  valueEn={item.title}
+                  onChangeId={(val) => updateCollabId('title', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.collaborationPillars];
-                    next[idx] = { ...next[idx], title: e.target.value };
+                    next[idx] = { ...next[idx], title: val };
                     setFbp((prev) => ({ ...prev, collaborationPillars: next }));
                   }}
-                  className="sm:col-span-2 px-3 py-2 rounded-lg border border-stone-200 text-sm font-bold"
+                  placeholderId="Judul pilar kolaborasi (Bahasa Indonesia)"
+                  placeholderEn="Collaboration pillar title (English)"
                 />
-                <input
-                  type="text"
-                  value={item.shortTag}
-                  onChange={(e) => {
+
+                <BilingualField
+                  label="Short Tag"
+                  compact
+                  valueId={idVals.shortTag}
+                  valueEn={item.shortTag}
+                  onChangeId={(val) => updateCollabId('shortTag', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.collaborationPillars];
-                    next[idx] = { ...next[idx], shortTag: e.target.value };
+                    next[idx] = { ...next[idx], shortTag: val };
                     setFbp((prev) => ({ ...prev, collaborationPillars: next }));
                   }}
-                  className="px-3 py-2 rounded-lg border border-stone-200 text-xs"
+                  placeholderId="Tag singkat (Bahasa Indonesia)"
+                  placeholderEn="Short tag (English)"
                 />
-              </div>
-              <input
-                type="text"
-                value={item.subtitle}
-                onChange={(e) => {
-                  const next = [...fbp.collaborationPillars];
-                  next[idx] = { ...next[idx], subtitle: e.target.value };
-                  setFbp((prev) => ({ ...prev, collaborationPillars: next }));
-                }}
-                className="w-full px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-              />
-              <textarea
-                rows={3}
-                value={item.description}
-                onChange={(e) => {
-                  const next = [...fbp.collaborationPillars];
-                  next[idx] = { ...next[idx], description: e.target.value };
-                  setFbp((prev) => ({ ...prev, collaborationPillars: next }));
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs"
-              />
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
+
+                <BilingualField
+                  label="Subtitle"
+                  compact
+                  valueId={idVals.subtitle}
+                  valueEn={item.subtitle}
+                  onChangeId={(val) => updateCollabId('subtitle', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.collaborationPillars];
+                    next[idx] = { ...next[idx], subtitle: val };
+                    setFbp((prev) => ({ ...prev, collaborationPillars: next }));
+                  }}
+                  placeholderId="Subjudul kolaborasi (Bahasa Indonesia)"
+                  placeholderEn="Collaboration subtitle (English)"
+                />
+
+                <BilingualField
+                  label="Description"
+                  multiline
+                  rows={3}
+                  valueId={idVals.description}
+                  valueEn={item.description}
+                  onChangeId={(val) => updateCollabId('description', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.collaborationPillars];
+                    next[idx] = { ...next[idx], description: val };
+                    setFbp((prev) => ({ ...prev, collaborationPillars: next }));
+                  }}
+                  placeholderId="Deskripsi bentuk kolaborasi (Bahasa Indonesia)"
+                  placeholderEn="Collaboration description (English)"
+                />
+
+                <AdminImageControl
+                  label="Collaboration Pillar Photo"
                   value={item.photo}
-                  onChange={(e) => {
+                  onChange={(url) => {
                     const next = [...fbp.collaborationPillars];
-                    next[idx] = { ...next[idx], photo: e.target.value };
+                    next[idx] = { ...next[idx], photo: url };
                     setFbp((prev) => ({ ...prev, collaborationPillars: next }));
                   }}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                  category="Community Photography"
+                  aspectClass="aspect-[16/10]"
+                  defaultValue="asset:fbp-collective-network"
+                  focalPosition={item.focal_position || 'center'}
+                  onFocalChange={(pos) => {
+                    const next = [...fbp.collaborationPillars];
+                    next[idx] = { ...next[idx], focal_position: pos };
+                    setFbp((prev) => ({ ...prev, collaborationPillars: next }));
+                  }}
+                  altText={item.photoAlt}
+                  onAltChange={(alt) => {
+                    const next = [...fbp.collaborationPillars];
+                    next[idx] = { ...next[idx], photoAlt: alt };
+                    setFbp((prev) => ({ ...prev, collaborationPillars: next }));
+                  }}
                 />
-                <label className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingKey === `collab-${idx}` ? '...' : 'Upload'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        handleUploadPhoto(file, `collab-${idx}`, (url) => {
-                          const next = [...fbp.collaborationPillars];
-                          next[idx] = { ...next[idx], photo: url };
-                          setFbp((prev) => ({ ...prev, collaborationPillars: next }));
-                        });
-                      }
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
+
+                <BilingualField
+                  label="Photo Caption"
+                  compact
+                  valueId={idVals.photoCaption}
+                  valueEn={item.photoCaption}
+                  onChangeId={(val) => updateCollabId('photoCaption', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.collaborationPillars];
+                    next[idx] = { ...next[idx], photoCaption: val };
+                    setFbp((prev) => ({ ...prev, collaborationPillars: next }));
+                  }}
+                  placeholderId="Keterangan foto (Bahasa Indonesia)"
+                  placeholderEn="Photo caption (English)"
+                />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {/* TAB 4: COMMUNITY ACTIONS */}
       {activeTab === 'actions' && (
         <div className="space-y-4">
-          {fbp.communityActions.map((act, idx) => (
-            <div key={act.id} className="p-5 rounded-xl border border-stone-200 bg-white space-y-3">
-              <input
-                type="text"
-                value={act.title}
-                onChange={(e) => {
-                  const next = [...fbp.communityActions];
-                  next[idx] = { ...next[idx], title: e.target.value };
-                  setFbp((prev) => ({ ...prev, communityActions: next }));
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm font-bold"
-              />
-              <textarea
-                rows={2}
-                value={act.description}
-                onChange={(e) => {
-                  const next = [...fbp.communityActions];
-                  next[idx] = { ...next[idx], description: e.target.value };
-                  setFbp((prev) => ({ ...prev, communityActions: next }));
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  placeholder="CTA Line 1"
-                  value={act.ctaLine1}
-                  onChange={(e) => {
+          {fbp.communityActions.map((act, idx) => {
+            const idVals = actionsId[act.id] || {
+              title: '',
+              description: '',
+              ctaLine1: '',
+              ctaLine2: '',
+              photoCaption: '',
+            };
+            const updateActionId = (field: keyof CommunityActionIdState, val: string) => {
+              setActionsId((prev) => ({
+                ...prev,
+                [act.id]: {
+                  ...(prev[act.id] || {
+                    title: '',
+                    description: '',
+                    ctaLine1: '',
+                    ctaLine2: '',
+                    photoCaption: '',
+                  }),
+                  [field]: val,
+                },
+              }));
+            };
+
+            return (
+              <div key={act.id} className="p-5 rounded-xl border border-stone-200 bg-white space-y-4">
+                <BilingualField
+                  label="Action Title"
+                  valueId={idVals.title}
+                  valueEn={act.title}
+                  onChangeId={(val) => updateActionId('title', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.communityActions];
-                    next[idx] = { ...next[idx], ctaLine1: e.target.value };
+                    next[idx] = { ...next[idx], title: val };
                     setFbp((prev) => ({ ...prev, communityActions: next }));
                   }}
-                  className="px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                  placeholderId="Judul aksi komunitas (Bahasa Indonesia)"
+                  placeholderEn="Community action title (English)"
                 />
-                <input
-                  type="text"
-                  placeholder="CTA Line 2"
-                  value={act.ctaLine2}
-                  onChange={(e) => {
+
+                <BilingualField
+                  label="Description"
+                  multiline
+                  rows={2}
+                  valueId={idVals.description}
+                  valueEn={act.description}
+                  onChangeId={(val) => updateActionId('description', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.communityActions];
-                    next[idx] = { ...next[idx], ctaLine2: e.target.value };
+                    next[idx] = { ...next[idx], description: val };
                     setFbp((prev) => ({ ...prev, communityActions: next }));
                   }}
-                  className="px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                  placeholderId="Deskripsi aksi komunitas (Bahasa Indonesia)"
+                  placeholderEn="Community action description (English)"
                 />
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
+
+                <BilingualField
+                  label="CTA Line 1"
+                  compact
+                  valueId={idVals.ctaLine1}
+                  valueEn={act.ctaLine1}
+                  onChangeId={(val) => updateActionId('ctaLine1', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.communityActions];
+                    next[idx] = { ...next[idx], ctaLine1: val };
+                    setFbp((prev) => ({ ...prev, communityActions: next }));
+                  }}
+                  placeholderId="Baris CTA pertama (Bahasa Indonesia)"
+                  placeholderEn="CTA line 1 (English)"
+                />
+
+                <BilingualField
+                  label="CTA Line 2"
+                  compact
+                  valueId={idVals.ctaLine2}
+                  valueEn={act.ctaLine2}
+                  onChangeId={(val) => updateActionId('ctaLine2', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.communityActions];
+                    next[idx] = { ...next[idx], ctaLine2: val };
+                    setFbp((prev) => ({ ...prev, communityActions: next }));
+                  }}
+                  placeholderId="Baris CTA kedua (Bahasa Indonesia)"
+                  placeholderEn="CTA line 2 (English)"
+                />
+
+                <AdminImageControl
+                  label="Community Action Photo"
                   value={act.photo}
-                  onChange={(e) => {
+                  onChange={(url) => {
                     const next = [...fbp.communityActions];
-                    next[idx] = { ...next[idx], photo: e.target.value };
+                    next[idx] = { ...next[idx], photo: url };
                     setFbp((prev) => ({ ...prev, communityActions: next }));
                   }}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                  category="Community Photography"
+                  aspectClass="aspect-[16/10]"
+                  defaultValue="asset:fbp-peace-day"
+                  focalPosition={act.focal_position || 'center'}
+                  onFocalChange={(pos) => {
+                    const next = [...fbp.communityActions];
+                    next[idx] = { ...next[idx], focal_position: pos };
+                    setFbp((prev) => ({ ...prev, communityActions: next }));
+                  }}
+                  altText={act.photoAlt}
+                  onAltChange={(alt) => {
+                    const next = [...fbp.communityActions];
+                    next[idx] = { ...next[idx], photoAlt: alt };
+                    setFbp((prev) => ({ ...prev, communityActions: next }));
+                  }}
                 />
-                <label className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingKey === `act-${idx}` ? '...' : 'Upload'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        handleUploadPhoto(file, `act-${idx}`, (url) => {
-                          const next = [...fbp.communityActions];
-                          next[idx] = { ...next[idx], photo: url };
-                          setFbp((prev) => ({ ...prev, communityActions: next }));
-                        });
-                      }
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
+
+                <BilingualField
+                  label="Photo Caption"
+                  compact
+                  valueId={idVals.photoCaption}
+                  valueEn={act.photoCaption}
+                  onChangeId={(val) => updateActionId('photoCaption', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.communityActions];
+                    next[idx] = { ...next[idx], photoCaption: val };
+                    setFbp((prev) => ({ ...prev, communityActions: next }));
+                  }}
+                  placeholderId="Keterangan foto (Bahasa Indonesia)"
+                  placeholderEn="Photo caption (English)"
+                />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -524,8 +966,9 @@ export const FaithBasedPartnerManager: React.FC = () => {
                   title: 'New Highlight Story',
                   excerpt: 'Short summary of this interfaith community initiative.',
                   ctaLabel: 'Read Full Story',
-                  photo: 'asset:fbp-hero-1',
+                  photo: 'asset:fbp-hero-interfaith',
                   photoAlt: 'Faith-based community collaboration',
+                  focal_position: 'center',
                   quote: {
                     text: 'Community solidarity grows when faith leaders listen first.',
                     author: 'Community Partner',
@@ -538,6 +981,19 @@ export const FaithBasedPartnerManager: React.FC = () => {
                   ...prev,
                   highlightStories: [...prev.highlightStories, newStory],
                 }));
+                setStoriesId((prev) => ({
+                  ...prev,
+                  [newStory.id]: {
+                    category: '',
+                    title: '',
+                    excerpt: '',
+                    ctaLabel: '',
+                    quoteText: '',
+                    quoteRole: '',
+                    narrative: '',
+                    keyInsights: '',
+                  },
+                }));
               }}
               className="px-3.5 py-2 rounded-lg border border-[#165B68]/40 text-[#165B68] hover:bg-teal-50 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
@@ -546,184 +1002,277 @@ export const FaithBasedPartnerManager: React.FC = () => {
             </button>
           </div>
 
-          {fbp.highlightStories.map((story, idx) => (
-            <div key={story.id} className="p-5 rounded-xl border border-stone-200 bg-white space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-100">
-                <input
-                  type="text"
-                  value={story.title}
-                  onChange={(e) => {
-                    const next = [...fbp.highlightStories];
-                    next[idx] = { ...next[idx], title: e.target.value };
-                    setFbp((prev) => ({ ...prev, highlightStories: next }));
-                  }}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-sm font-bold"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFbp((prev) => ({
-                      ...prev,
-                      highlightStories: prev.highlightStories.filter((_, i) => i !== idx),
-                    }))
-                  }
-                  className="p-1.5 rounded text-red-600 hover:bg-red-50 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+          {fbp.highlightStories.map((story, idx) => {
+            const idVals = storiesId[story.id] || {
+              category: '',
+              title: '',
+              excerpt: '',
+              ctaLabel: '',
+              quoteText: '',
+              quoteRole: '',
+              narrative: '',
+              keyInsights: '',
+            };
+            const updateStoryId = (field: keyof HighlightStoryIdState, val: string) => {
+              setStoriesId((prev) => ({
+                ...prev,
+                [story.id]: {
+                  ...(prev[story.id] || {
+                    category: '',
+                    title: '',
+                    excerpt: '',
+                    ctaLabel: '',
+                    quoteText: '',
+                    quoteRole: '',
+                    narrative: '',
+                    keyInsights: '',
+                  }),
+                  [field]: val,
+                },
+              }));
+            };
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  placeholder="Category"
-                  value={story.category}
-                  onChange={(e) => {
-                    const next = [...fbp.highlightStories];
-                    next[idx] = { ...next[idx], category: e.target.value };
-                    setFbp((prev) => ({ ...prev, highlightStories: next }));
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Location"
-                  value={story.location}
-                  onChange={(e) => {
-                    const next = [...fbp.highlightStories];
-                    next[idx] = { ...next[idx], location: e.target.value };
-                    setFbp((prev) => ({ ...prev, highlightStories: next }));
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Date"
-                  value={story.date}
-                  onChange={(e) => {
-                    const next = [...fbp.highlightStories];
-                    next[idx] = { ...next[idx], date: e.target.value };
-                    setFbp((prev) => ({ ...prev, highlightStories: next }));
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-              </div>
+            return (
+              <div key={story.id} className="p-5 rounded-xl border border-stone-200 bg-white space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-100">
+                  <span className="text-xs font-extrabold text-[#165B68] uppercase">
+                    Highlight Story #{idx + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFbp((prev) => ({
+                        ...prev,
+                        highlightStories: prev.highlightStories.filter((_, i) => i !== idx),
+                      }))
+                    }
+                    className="p-1.5 rounded text-red-600 hover:bg-red-50 cursor-pointer"
+                    aria-label="Remove highlight story"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-stone-600 mb-1">Excerpt</label>
-                <textarea
+                <BilingualField
+                  label="Story Title"
+                  valueId={idVals.title}
+                  valueEn={story.title}
+                  onChangeId={(val) => updateStoryId('title', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.highlightStories];
+                    next[idx] = { ...next[idx], title: val };
+                    setFbp((prev) => ({ ...prev, highlightStories: next }));
+                  }}
+                  placeholderId="Judul cerita sorotan (Bahasa Indonesia)"
+                  placeholderEn="Highlight story title (English)"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                      Location (Shared)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Location"
+                      value={story.location}
+                      onChange={(e) => {
+                        const next = [...fbp.highlightStories];
+                        next[idx] = { ...next[idx], location: e.target.value };
+                        setFbp((prev) => ({ ...prev, highlightStories: next }));
+                      }}
+                      className="w-full px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                      Date (Shared)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Date"
+                      value={story.date}
+                      onChange={(e) => {
+                        const next = [...fbp.highlightStories];
+                        next[idx] = { ...next[idx], date: e.target.value };
+                        setFbp((prev) => ({ ...prev, highlightStories: next }));
+                      }}
+                      className="w-full px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <BilingualField
+                  label="Category"
+                  compact
+                  valueId={idVals.category}
+                  valueEn={story.category}
+                  onChangeId={(val) => updateStoryId('category', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.highlightStories];
+                    next[idx] = { ...next[idx], category: val };
+                    setFbp((prev) => ({ ...prev, highlightStories: next }));
+                  }}
+                  placeholderId="Kategori cerita (Bahasa Indonesia)"
+                  placeholderEn="Story category (English)"
+                />
+
+                <BilingualField
+                  label="CTA Button Label"
+                  compact
+                  valueId={idVals.ctaLabel}
+                  valueEn={story.ctaLabel}
+                  onChangeId={(val) => updateStoryId('ctaLabel', val)}
+                  onChangeEn={(val) => {
+                    const next = [...fbp.highlightStories];
+                    next[idx] = { ...next[idx], ctaLabel: val };
+                    setFbp((prev) => ({ ...prev, highlightStories: next }));
+                  }}
+                  placeholderId="Label tombol baca selengkapnya (Bahasa Indonesia)"
+                  placeholderEn="Read full story button label (English)"
+                />
+
+                <BilingualField
+                  label="Excerpt"
+                  multiline
                   rows={2}
-                  value={story.excerpt}
-                  onChange={(e) => {
+                  valueId={idVals.excerpt}
+                  valueEn={story.excerpt}
+                  onChangeId={(val) => updateStoryId('excerpt', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.highlightStories];
-                    next[idx] = { ...next[idx], excerpt: e.target.value };
+                    next[idx] = { ...next[idx], excerpt: val };
                     setFbp((prev) => ({ ...prev, highlightStories: next }));
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs"
+                  placeholderId="Ringkasan singkat cerita (Bahasa Indonesia)"
+                  placeholderEn="Short story summary (English)"
                 />
-              </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-stone-600 mb-1">
-                  Narrative Paragraphs (One per line)
-                </label>
-                <textarea
+                <BilingualField
+                  label="Narrative Paragraphs (One per line)"
+                  multiline
                   rows={4}
-                  value={(story.narrative || []).join('\n')}
-                  onChange={(e) => {
+                  valueId={idVals.narrative}
+                  valueEn={(story.narrative || []).join('\n')}
+                  onChangeId={(val) => updateStoryId('narrative', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.highlightStories];
                     next[idx] = {
                       ...next[idx],
-                      narrative: e.target.value
-                        .split('\n')
-                        .map((s) => s.trim())
-                        .filter(Boolean),
+                      narrative: val.split('\n'),
                     };
                     setFbp((prev) => ({ ...prev, highlightStories: next }));
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs"
+                  placeholderId="Satu paragraf per baris (Bahasa Indonesia)"
+                  placeholderEn="One paragraph per line (English)"
                 />
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  placeholder="Quote text"
-                  value={story.quote.text}
-                  onChange={(e) => {
+                <BilingualField
+                  label="Key Insights (One per line)"
+                  multiline
+                  rows={3}
+                  valueId={idVals.keyInsights}
+                  valueEn={(story.keyInsights || []).join('\n')}
+                  onChangeId={(val) => updateStoryId('keyInsights', val)}
+                  onChangeEn={(val) => {
                     const next = [...fbp.highlightStories];
                     next[idx] = {
                       ...next[idx],
-                      quote: { ...next[idx].quote, text: e.target.value },
+                      keyInsights: val.split('\n'),
                     };
                     setFbp((prev) => ({ ...prev, highlightStories: next }));
                   }}
-                  className="sm:col-span-3 px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
+                  placeholderId="Satu temuan utama per baris (Bahasa Indonesia)"
+                  placeholderEn="One key insight per line (English)"
                 />
-                <input
-                  type="text"
-                  placeholder="Quote author"
-                  value={story.quote.author}
-                  onChange={(e) => {
-                    const next = [...fbp.highlightStories];
-                    next[idx] = {
-                      ...next[idx],
-                      quote: { ...next[idx].quote, author: e.target.value },
-                    };
-                    setFbp((prev) => ({ ...prev, highlightStories: next }));
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Quote role"
-                  value={story.quote.role}
-                  onChange={(e) => {
-                    const next = [...fbp.highlightStories];
-                    next[idx] = {
-                      ...next[idx],
-                      quote: { ...next[idx].quote, role: e.target.value },
-                    };
-                    setFbp((prev) => ({ ...prev, highlightStories: next }));
-                  }}
-                  className="sm:col-span-2 px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-              </div>
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={story.photo}
-                  onChange={(e) => {
-                    const next = [...fbp.highlightStories];
-                    next[idx] = { ...next[idx], photo: e.target.value };
-                    setFbp((prev) => ({ ...prev, highlightStories: next }));
-                  }}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-xs"
-                />
-                <label className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingKey === `story-${idx}` ? '...' : 'Upload Photo'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        handleUploadPhoto(file, `story-${idx}`, (url) => {
-                          const next = [...fbp.highlightStories];
-                          next[idx] = { ...next[idx], photo: url };
-                          setFbp((prev) => ({ ...prev, highlightStories: next }));
-                        });
-                      }
-                      e.target.value = '';
+                <div className="p-3.5 rounded-lg border border-stone-200 bg-stone-50/60 space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                      Quote Author (Shared)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Quote author"
+                      value={story.quote.author}
+                      onChange={(e) => {
+                        const next = [...fbp.highlightStories];
+                        next[idx] = {
+                          ...next[idx],
+                          quote: { ...next[idx].quote, author: e.target.value },
+                        };
+                        setFbp((prev) => ({ ...prev, highlightStories: next }));
+                      }}
+                      className="w-full px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-xs"
+                    />
+                  </div>
+
+                  <BilingualField
+                    label="Quote Text"
+                    multiline
+                    rows={2}
+                    compact
+                    valueId={idVals.quoteText}
+                    valueEn={story.quote.text}
+                    onChangeId={(val) => updateStoryId('quoteText', val)}
+                    onChangeEn={(val) => {
+                      const next = [...fbp.highlightStories];
+                      next[idx] = {
+                        ...next[idx],
+                        quote: { ...next[idx].quote, text: val },
+                      };
+                      setFbp((prev) => ({ ...prev, highlightStories: next }));
                     }}
+                    placeholderId="Isi kutipan (Bahasa Indonesia)"
+                    placeholderEn="Quote text (English)"
                   />
-                </label>
+
+                  <BilingualField
+                    label="Quote Author Role"
+                    compact
+                    valueId={idVals.quoteRole}
+                    valueEn={story.quote.role}
+                    onChangeId={(val) => updateStoryId('quoteRole', val)}
+                    onChangeEn={(val) => {
+                      const next = [...fbp.highlightStories];
+                      next[idx] = {
+                        ...next[idx],
+                        quote: { ...next[idx].quote, role: val },
+                      };
+                      setFbp((prev) => ({ ...prev, highlightStories: next }));
+                    }}
+                    placeholderId="Peran narasumber (Bahasa Indonesia)"
+                    placeholderEn="Quote author role (English)"
+                  />
+                </div>
+
+                <AdminImageControl
+                  label="Highlight Story Photo"
+                  value={story.photo}
+                  onChange={(url) => {
+                    const next = [...fbp.highlightStories];
+                    next[idx] = { ...next[idx], photo: url };
+                    setFbp((prev) => ({ ...prev, highlightStories: next }));
+                  }}
+                  category="Stories & Testimonials"
+                  aspectClass="aspect-[16/10]"
+                  defaultValue="asset:fbp-hero-interfaith"
+                  focalPosition={story.focal_position || 'center'}
+                  onFocalChange={(pos) => {
+                    const next = [...fbp.highlightStories];
+                    next[idx] = { ...next[idx], focal_position: pos };
+                    setFbp((prev) => ({ ...prev, highlightStories: next }));
+                  }}
+                  altText={story.photoAlt}
+                  onAltChange={(alt) => {
+                    const next = [...fbp.highlightStories];
+                    next[idx] = { ...next[idx], photoAlt: alt };
+                    setFbp((prev) => ({ ...prev, highlightStories: next }));
+                  }}
+                />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

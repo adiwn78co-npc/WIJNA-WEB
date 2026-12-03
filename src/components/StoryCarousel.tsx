@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { StorySlideData, ActiveDrawer } from '../types';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { StorySlide } from './StorySlide';
 import { ProgressNavigation } from './ProgressNavigation';
 
@@ -22,7 +22,7 @@ export const StoryCarousel: React.FC<StoryCarouselProps> = ({
   onOpenStoriesDirectory,
   onBackToHome,
 }) => {
-  const { heroSections } = useCms();
+  const { heroSections } = useLocalizedCms();
 
   const activeHeroes = useMemo(
     () =>

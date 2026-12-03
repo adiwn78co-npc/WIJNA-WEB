@@ -22,6 +22,8 @@
         "description": "YAMEN connects young Anabaptist adults across the global church for one-year cross-cultural service placements outside their home countries, nurturing mutual learning, global Christian fellowship, and leadership within host communities.",
         "learnMoreUrl": "https://mcc.org/get-involved/serve/volunteer/yamen",
         "learnMoreLabel": "Learn More on MCC",
+        "imageUrl": "asset:gsl-youth-circle",
+        "focal_position": "center",
         "imageAlt": "Young international volunteers and Indonesian youth sharing stories together in a community space"
       },
       {
@@ -32,6 +34,8 @@
         "description": "IVEP invites young adults from around the world to spend a year living with host families and serving in communities in Canada and the United States—building cross-cultural understanding, practical skills, and enduring global solidarity.",
         "learnMoreUrl": "https://mcc.org/get-involved/serve/volunteer/ivep",
         "learnMoreLabel": "Learn More on MCC",
+        "imageUrl": "asset:gsl-host-meal",
+        "focal_position": "center",
         "imageAlt": "International exchange volunteers collaborating with local partners in a rural community setting"
       },
       {
@@ -42,6 +46,8 @@
         "description": "SALT is a year-long cross-cultural service and learning experience for young adults from Canada and the United States to live and serve alongside local communities around the world through MCC partner organizations.",
         "learnMoreUrl": "https://mcc.org/get-involved/serve/volunteer/salt",
         "learnMoreLabel": "Learn More on MCC",
+        "imageUrl": "asset:gsl-friendship",
+        "focal_position": "center",
         "imageAlt": "Volunteers and community members walking together during a shared local learning initiative"
       }
     ],

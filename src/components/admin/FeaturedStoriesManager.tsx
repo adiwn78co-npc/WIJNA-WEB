@@ -25,6 +25,8 @@ import {
   RefreshCw,
   Images,
   ImagePlus,
+  Highlighter,
+  Quote,
 } from 'lucide-react';
 import { useCms } from '../../context/CmsContext';
 import {
@@ -34,6 +36,7 @@ import {
   StoryRecord,
   StoryGallerySlide,
   StoryInlineImage,
+  StoryPullQuote,
   StoryStatus,
   MediaItem,
 } from '../../types/cms';
@@ -47,6 +50,17 @@ import {
 } from '../../utils/heroFocal';
 import { SymmetricalPattern } from '../SymmetricalPattern';
 import { StoryInlineFigure } from '../StoryInlineFigure';
+import { StoryPullQuoteCard } from '../StoryPullQuoteCard';
+import {
+  computeHighlightToggle,
+  countHighlights,
+  getParagraphIndexAtCursor,
+  renderHighlightedText,
+  stripHighlightMarkers,
+} from '../../utils/storyTextFormat';
+import { ImageProportionGuide } from './ImageProportionGuide';
+import { useLanguage } from '../../context/LanguageContext';
+import { BilingualField } from './BilingualField';
 
 type ManagerTab = 'section-featured' | 'story-management';
 type StoryPreviewMode = 'card' | 'article';
@@ -77,6 +91,7 @@ interface StoryFormState {
   focal_position: string;
   gallery_images: StoryGallerySlide[];
   inline_images: StoryInlineImage[];
+  pull_quotes: StoryPullQuote[];
   status: StoryStatus;
   markAsFeatured: boolean;
 }
@@ -96,6 +111,21 @@ const MONTH_NAMES_EN = [
   'December',
 ];
 
+const MONTH_NAMES_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
 function formatDatePreview(isoDate: string): string {
   const match = String(isoDate || '')
     .trim()
@@ -107,6 +137,19 @@ function formatDatePreview(isoDate: string): string {
     }
   }
   return 'August 2026';
+}
+
+function formatDatePreviewId(isoDate: string): string {
+  const match = String(isoDate || '')
+    .trim()
+    .match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    const mIdx = parseInt(match[2], 10) - 1;
+    if (mIdx >= 0 && mIdx < 12) {
+      return `${MONTH_NAMES_ID[mIdx]} ${match[1]}`;
+    }
+  }
+  return 'Agustus 2026';
 }
 
 function slugifyClient(raw: string): string {
@@ -160,6 +203,7 @@ function createEmptyStoryForm(): StoryFormState {
     focal_position: 'center',
     gallery_images: [],
     inline_images: [],
+    pull_quotes: [],
     status: 'published',
     markAsFeatured: true,
   };
@@ -195,6 +239,11 @@ function storyToFormState(story: StoryRecord, isCurrentlyFeatured: boolean): Sto
       : [],
     inline_images: Array.isArray(story.inline_images)
       ? story.inline_images.map((img) => ({ ...img }))
+      : [],
+    pull_quotes: Array.isArray(story.pull_quotes)
+      ? [...story.pull_quotes]
+          .sort((a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0))
+          .map((q, idx) => ({ ...q, display_order: idx + 1 }))
       : [],
     status: story.status,
     markAsFeatured: isCurrentlyFeatured,
@@ -232,12 +281,20 @@ export const FeaturedStoriesManager: React.FC = () => {
     saveFeaturedStoriesSection,
   } = useCms();
 
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
+
   const [activeTab, setActiveTab] = useState<ManagerTab>('section-featured');
 
   // Draft state for Tab 1 (Section Settings + Curated Featured List)
   const [sectionDraft, setSectionDraft] = useState<FeaturedStoriesSectionConfig>(() =>
     cloneSectionConfig(featuredStoriesBundle.section)
   );
+  const [sectionIdDraft, setSectionIdDraft] = useState({
+    section_label: '',
+    section_title: '',
+    section_description: '',
+    cta_text: '',
+  });
   const [featuredDraft, setFeaturedDraft] = useState<FeaturedStoryItemRecord[]>(() =>
     cloneFeaturedList(featuredStoriesBundle.featured_stories)
   );
@@ -252,6 +309,25 @@ export const FeaturedStoriesManager: React.FC = () => {
   const [storyStatusFilter, setStoryStatusFilter] = useState<'all' | StoryStatus>('all');
   const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
   const [storyForm, setStoryForm] = useState<StoryFormState>(() => createEmptyStoryForm());
+  const [storyIdDraft, setStoryIdDraft] = useState<{
+    title: string;
+    category: string;
+    story_type: string;
+    location: string;
+    theme: string;
+    short_summary: string;
+    full_content: string;
+    pull_quotes: Record<string, string>;
+  }>({
+    title: '',
+    category: '',
+    story_type: '',
+    location: '',
+    theme: '',
+    short_summary: '',
+    full_content: '',
+    pull_quotes: {},
+  });
   const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
   const [isSavingStory, setIsSavingStory] = useState<boolean>(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -271,20 +347,28 @@ export const FeaturedStoriesManager: React.FC = () => {
   const [isUploadingGalleryImage, setIsUploadingGalleryImage] = useState<boolean>(false);
   const [isUploadingInlineImage, setIsUploadingInlineImage] = useState<boolean>(false);
 
-  // Focal Point Dragging
+  // Focal Point Dragging & Full Content Highlight Refs
   const [isDraggingFocal, setIsDraggingFocal] = useState<boolean>(false);
   const focalFrameRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const galleryFileInputRef = useRef<HTMLInputElement | null>(null);
   const inlineFileInputRef = useRef<HTMLInputElement | null>(null);
+  const fullContentIdRef = useRef<HTMLTextAreaElement | null>(null);
+  const fullContentEnRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Sync section & featured list draft when bundle updates externally and draft is clean
   useEffect(() => {
     if (!isSectionDirty) {
       setSectionDraft(cloneSectionConfig(featuredStoriesBundle.section));
       setFeaturedDraft(cloneFeaturedList(featuredStoriesBundle.featured_stories));
+      setSectionIdDraft({
+        section_label: getCmsIdField('stories', 'section', 'section_label'),
+        section_title: getCmsIdField('stories', 'section', 'section_title'),
+        section_description: getCmsIdField('stories', 'section', 'section_description'),
+        cta_text: getCmsIdField('stories', 'section', 'cta_text'),
+      });
     }
-  }, [featuredStoriesBundle, isSectionDirty]);
+  }, [featuredStoriesBundle, isSectionDirty, getCmsIdField]);
 
   const allStories = featuredStoriesBundle.stories || [];
   const storyMap = useMemo(
@@ -466,6 +550,12 @@ export const FeaturedStoriesManager: React.FC = () => {
   const handleResetSectionDraft = () => {
     setSectionDraft(cloneSectionConfig(featuredStoriesBundle.section));
     setFeaturedDraft(cloneFeaturedList(featuredStoriesBundle.featured_stories));
+    setSectionIdDraft({
+      section_label: getCmsIdField('stories', 'section', 'section_label'),
+      section_title: getCmsIdField('stories', 'section', 'section_title'),
+      section_description: getCmsIdField('stories', 'section', 'section_description'),
+      cta_text: getCmsIdField('stories', 'section', 'cta_text'),
+    });
     setIsSectionDirty(false);
     setFeedback(null);
   };
@@ -473,19 +563,19 @@ export const FeaturedStoriesManager: React.FC = () => {
   const handleSaveSectionAndFeatured = async () => {
     setFeedback(null);
     if (!sectionDraft.section_label.trim()) {
-      setFeedback({ type: 'error', message: 'Section Label wajib diisi.' });
+      setFeedback({ type: 'error', message: 'Section Label (English) wajib diisi.' });
       return;
     }
     if (!sectionDraft.section_title.trim()) {
-      setFeedback({ type: 'error', message: 'Section Title wajib diisi.' });
+      setFeedback({ type: 'error', message: 'Section Title (English) wajib diisi.' });
       return;
     }
     if (!sectionDraft.section_description.trim()) {
-      setFeedback({ type: 'error', message: 'Section Description wajib diisi.' });
+      setFeedback({ type: 'error', message: 'Section Description (English) wajib diisi.' });
       return;
     }
     if (sectionDraft.cta_is_active && !sectionDraft.cta_text.trim()) {
-      setFeedback({ type: 'error', message: 'Teks tombol CTA wajib diisi saat tombol aktif.' });
+      setFeedback({ type: 'error', message: 'Teks tombol CTA (English) wajib diisi saat tombol aktif.' });
       return;
     }
     if (
@@ -502,18 +592,37 @@ export const FeaturedStoriesManager: React.FC = () => {
       section: sectionDraft,
       featured_stories: featuredDraft,
     });
-    setIsSavingSection(false);
 
     if (res.success && res.data) {
+      await patchCmsTranslations([
+        {
+          section: 'stories',
+          recordId: 'section',
+          en: {
+            section_label: sectionDraft.section_label.trim(),
+            section_title: sectionDraft.section_title.trim(),
+            section_description: sectionDraft.section_description.trim(),
+            cta_text: sectionDraft.cta_text.trim(),
+          },
+          id: {
+            section_label: sectionIdDraft.section_label.trim(),
+            section_title: sectionIdDraft.section_title.trim(),
+            section_description: sectionIdDraft.section_description.trim(),
+            cta_text: sectionIdDraft.cta_text.trim(),
+          },
+        },
+      ]);
+      setIsSavingSection(false);
       setSectionDraft(cloneSectionConfig(res.data.section));
       setFeaturedDraft(cloneFeaturedList(res.data.featured_stories));
       setIsSectionDirty(false);
       setFeedback({
         type: 'success',
         message:
-          'Pengaturan Featured Stories & urutan tampilan berhasil disimpan dan langsung dipublikasikan ke website publik.',
+          'Pengaturan Featured Stories (Bahasa Indonesia & English) & urutan tampilan berhasil disimpan dan dipublikasikan.',
       });
     } else {
+      setIsSavingSection(false);
       setFeedback({
         type: 'error',
         message: res.error || 'Gagal menyimpan pengaturan Featured Stories.',
@@ -526,6 +635,16 @@ export const FeaturedStoriesManager: React.FC = () => {
   // =======================================================================
   const openCreateStoryEditor = () => {
     setStoryForm(createEmptyStoryForm());
+    setStoryIdDraft({
+      title: '',
+      category: '',
+      story_type: 'Cerita Lapangan',
+      location: '',
+      theme: '',
+      short_summary: '',
+      full_content: '',
+      pull_quotes: {},
+    });
     setIsEditorOpen(true);
     setActiveTab('story-management');
     setFeedback(null);
@@ -535,7 +654,23 @@ export const FeaturedStoriesManager: React.FC = () => {
     const isCurrentlyFeatured = featuredStoriesBundle.featured_stories.some(
       (f) => f.story_id === story.id
     );
+    const quoteIdMap: Record<string, string> = {};
+    if (Array.isArray(story.pull_quotes)) {
+      story.pull_quotes.forEach((q) => {
+        quoteIdMap[q.id] = getCmsIdField('stories', story.id, `quote_${q.id}`);
+      });
+    }
     setStoryForm(storyToFormState(story, isCurrentlyFeatured));
+    setStoryIdDraft({
+      title: getCmsIdField('stories', story.id, 'title'),
+      category: getCmsIdField('stories', story.id, 'category'),
+      story_type: getCmsIdField('stories', story.id, 'story_type'),
+      location: getCmsIdField('stories', story.id, 'location'),
+      theme: getCmsIdField('stories', story.id, 'theme'),
+      short_summary: getCmsIdField('stories', story.id, 'short_summary'),
+      full_content: getCmsIdField('stories', story.id, 'full_content'),
+      pull_quotes: quoteIdMap,
+    });
     setIsEditorOpen(true);
     setActiveTab('story-management');
     setFeedback(null);
@@ -771,6 +906,142 @@ export const FeaturedStoriesManager: React.FC = () => {
     }));
   };
 
+  // Pull Quotes CRUD & Ordering
+  const handleAddPullQuote = (
+    initialQuoteEn = '',
+    initialQuoteId = '',
+    initialAfterPara?: number
+  ) => {
+    const newId = `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+    const defaultAfter =
+      initialAfterPara !== undefined
+        ? Math.max(0, Math.min(50, initialAfterPara))
+        : storyForm.pull_quotes.length === 0
+          ? 0
+          : Math.min(formParagraphs.length, storyForm.pull_quotes.length);
+
+    const nextQuote: StoryPullQuote = {
+      id: newId,
+      quote: initialQuoteEn,
+      after_paragraph: defaultAfter,
+      display_order: storyForm.pull_quotes.length + 1,
+    };
+
+    setStoryForm((prev) => ({
+      ...prev,
+      pull_quotes: [...prev.pull_quotes, nextQuote].slice(0, 20),
+    }));
+    setStoryIdDraft((prev) => ({
+      ...prev,
+      pull_quotes: { ...prev.pull_quotes, [newId]: initialQuoteId },
+    }));
+  };
+
+  const handleUpdatePullQuote = (idx: number, patch: Partial<StoryPullQuote>) => {
+    setStoryForm((prev) => ({
+      ...prev,
+      pull_quotes: prev.pull_quotes.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
+    }));
+  };
+
+  const handleUpdatePullQuoteIdText = (quoteId: string, val: string) => {
+    setStoryIdDraft((prev) => ({
+      ...prev,
+      pull_quotes: { ...prev.pull_quotes, [quoteId]: val },
+    }));
+  };
+
+  const handleMovePullQuote = (idx: number, dir: -1 | 1) => {
+    setStoryForm((prev) => {
+      const target = idx + dir;
+      if (target < 0 || target >= prev.pull_quotes.length) return prev;
+      const copy = [...prev.pull_quotes];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(target, 0, moved);
+      return {
+        ...prev,
+        pull_quotes: copy.map((q, i) => ({ ...q, display_order: i + 1 })),
+      };
+    });
+  };
+
+  const handleRemovePullQuote = (idx: number) => {
+    const target = storyForm.pull_quotes[idx];
+    setStoryForm((prev) => ({
+      ...prev,
+      pull_quotes: prev.pull_quotes
+        .filter((_, i) => i !== idx)
+        .map((q, i) => ({ ...q, display_order: i + 1 })),
+    }));
+    if (target) {
+      setStoryIdDraft((prev) => {
+        const nextMap = { ...prev.pull_quotes };
+        delete nextMap[target.id];
+        return { ...prev, pull_quotes: nextMap };
+      });
+    }
+  };
+
+  // Highlight & Make-Quote Actions for Full Content Textareas
+  const handleHighlightFullContent = (lang: 'id' | 'en') => {
+    const ref = lang === 'id' ? fullContentIdRef.current : fullContentEnRef.current;
+    const currentValue = lang === 'id' ? storyIdDraft.full_content : storyForm.full_content;
+    const selStart = ref ? ref.selectionStart : currentValue.length;
+    const selEnd = ref ? ref.selectionEnd : currentValue.length;
+    const placeholder = lang === 'id' ? 'teks penting' : 'highlighted text';
+
+    const { nextValue, nextStart, nextEnd } = computeHighlightToggle(
+      currentValue,
+      selStart,
+      selEnd,
+      placeholder
+    );
+
+    if (lang === 'id') {
+      setStoryIdDraft((prev) => ({ ...prev, full_content: nextValue }));
+    } else {
+      setStoryForm((prev) => ({ ...prev, full_content: nextValue }));
+    }
+
+    if (ref) {
+      requestAnimationFrame(() => {
+        ref.focus();
+        ref.setSelectionRange(nextStart, nextEnd);
+      });
+    }
+  };
+
+  const handleCreateQuoteFromSelection = (lang: 'id' | 'en') => {
+    const ref = lang === 'id' ? fullContentIdRef.current : fullContentEnRef.current;
+    const currentValue = lang === 'id' ? storyIdDraft.full_content : storyForm.full_content;
+    const selStart = ref ? ref.selectionStart : 0;
+    const selEnd = ref ? ref.selectionEnd : 0;
+    const selectedText =
+      selEnd > selStart ? stripHighlightMarkers(currentValue.slice(selStart, selEnd)).trim() : '';
+
+    if (!selectedText) {
+      setFeedback({
+        type: 'error',
+        message:
+          lang === 'id'
+            ? 'Blok terlebih dahulu kalimat di Isi Lengkap Cerita (Bahasa Indonesia), lalu klik Jadikan Kutipan.'
+            : 'Select a sentence in Full Content (English) first, then click Make Quote.',
+      });
+      return;
+    }
+
+    const paraIdx = getParagraphIndexAtCursor(currentValue, selEnd);
+    handleAddPullQuote(
+      lang === 'en' ? selectedText : '',
+      lang === 'id' ? selectedText : '',
+      paraIdx
+    );
+    setFeedback({
+      type: 'success',
+      message: `Kutipan baru ditambahkan setelah Paragraf ${paraIdx}. Anda dapat melengkapi terjemahan atau mengubah urutannya di bagian Kutipan Cerita.`,
+    });
+  };
+
   const handlePickFromMediaLibrary = async (item: MediaItem) => {
     setIsMediaModalOpen(false);
     setFeedback(null);
@@ -955,6 +1226,18 @@ export const FeaturedStoriesManager: React.FC = () => {
         credit: img.credit.trim() || 'WIJNA Field Archive',
         after_paragraph: Math.max(1, Math.min(50, Math.round(Number(img.after_paragraph) || 1))),
       })),
+      pull_quotes: storyForm.pull_quotes
+        .map((q, idx) => {
+          const enText = q.quote.trim();
+          const idText = (storyIdDraft.pull_quotes[q.id] || '').trim();
+          return {
+            id: q.id || `quote-${idx + 1}`,
+            quote: enText || idText,
+            after_paragraph: Math.max(0, Math.min(50, Math.round(Number(q.after_paragraph) || 0))),
+            display_order: idx + 1,
+          };
+        })
+        .filter((q) => Boolean(q.quote)),
       status: targetStatus,
       markAsFeatured: targetStatus === 'published' ? storyForm.markAsFeatured : false,
     };
@@ -963,9 +1246,44 @@ export const FeaturedStoriesManager: React.FC = () => {
       ? await updateStoryRecord(storyForm.id, payload)
       : await createStoryRecord(payload);
 
-    setIsSavingStory(false);
-
     if (result.success && result.story && result.data) {
+      const enQuoteOverrides: Record<string, string> = {};
+      const idQuoteOverrides: Record<string, string> = {};
+      payload.pull_quotes.forEach((q) => {
+        const orig = storyForm.pull_quotes.find((item) => item.id === q.id);
+        enQuoteOverrides[`quote_${q.id}`] = (orig?.quote || q.quote).trim();
+        idQuoteOverrides[`quote_${q.id}`] = (storyIdDraft.pull_quotes[q.id] || '').trim();
+      });
+
+      await patchCmsTranslations([
+        {
+          section: 'stories',
+          recordId: result.story.id,
+          en: {
+            title: payload.title,
+            category: payload.category,
+            theme: payload.theme,
+            location: payload.location,
+            formatted_date: payload.formatted_date,
+            story_type: payload.story_type,
+            short_summary: payload.short_summary,
+            full_content: payload.full_content,
+            ...enQuoteOverrides,
+          },
+          id: {
+            title: storyIdDraft.title.trim(),
+            category: storyIdDraft.category.trim(),
+            theme: storyIdDraft.theme.trim(),
+            location: storyIdDraft.location.trim(),
+            formatted_date: formatDatePreviewId(payload.publication_date),
+            story_type: storyIdDraft.story_type.trim(),
+            short_summary: storyIdDraft.short_summary.trim(),
+            full_content: storyIdDraft.full_content.trim(),
+            ...idQuoteOverrides,
+          },
+        },
+      ]);
+      setIsSavingStory(false);
       const savedFeaturedIds = new Set(result.data.featured_stories.map((f) => f.story_id));
       setStoryForm(storyToFormState(result.story, savedFeaturedIds.has(result.story.id)));
       if (!isSectionDirty) {
@@ -976,13 +1294,14 @@ export const FeaturedStoriesManager: React.FC = () => {
         type: 'success',
         message:
           targetStatus === 'published'
-            ? `Story "${result.story.title}" berhasil dipublikasikan di #/stories/${result.story.slug}.`
+            ? `Story "${result.story.title}" (Bahasa Indonesia & English) berhasil dipublikasikan di #/stories/${result.story.slug}.`
             : targetStatus === 'draft'
               ? `Story "${result.story.title}" disimpan sebagai Draft (tidak ditampilkan di publik).`
               : `Story "${result.story.title}" berhasil diarsipkan.`,
       });
       setIsEditorOpen(false);
     } else {
+      setIsSavingStory(false);
       setFeedback({
         type: 'error',
         message: result.error || 'Gagal menyimpan data story.',
@@ -1254,58 +1573,54 @@ export const FeaturedStoriesManager: React.FC = () => {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                  Section Label (Eyebrow) <span className="text-red-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={sectionDraft.section_label}
-                  onChange={(e) => updateSectionField('section_label', e.target.value)}
-                  placeholder="Voices & Dispatches"
-                  className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                />
-                <p className="text-[11px] text-stone-400 mt-1 tabular-nums">
-                  {sectionDraft.section_label.length}/80 karakter · Ditampilkan dalam huruf kapital
-                  teal terkunci.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                  Section Title <span className="text-red-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  maxLength={180}
-                  value={sectionDraft.section_title}
-                  onChange={(e) => updateSectionField('section_title', e.target.value)}
-                  placeholder="Stories of peace and resilience."
-                  className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                />
-                <p className="text-[11px] text-stone-400 mt-1 tabular-nums">
-                  {sectionDraft.section_title.length}/180 karakter
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                Section Description <span className="text-red-600">*</span>
-              </label>
-              <textarea
-                rows={3}
-                maxLength={600}
-                value={sectionDraft.section_description}
-                onChange={(e) => updateSectionField('section_description', e.target.value)}
-                placeholder="Listen to inspiring dispatches from the changemakers and grassroots communities we walk alongside across Indonesia."
-                className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
+            <div className="space-y-4">
+              <BilingualField
+                label="Section Label (Eyebrow)"
+                requiredEn
+                valueId={sectionIdDraft.section_label}
+                valueEn={sectionDraft.section_label}
+                onChangeId={(val) => {
+                  setSectionIdDraft((prev) => ({ ...prev, section_label: val }));
+                  setIsSectionDirty(true);
+                  setFeedback(null);
+                }}
+                onChangeEn={(val) => updateSectionField('section_label', val)}
+                placeholderId="Suara & Catatan Lapangan"
+                placeholderEn="Voices & Dispatches"
+                helperText="Label kategori huruf kapital di atas judul section"
               />
-              <p className="text-[11px] text-stone-400 mt-1 tabular-nums">
-                {sectionDraft.section_description.length}/600 karakter
-              </p>
+
+              <BilingualField
+                label="Section Title"
+                requiredEn
+                valueId={sectionIdDraft.section_title}
+                valueEn={sectionDraft.section_title}
+                onChangeId={(val) => {
+                  setSectionIdDraft((prev) => ({ ...prev, section_title: val }));
+                  setIsSectionDirty(true);
+                  setFeedback(null);
+                }}
+                onChangeEn={(val) => updateSectionField('section_title', val)}
+                placeholderId="Kisah perdamaian dan ketangguhan."
+                placeholderEn="Stories of peace and resilience."
+              />
+
+              <BilingualField
+                label="Section Description"
+                requiredEn
+                multiline
+                rows={3}
+                valueId={sectionIdDraft.section_description}
+                valueEn={sectionDraft.section_description}
+                onChangeId={(val) => {
+                  setSectionIdDraft((prev) => ({ ...prev, section_description: val }));
+                  setIsSectionDirty(true);
+                  setFeedback(null);
+                }}
+                onChangeEn={(val) => updateSectionField('section_description', val)}
+                placeholderId="Simak kisah inspiratif dari para penggerak perubahan dan komunitas akar rumput yang kami dampingi di seluruh Indonesia."
+                placeholderEn="Listen to inspiring dispatches from the changemakers and grassroots communities we walk alongside across Indonesia."
+              />
             </div>
 
             {/* Main CTA Button Configuration */}
@@ -1334,22 +1649,26 @@ export const FeaturedStoriesManager: React.FC = () => {
               </div>
 
               {sectionDraft.cta_is_active && (
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-1">
-                  <div className="md:col-span-4">
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Teks Tombol CTA
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={80}
-                      value={sectionDraft.cta_text}
-                      onChange={(e) => updateSectionField('cta_text', e.target.value)}
-                      placeholder="See all stories"
-                      className="w-full px-3.5 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
+                <div className="space-y-4 pt-1">
+                  <BilingualField
+                    label="Teks Tombol CTA"
+                    requiredEn
+                    compact
+                    valueId={sectionIdDraft.cta_text}
+                    valueEn={sectionDraft.cta_text}
+                    onChangeId={(val) => {
+                      setSectionIdDraft((prev) => ({ ...prev, cta_text: val }));
+                      setIsSectionDirty(true);
+                      setFeedback(null);
+                    }}
+                    onChangeEn={(val) => updateSectionField('cta_text', val)}
+                    placeholderId="Lihat semua cerita"
+                    placeholderEn="See all stories"
+                  />
 
-                  <div className="md:col-span-3">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+
+                  <div className="md:col-span-5">
                     <label className="block text-xs font-bold text-stone-700 mb-1.5">
                       Jenis Tujuan
                     </label>
@@ -1381,7 +1700,7 @@ export const FeaturedStoriesManager: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="md:col-span-5">
+                  <div className="md:col-span-7">
                     {sectionDraft.destination_type === 'internal_page' ? (
                       <div>
                         <label className="block text-xs font-bold text-stone-700 mb-1.5">
@@ -1436,6 +1755,7 @@ export const FeaturedStoriesManager: React.FC = () => {
                         </label>
                       </div>
                     )}
+                  </div>
                   </div>
                 </div>
               )}
@@ -1903,146 +2223,119 @@ export const FeaturedStoriesManager: React.FC = () => {
                 </button>
               </div>
 
-              {/* Title & Automatic Slug */}
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-                <div className="md:col-span-7">
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Judul Story <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={220}
-                    value={storyForm.title}
-                    onChange={(e) => handleStoryTitleChange(e.target.value)}
-                    placeholder="They Built Their Future Together"
-                    className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+              {/* Title (Bilingual) & Shared Slug */}
+              <div className="space-y-4">
+                <BilingualField
+                  label="Judul Story"
+                  requiredEn
+                  valueId={storyIdDraft.title}
+                  valueEn={storyForm.title}
+                  onChangeId={(val) => setStoryIdDraft((prev) => ({ ...prev, title: val }))}
+                  onChangeEn={handleStoryTitleChange}
+                  placeholderId="Mereka Membangun Masa Depan Bersama"
+                  placeholderEn="They Built Their Future Together"
+                />
 
-                <div className="md:col-span-5">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold text-stone-700">
-                      Slug URL Detail <span className="text-red-600">*</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleRegenerateSlug}
-                      className="text-[11px] font-bold text-[#165B68] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      <span>Buat Otomatis</span>
-                    </button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-bold text-stone-700">
+                        Slug URL Detail (Shared) <span className="text-red-600">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleRegenerateSlug}
+                        className="text-[11px] font-bold text-[#165B68] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Buat Otomatis</span>
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      maxLength={160}
+                      value={storyForm.slug}
+                      onChange={(e) => handleStorySlugChange(e.target.value)}
+                      placeholder="they-built-their-future-together"
+                      className="w-full px-3.5 py-2 text-sm font-mono border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
+                    />
+                    <p className="text-[11px] text-stone-500 mt-1 font-mono truncate">
+                      Tujuan otomatis: #/stories/{storyForm.slug || 'judul-story'}
+                    </p>
                   </div>
-                  <input
-                    type="text"
-                    maxLength={160}
-                    value={storyForm.slug}
-                    onChange={(e) => handleStorySlugChange(e.target.value)}
-                    placeholder="they-built-their-future-together"
-                    className="w-full px-3.5 py-2.5 text-sm font-mono border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
-                  <p className="text-[11px] text-stone-500 mt-1 font-mono truncate">
-                    Tujuan otomatis: #/stories/{storyForm.slug || 'judul-story'}
-                  </p>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                      Tanggal Publikasi (Shared)
+                    </label>
+                    <input
+                      type="date"
+                      value={storyForm.publication_date}
+                      onChange={(e) =>
+                        setStoryForm((prev) => ({ ...prev, publication_date: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 text-sm tabular-nums border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
+                    />
+                    <p className="text-[11px] text-stone-500 mt-1">
+                      ID: <strong>{formatDatePreviewId(storyForm.publication_date)}</strong> · EN:{' '}
+                      <strong>{formatDatePreview(storyForm.publication_date)}</strong>
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              {/* Metadata Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Kategori <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    list="wijna-story-categories"
-                    maxLength={100}
-                    value={storyForm.category}
-                    onChange={(e) =>
-                      setStoryForm((prev) => ({ ...prev, category: e.target.value }))
-                    }
-                    placeholder="Peacebuilding"
-                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
-                  <datalist id="wijna-story-categories">
-                    {SUGGESTED_CATEGORIES.map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
-                </div>
+              {/* Bilingual Metadata Fields */}
+              <div className="space-y-3">
+                <BilingualField
+                  label="Kategori"
+                  requiredEn
+                  compact
+                  valueId={storyIdDraft.category}
+                  valueEn={storyForm.category}
+                  onChangeId={(val) => setStoryIdDraft((prev) => ({ ...prev, category: val }))}
+                  onChangeEn={(val) => setStoryForm((prev) => ({ ...prev, category: val }))}
+                  placeholderId="Bina Damai / Aksi Iklim / Pemberdayaan Perempuan"
+                  placeholderEn="Peacebuilding / Climate Action / Women's Empowerment"
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Label Story Type <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    list="wijna-story-types"
-                    maxLength={60}
-                    value={storyForm.story_type}
-                    onChange={(e) =>
-                      setStoryForm((prev) => ({ ...prev, story_type: e.target.value }))
-                    }
-                    placeholder="Field Story"
-                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
-                  <datalist id="wijna-story-types">
-                    {SUGGESTED_STORY_TYPES.map((t) => (
-                      <option key={t} value={t} />
-                    ))}
-                  </datalist>
-                </div>
+                <BilingualField
+                  label="Label Story Type"
+                  requiredEn
+                  compact
+                  valueId={storyIdDraft.story_type}
+                  valueEn={storyForm.story_type}
+                  onChangeId={(val) => setStoryIdDraft((prev) => ({ ...prev, story_type: val }))}
+                  onChangeEn={(val) => setStoryForm((prev) => ({ ...prev, story_type: val }))}
+                  placeholderId="Cerita Lapangan"
+                  placeholderEn="Field Story"
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Lokasi <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={140}
-                    value={storyForm.location}
-                    onChange={(e) =>
-                      setStoryForm((prev) => ({ ...prev, location: e.target.value }))
-                    }
-                    placeholder="Ambon, Maluku"
-                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+                <BilingualField
+                  label="Lokasi"
+                  requiredEn
+                  compact
+                  valueId={storyIdDraft.location}
+                  valueEn={storyForm.location}
+                  onChangeId={(val) => setStoryIdDraft((prev) => ({ ...prev, location: val }))}
+                  onChangeEn={(val) => setStoryForm((prev) => ({ ...prev, location: val }))}
+                  placeholderId="Ambon, Maluku"
+                  placeholderEn="Ambon, Maluku"
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Tanggal Publikasi
-                  </label>
-                  <input
-                    type="date"
-                    value={storyForm.publication_date}
-                    onChange={(e) =>
-                      setStoryForm((prev) => ({ ...prev, publication_date: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 text-sm tabular-nums border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
-                  <p className="text-[11px] text-stone-500 mt-1">
-                    Tampil sebagai: <strong>{formatDatePreview(storyForm.publication_date)}</strong>
-                  </p>
-                </div>
+                <BilingualField
+                  label="Tema / Fokus Program"
+                  compact
+                  valueId={storyIdDraft.theme}
+                  valueEn={storyForm.theme}
+                  onChangeId={(val) => setStoryIdDraft((prev) => ({ ...prev, theme: val }))}
+                  onChangeEn={(val) => setStoryForm((prev) => ({ ...prev, theme: val }))}
+                  placeholderId="Pemuda Lintas Iman & Perdamaian Komunitas"
+                  placeholderEn="Interfaith Youth & Community Peace"
+                />
               </div>
 
-              {/* Theme, Author & Featured Checkbox */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Tema / Fokus Program
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={140}
-                    value={storyForm.theme}
-                    onChange={(e) => setStoryForm((prev) => ({ ...prev, theme: e.target.value }))}
-                    placeholder="Interfaith Youth & Community Peace"
-                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
-
+              {/* Author (Shared) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-stone-700 mb-1.5">
                     Penulis (Author)
@@ -2094,38 +2387,217 @@ export const FeaturedStoriesManager: React.FC = () => {
                 </span>
               </div>
 
-              {/* Summary & Full Content */}
+              {/* Summary & Full Content (Bilingual) */}
               <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Ringkasan Singkat (Short Summary) <span className="text-red-600">*</span>
-                  </label>
-                  <textarea
-                    rows={2}
-                    maxLength={1000}
-                    value={storyForm.short_summary}
-                    onChange={(e) =>
-                      setStoryForm((prev) => ({ ...prev, short_summary: e.target.value }))
-                    }
-                    placeholder="Ringkasan pengantar cerita (1–2 kalimat) untuk halaman artikel dan direktori..."
-                    className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+                <BilingualField
+                  label="Ringkasan Singkat (Short Summary)"
+                  requiredEn
+                  multiline
+                  rows={3}
+                  valueId={storyIdDraft.short_summary}
+                  valueEn={storyForm.short_summary}
+                  onChangeId={(val) =>
+                    setStoryIdDraft((prev) => ({ ...prev, short_summary: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setStoryForm((prev) => ({ ...prev, short_summary: val }))
+                  }
+                  placeholderId="Ringkasan pengantar cerita (1–2 kalimat) dalam Bahasa Indonesia..."
+                  placeholderEn="Short intro summary (1–2 sentences) in English..."
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Isi Lengkap Cerita (Full Content) <span className="text-red-600">*</span>
-                  </label>
-                  <textarea
-                    rows={8}
-                    maxLength={50000}
-                    value={storyForm.full_content}
-                    onChange={(e) =>
-                      setStoryForm((prev) => ({ ...prev, full_content: e.target.value }))
-                    }
-                    placeholder="Tulis narasi lengkap cerita lapangan di sini. Pisahkan antar paragraf menggunakan baris kosong (Enter dua kali)..."
-                    className="w-full px-3.5 py-2.5 text-sm leading-relaxed border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68]"
-                  />
+                <BilingualField
+                  label="Isi Lengkap Cerita (Full Content)"
+                  requiredEn
+                  multiline
+                  rows={8}
+                  textareaRefId={fullContentIdRef}
+                  textareaRefEn={fullContentEnRef}
+                  valueId={storyIdDraft.full_content}
+                  valueEn={storyForm.full_content}
+                  onChangeId={(val) =>
+                    setStoryIdDraft((prev) => ({ ...prev, full_content: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setStoryForm((prev) => ({ ...prev, full_content: val }))
+                  }
+                  placeholderId="Tulis narasi lengkap versi Bahasa Indonesia. Pisahkan antar paragraf menggunakan baris kosong..."
+                  placeholderEn="Write full story narrative in English. Separate paragraphs with a blank line..."
+                  helperText="Blok teks lalu klik Highlight (==teks==) untuk menyorot bagian penting di halaman cerita"
+                  toolbarId={
+                    <div className="flex items-center gap-1.5">
+                      {countHighlights(storyIdDraft.full_content) > 0 && (
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
+                          {countHighlights(storyIdDraft.full_content)} highlight
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleHighlightFullContent('id')}
+                        title="Blok teks lalu klik untuk menyorot (==teks==)"
+                        className="px-2 py-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[11px] font-bold text-[#1A242B] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      >
+                        <Highlighter className="w-3 h-3 text-amber-700" />
+                        <span>Highlight</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCreateQuoteFromSelection('id')}
+                        title="Jadikan teks yang diblok sebagai kotak kutipan"
+                        className="px-2 py-1 rounded border border-stone-300 bg-white hover:bg-stone-100 text-[11px] font-bold text-[#165B68] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      >
+                        <Quote className="w-3 h-3" />
+                        <span>+ Kutipan</span>
+                      </button>
+                    </div>
+                  }
+                  toolbarEn={
+                    <div className="flex items-center gap-1.5">
+                      {countHighlights(storyForm.full_content) > 0 && (
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
+                          {countHighlights(storyForm.full_content)} highlight
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleHighlightFullContent('en')}
+                        title="Select text then click to highlight (==text==)"
+                        className="px-2 py-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[11px] font-bold text-[#1A242B] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      >
+                        <Highlighter className="w-3 h-3 text-amber-700" />
+                        <span>Highlight</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCreateQuoteFromSelection('en')}
+                        title="Create pull quote card from selected text"
+                        className="px-2 py-1 rounded border border-stone-300 bg-white hover:bg-stone-100 text-[11px] font-bold text-[#165B68] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      >
+                        <Quote className="w-3 h-3" />
+                        <span>+ Quote</span>
+                      </button>
+                    </div>
+                  }
+                />
+
+                {/* Editorial Pull Quotes (Quote-Only Cards, Flexible Count & Placement) */}
+                <div className="pt-4 border-t border-stone-200 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-[#1A242B] inline-flex items-center gap-2">
+                        <Quote className="w-4 h-4 text-[#165B68]" />
+                        <span>Kutipan Cerita (Editorial Pull Quotes)</span>
+                      </h3>
+                      <p className="text-xs text-stone-500 mt-0.5">
+                        Tambahkan kutipan sebanyak yang dibutuhkan (hanya kutipannya saja, tanpa nama/label)
+                        dan susun posisinya di awal cerita atau di sela-sela paragraf.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAddPullQuote()}
+                      disabled={storyForm.pull_quotes.length >= 20}
+                      className="px-3.5 py-2 rounded-lg bg-[#165B68] hover:bg-[#124A55] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Tambah Kutipan</span>
+                    </button>
+                  </div>
+
+                  {storyForm.pull_quotes.length > 0 ? (
+                    <div className="space-y-3">
+                      {storyForm.pull_quotes.map((qItem, qIdx) => (
+                        <div
+                          key={qItem.id || qIdx}
+                          className="p-4 border border-stone-200 rounded-lg bg-stone-50/70 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#177E8E]">
+                                Kutipan #{qIdx + 1}
+                              </span>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <label className="text-[11px] font-bold text-stone-700 whitespace-nowrap">
+                                  Posisi Tampil:
+                                </label>
+                                <select
+                                  value={Math.min(
+                                    formParagraphs.length,
+                                    Math.max(0, Math.round(Number(qItem.after_paragraph) || 0))
+                                  )}
+                                  onChange={(e) =>
+                                    handleUpdatePullQuote(qIdx, {
+                                      after_paragraph: Math.max(0, Number(e.target.value) || 0),
+                                    })
+                                  }
+                                  className="px-2.5 py-1 text-xs bg-white border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68] max-w-xs truncate"
+                                >
+                                  <option value={0}>Di Awal Cerita (Sebelum Paragraf 1)</option>
+                                  {formParagraphs.map((pText, pIdx) => {
+                                    const cleanPreview = stripHighlightMarkers(pText);
+                                    return (
+                                      <option key={pIdx + 1} value={pIdx + 1}>
+                                        Setelah Paragraf {pIdx + 1} — {cleanPreview.slice(0, 38)}
+                                        {cleanPreview.length > 38 ? '...' : ''}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleMovePullQuote(qIdx, -1)}
+                                disabled={qIdx === 0}
+                                title="Naikkan urutan"
+                                className="p-1.5 rounded border border-stone-200 bg-white hover:bg-stone-100 disabled:opacity-40 cursor-pointer"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMovePullQuote(qIdx, 1)}
+                                disabled={qIdx === storyForm.pull_quotes.length - 1}
+                                title="Turunkan urutan"
+                                className="p-1.5 rounded border border-stone-200 bg-white hover:bg-stone-100 disabled:opacity-40 cursor-pointer"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePullQuote(qIdx)}
+                                title="Hapus kutipan"
+                                className="p-1.5 rounded border border-stone-200 bg-white hover:bg-red-50 hover:border-red-200 text-red-700 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <BilingualField
+                            label="Isi Kutipan (Hanya Kutipan)"
+                            multiline
+                            rows={2}
+                            compact
+                            valueId={storyIdDraft.pull_quotes[qItem.id] || ''}
+                            valueEn={qItem.quote}
+                            onChangeId={(val) => handleUpdatePullQuoteIdText(qItem.id, val)}
+                            onChangeEn={(val) => handleUpdatePullQuote(qIdx, { quote: val })}
+                            placeholderId="Tulis kutipan penting versi Bahasa Indonesia..."
+                            placeholderEn="Enter pull quote in English..."
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-4 border border-dashed border-stone-300 rounded-lg bg-stone-50 text-xs text-stone-500 text-center">
+                      Belum ada kutipan cerita. Klik <strong>Tambah Kutipan</strong> atau blok teks di
+                      Isi Lengkap Cerita lalu klik <strong>+ Kutipan</strong>.
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -2275,39 +2747,16 @@ export const FeaturedStoriesManager: React.FC = () => {
 
                   {storyForm.featured_image_url ? (
                     <>
-                      <div
-                        ref={focalFrameRef}
-                        onMouseDown={(e) => {
-                          setIsDraggingFocal(true);
-                          updateFocalFromPointer(e.clientX, e.clientY);
-                        }}
-                        onMouseMove={(e) => {
-                          if (isDraggingFocal) {
-                            updateFocalFromPointer(e.clientX, e.clientY);
-                          }
-                        }}
-                        onMouseUp={() => setIsDraggingFocal(false)}
-                        onMouseLeave={() => setIsDraggingFocal(false)}
-                        className="relative w-full aspect-[16/10] bg-stone-200 rounded-lg overflow-hidden border border-stone-300 cursor-crosshair select-none"
-                      >
-                        <img
-                          src={storyForm.featured_image_url}
-                          alt={storyForm.image_alt || 'Focal preview'}
-                          referrerPolicy="no-referrer"
-                          draggable={false}
-                          className={`w-full h-full object-cover ${getHeroFocalImageClasses(
-                            storyForm.focal_position
-                          )} pointer-events-none`}
-                         loading="lazy" decoding="async" />
-                        <div className="absolute inset-0 pointer-events-none border border-white/30" />
-                        <div
-                          className={`${getHeroFocalPinClasses(
-                            storyForm.focal_position
-                          )} w-6 h-6 rounded-full bg-[#F8B416] border-2 border-white shadow-md pointer-events-none flex items-center justify-center`}
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#221F1F]" />
-                        </div>
-                      </div>
+                      <ImageProportionGuide
+                        src={storyForm.featured_image_url}
+                        alt={storyForm.image_alt || 'Focal preview'}
+                        aspectClass="aspect-[16/10]"
+                        focalPosition={storyForm.focal_position}
+                        onFocalChange={(next) =>
+                          setStoryForm((prev) => ({ ...prev, focal_position: next }))
+                        }
+                        allowDeviceSwitch
+                      />
 
                       {/* 9 Focal Point Presets */}
                       <div className="grid grid-cols-3 gap-1.5">
@@ -2604,12 +3053,15 @@ export const FeaturedStoriesManager: React.FC = () => {
                                 }
                                 className="px-2.5 py-1 text-xs bg-white border border-stone-300 rounded-lg focus:outline-none focus:border-[#165B68] max-w-xs truncate"
                               >
-                                {formParagraphs.map((pText, pIdx) => (
-                                  <option key={pIdx + 1} value={pIdx + 1}>
-                                    Paragraf {pIdx + 1} — {pText.slice(0, 42)}
-                                    {pText.length > 42 ? '...' : ''}
-                                  </option>
-                                ))}
+                                {formParagraphs.map((pText, pIdx) => {
+                                  const cleanPreview = stripHighlightMarkers(pText);
+                                  return (
+                                    <option key={pIdx + 1} value={pIdx + 1}>
+                                      Paragraf {pIdx + 1} — {cleanPreview.slice(0, 42)}
+                                      {cleanPreview.length > 42 ? '...' : ''}
+                                    </option>
+                                  );
+                                })}
                               </select>
                             </div>
 
@@ -2792,35 +3244,76 @@ export const FeaturedStoriesManager: React.FC = () => {
                             .filter(Boolean);
                           const effectiveParas =
                             paras.length > 0 ? paras : [storyForm.short_summary];
-                          return effectiveParas.map((p, i) => {
-                            const paraNum = i + 1;
-                            const attachedInline = storyForm.inline_images.filter((img) => {
-                              const clamped = Math.max(
-                                1,
-                                Math.min(
-                                  effectiveParas.length,
-                                  Math.round(Number(img.after_paragraph) || 1)
-                                )
-                              );
-                              return clamped === paraNum && Boolean(img.image_url);
-                            });
-                            return (
-                              <React.Fragment key={i}>
-                                <p className="max-w-xl mx-auto">{p}</p>
-                                {attachedInline.map((img, fIdx) => (
-                                  <StoryInlineFigure
-                                    key={img.id || `prev-inline-${fIdx}`}
-                                    url={img.image_url}
-                                    alt={img.image_alt}
-                                    caption={img.caption}
-                                    credit={img.credit}
-                                    fallbackTitle={storyForm.title}
-                                    compact={true}
+                          const topPreviewQuotes = storyForm.pull_quotes.filter(
+                            (q) =>
+                              Math.round(Number(q.after_paragraph) || 0) <= 0 &&
+                              Boolean(q.quote.trim() || (storyIdDraft.pull_quotes[q.id] || '').trim())
+                          );
+                          return (
+                            <>
+                              {topPreviewQuotes.map((q) => (
+                                <div key={q.id} className="max-w-xl mx-auto">
+                                  <StoryPullQuoteCard
+                                    quote={q.quote.trim() || storyIdDraft.pull_quotes[q.id] || ''}
+                                    compact
                                   />
-                                ))}
-                              </React.Fragment>
-                            );
-                          });
+                                </div>
+                              ))}
+                              {effectiveParas.map((p, i) => {
+                                const paraNum = i + 1;
+                                const attachedInline = storyForm.inline_images.filter((img) => {
+                                  const clamped = Math.max(
+                                    1,
+                                    Math.min(
+                                      effectiveParas.length,
+                                      Math.round(Number(img.after_paragraph) || 1)
+                                    )
+                                  );
+                                  return clamped === paraNum && Boolean(img.image_url);
+                                });
+                                const attachedQuotes = storyForm.pull_quotes.filter((q) => {
+                                  const rawAfter = Math.round(Number(q.after_paragraph) || 0);
+                                  if (rawAfter <= 0) return false;
+                                  const clamped = Math.max(
+                                    1,
+                                    Math.min(effectiveParas.length, rawAfter)
+                                  );
+                                  return (
+                                    clamped === paraNum &&
+                                    Boolean(
+                                      q.quote.trim() || (storyIdDraft.pull_quotes[q.id] || '').trim()
+                                    )
+                                  );
+                                });
+                                return (
+                                  <React.Fragment key={i}>
+                                    <p className="max-w-xl mx-auto">{renderHighlightedText(p)}</p>
+                                    {attachedQuotes.map((q) => (
+                                      <div key={q.id} className="max-w-xl mx-auto">
+                                        <StoryPullQuoteCard
+                                          quote={
+                                            q.quote.trim() || storyIdDraft.pull_quotes[q.id] || ''
+                                          }
+                                          compact
+                                        />
+                                      </div>
+                                    ))}
+                                    {attachedInline.map((img, fIdx) => (
+                                      <StoryInlineFigure
+                                        key={img.id || `prev-inline-${fIdx}`}
+                                        url={img.image_url}
+                                        alt={img.image_alt}
+                                        caption={img.caption}
+                                        credit={img.credit}
+                                        fallbackTitle={storyForm.title}
+                                        compact={true}
+                                      />
+                                    ))}
+                                  </React.Fragment>
+                                );
+                              })}
+                            </>
+                          );
                         })()}
                       </div>
                     </div>

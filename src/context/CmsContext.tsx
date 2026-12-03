@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   HomepageContent,
+  HeaderConfig,
   CMSPage,
   MediaItem,
   MediaCategory,
@@ -15,6 +16,8 @@ import {
   WebsiteIdentityRecord,
   WebsiteLogoUploadResult,
   WebsiteFaviconUploadResult,
+  MaintenanceModeConfig,
+  MaintenanceIllustrationUploadResult,
   ImpactThematicBundle,
   ThematicImageUploadResult,
   StoryRecord,
@@ -59,6 +62,7 @@ import {
   DEFAULT_NAVIGATION_MENUS,
   DEFAULT_HERO_SECTIONS,
   DEFAULT_WEBSITE_IDENTITY,
+  DEFAULT_MAINTENANCE_CONFIG,
   DEFAULT_IMPACT_THEMATIC_BUNDLE,
   DEFAULT_FEATURED_STORIES_BUNDLE,
   DEFAULT_COMMUNITY_VOICES_BUNDLE,
@@ -185,6 +189,8 @@ interface CmsContextType {
   isHeroLoading: boolean;
   websiteIdentity: WebsiteIdentityRecord;
   isIdentityLoading: boolean;
+  maintenanceConfig: MaintenanceModeConfig;
+  isMaintenanceLoading: boolean;
   impactThematic: ImpactThematicBundle;
   isImpactThematicLoading: boolean;
   featuredStoriesBundle: FeaturedStoriesBundle;
@@ -291,6 +297,9 @@ interface CmsContextType {
     font_size?: NavFontSize;
     font_weight?: NavFontWeight;
   }) => Promise<{ success: boolean; error?: string }>;
+  updateHeaderCta: (
+    payload: Partial<HeaderConfig>
+  ) => Promise<{ success: boolean; headerConfig?: HeaderConfig; error?: string }>;
 
   // Hero Section Management actions
   fetchHeroSections: () => Promise<void>;
@@ -298,6 +307,9 @@ interface CmsContextType {
     fileName: string,
     mimeType: string,
     dataBase64: string
+  ) => Promise<{ success: boolean; image?: HeroImageUploadResult; error?: string }>;
+  selectHeroMediaImage: (
+    mediaId: string
   ) => Promise<{ success: boolean; image?: HeroImageUploadResult; error?: string }>;
   createHeroSection: (
     data: Partial<HeroSectionRecord>
@@ -333,6 +345,17 @@ interface CmsContextType {
   saveWebsiteIdentity: (
     data: Partial<WebsiteIdentityRecord>
   ) => Promise<{ success: boolean; identity?: WebsiteIdentityRecord; error?: string }>;
+
+  // Website Maintenance Mode actions
+  fetchMaintenanceConfig: () => Promise<void>;
+  saveMaintenanceConfig: (
+    data: Partial<MaintenanceModeConfig>
+  ) => Promise<{ success: boolean; config?: MaintenanceModeConfig; error?: string }>;
+  uploadMaintenanceIllustration: (
+    fileName: string,
+    mimeType: string,
+    dataBase64: string
+  ) => Promise<{ success: boolean; image?: MaintenanceIllustrationUploadResult; error?: string }>;
 
   // Impact & Thematic Areas Management actions ("Working with Communities for Sustainable Change")
   fetchImpactThematic: () => Promise<void>;
@@ -662,6 +685,16 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isHeroLoading, setIsHeroLoading] = useState<boolean>(true);
   const [websiteIdentity, setWebsiteIdentity] = useState<WebsiteIdentityRecord>(DEFAULT_WEBSITE_IDENTITY);
   const [isIdentityLoading, setIsIdentityLoading] = useState<boolean>(true);
+  const [maintenanceConfig, setMaintenanceConfig] = useState<MaintenanceModeConfig>(() => {
+    const isServerMaintenance =
+      typeof document !== 'undefined' &&
+      document.documentElement.getAttribute('data-wijna-maintenance') === 'true';
+    return {
+      ...DEFAULT_MAINTENANCE_CONFIG,
+      enabled: isServerMaintenance,
+    };
+  });
+  const [isMaintenanceLoading, setIsMaintenanceLoading] = useState<boolean>(true);
   const [impactThematic, setImpactThematic] = useState<ImpactThematicBundle>(DEFAULT_IMPACT_THEMATIC_BUNDLE);
   const [isImpactThematicLoading, setIsImpactThematicLoading] = useState<boolean>(true);
   const [featuredStoriesBundle, setFeaturedStoriesBundle] = useState<FeaturedStoriesBundle>(
@@ -948,6 +981,93 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  // Fetch Website Maintenance Mode Configuration
+  const fetchMaintenanceConfig = useCallback(async () => {
+    setIsMaintenanceLoading(true);
+    try {
+      const res = await fetch('/api/maintenance', { cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as MaintenanceModeConfig;
+        if (data && typeof data.enabled === 'boolean') {
+          setMaintenanceConfig(data);
+        }
+      }
+    } catch (err) {
+      console.warn('Using default Maintenance Mode configuration', err);
+    } finally {
+      setIsMaintenanceLoading(false);
+    }
+  }, []);
+
+  const saveMaintenanceConfig = useCallback(
+    async (
+      data: Partial<MaintenanceModeConfig>
+    ): Promise<{ success: boolean; config?: MaintenanceModeConfig; error?: string }> => {
+      try {
+        const res = await fetch('/api/maintenance', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeader(),
+          },
+          body: JSON.stringify(data),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success && json?.config) {
+          setMaintenanceConfig(json.config);
+          return { success: true, config: json.config };
+        }
+        return {
+          success: false,
+          error: json?.error || 'Gagal menyimpan pengaturan Website Maintenance.',
+        };
+      } catch (err) {
+        return {
+          success: false,
+          error: 'Terjadi kesalahan jaringan saat menyimpan pengaturan maintenance.',
+        };
+      }
+    },
+    [getAuthHeader]
+  );
+
+  const uploadMaintenanceIllustration = useCallback(
+    async (
+      fileName: string,
+      mimeType: string,
+      dataBase64: string
+    ): Promise<{
+      success: boolean;
+      image?: MaintenanceIllustrationUploadResult;
+      error?: string;
+    }> => {
+      try {
+        const res = await fetch('/api/maintenance/upload-illustration', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeader(),
+          },
+          body: JSON.stringify({ fileName, mimeType, dataBase64 }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success && json?.image) {
+          return { success: true, image: json.image };
+        }
+        return {
+          success: false,
+          error: json?.error || 'Gagal mengunggah gambar ilustrasi maintenance.',
+        };
+      } catch (err) {
+        return {
+          success: false,
+          error: 'Terjadi kesalahan jaringan saat mengunggah ilustrasi maintenance.',
+        };
+      }
+    },
+    [getAuthHeader]
+  );
+
   // Fetch Impact & Thematic Areas bundle ("Working with Communities for Sustainable Change")
   const fetchImpactThematic = useCallback(async () => {
     setIsImpactThematicLoading(true);
@@ -1189,6 +1309,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       fetchNavigationMenus(),
       fetchHeroSections(),
       fetchWebsiteIdentity(),
+      fetchMaintenanceConfig(),
       fetchImpactThematic(),
       fetchFeaturedStoriesBundle(),
       fetchCommunityVoicesBundle(),
@@ -1219,6 +1340,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     fetchNavigationMenus,
     fetchHeroSections,
     fetchWebsiteIdentity,
+    fetchMaintenanceConfig,
     fetchImpactThematic,
     fetchFeaturedStoriesBundle,
     fetchCommunityVoicesBundle,
@@ -2014,6 +2136,48 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // Update top-right Header CTA button settings (unified Give Peace a Chance / Contact button)
+  const updateHeaderCta = async (payload: Partial<HeaderConfig>) => {
+    try {
+      const res = await fetch('/api/header-cta', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify(payload),
+      });
+      const resData = await res.json();
+      if (res.ok && resData.success && resData.headerConfig) {
+        const nextHeaderConfig = resData.headerConfig as HeaderConfig;
+        setContent((prev) => ({
+          ...prev,
+          headerConfig: {
+            ...prev.headerConfig,
+            ...nextHeaderConfig,
+          },
+        }));
+        setDraftContent((prev) => ({
+          ...prev,
+          headerConfig: {
+            ...prev.headerConfig,
+            ...nextHeaderConfig,
+          },
+        }));
+        return { success: true, headerConfig: nextHeaderConfig };
+      }
+      return {
+        success: false,
+        error: resData.error || 'Gagal menyimpan pengaturan tombol pojok atas.',
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err.message || 'Kesalahan jaringan saat menyimpan pengaturan tombol pojok atas.',
+      };
+    }
+  };
+
   // Upload & optimize Hero image to WebP
   const uploadHeroImage = async (fileName: string, mimeType: string, dataBase64: string) => {
     try {
@@ -2027,11 +2191,33 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       const resData = await res.json();
       if (res.ok && resData.success && resData.image) {
+        fetchMedia().catch(() => {});
         return { success: true, image: resData.image as HeroImageUploadResult };
       }
       return { success: false, error: resData.error || 'Gagal mengunggah dan mengoptimalkan gambar.' };
     } catch (err: any) {
       return { success: false, error: err.message || 'Kesalahan jaringan saat mengunggah gambar.' };
+    }
+  };
+
+  // Select existing Media Library image for Hero Slider
+  const selectHeroMediaImage = async (mediaId: string) => {
+    try {
+      const res = await fetch('/api/hero-sections/select-media', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify({ mediaId }),
+      });
+      const resData = await res.json();
+      if (res.ok && resData.success && resData.image) {
+        return { success: true, image: resData.image as HeroImageUploadResult };
+      }
+      return { success: false, error: resData.error || 'Gagal memilih gambar dari Media Library.' };
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Kesalahan jaringan saat memilih gambar.' };
     }
   };
 
@@ -3921,8 +4107,10 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteNavigationMenu,
         reorderNavigationMenus,
         bulkUpdateNavigationTypography,
+        updateHeaderCta,
         fetchHeroSections,
         uploadHeroImage,
+        selectHeroMediaImage,
         createHeroSection,
         updateHeroSection,
         deleteHeroSection,
@@ -3932,6 +4120,11 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         uploadWebsiteFavicon,
         selectIdentityFromMedia,
         saveWebsiteIdentity,
+        maintenanceConfig,
+        isMaintenanceLoading,
+        fetchMaintenanceConfig,
+        saveMaintenanceConfig,
+        uploadMaintenanceIllustration,
         fetchImpactThematic,
         uploadThematicImage,
         selectThematicMediaImage,

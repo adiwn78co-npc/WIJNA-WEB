@@ -22,6 +22,8 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { useCms } from '../../context/CmsContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { BilingualField } from './BilingualField';
 import {
   ImpactThematicBundle,
   ThematicAreaRecord,
@@ -44,6 +46,7 @@ import {
   getLockedThematicAreaTheme,
   getSdgGridColsClass,
 } from '../../utils/sdgCatalog';
+import { ImageProportionGuide } from './ImageProportionGuide';
 import { SymmetricalPattern } from '../SymmetricalPattern';
 
 function cloneBundle(bundle: ImpactThematicBundle): ImpactThematicBundle {
@@ -75,8 +78,27 @@ export const ImpactThematicManager: React.FC = () => {
     selectThematicMediaImage,
     saveImpactThematic,
   } = useCms();
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
 
   const [draft, setDraft] = useState<ImpactThematicBundle>(() => cloneBundle(impactThematic));
+  const [idCopy, setIdCopy] = useState<{
+    section_title: string;
+    section_subtitle: string;
+    areas: Record<string, { label: string; title: string; description: string }>;
+  }>(() => ({
+    section_title: getCmsIdField('thematic', 'section', 'section_title'),
+    section_subtitle: getCmsIdField('thematic', 'section', 'section_subtitle'),
+    areas: Object.fromEntries(
+      (impactThematic.thematic_areas || []).map((a) => [
+        a.id,
+        {
+          label: getCmsIdField('thematic', a.id, 'label'),
+          title: getCmsIdField('thematic', a.id, 'title'),
+          description: getCmsIdField('thematic', a.id, 'description'),
+        },
+      ])
+    ),
+  }));
   const [selectedAreaId, setSelectedAreaId] = useState<string>(
     () => impactThematic.thematic_areas[0]?.id || 'thematic-area-01'
   );
@@ -111,11 +133,25 @@ export const ImpactThematicManager: React.FC = () => {
     if (!isDirty && impactThematic) {
       const cloned = cloneBundle(impactThematic);
       setDraft(cloned);
+      setIdCopy({
+        section_title: getCmsIdField('thematic', 'section', 'section_title'),
+        section_subtitle: getCmsIdField('thematic', 'section', 'section_subtitle'),
+        areas: Object.fromEntries(
+          cloned.thematic_areas.map((a) => [
+            a.id,
+            {
+              label: getCmsIdField('thematic', a.id, 'label'),
+              title: getCmsIdField('thematic', a.id, 'title'),
+              description: getCmsIdField('thematic', a.id, 'description'),
+            },
+          ])
+        ),
+      });
       if (!cloned.thematic_areas.some((a) => a.id === selectedAreaId)) {
         setSelectedAreaId(cloned.thematic_areas[0]?.id || 'thematic-area-01');
       }
     }
-  }, [impactThematic, isDirty, selectedAreaId]);
+  }, [impactThematic, isDirty, selectedAreaId, getCmsIdField]);
 
   // Pick first available unadded SDG for the dropdown
   const unaddedSdgs = useMemo(() => {
@@ -493,6 +529,20 @@ export const ImpactThematicManager: React.FC = () => {
 
   const handleResetChanges = () => {
     setDraft(cloneBundle(impactThematic));
+    setIdCopy({
+      section_title: getCmsIdField('thematic', 'section', 'section_title'),
+      section_subtitle: getCmsIdField('thematic', 'section', 'section_subtitle'),
+      areas: Object.fromEntries(
+        (impactThematic.thematic_areas || []).map((a) => [
+          a.id,
+          {
+            label: getCmsIdField('thematic', a.id, 'label'),
+            title: getCmsIdField('thematic', a.id, 'title'),
+            description: getCmsIdField('thematic', a.id, 'description'),
+          },
+        ])
+      ),
+    });
     setIsDirty(false);
     setFeedback(null);
   };
@@ -544,17 +594,46 @@ export const ImpactThematicManager: React.FC = () => {
 
     setIsSaving(true);
     const res = await saveImpactThematic(draft);
-    setIsSaving(false);
 
     if (res.success && res.data) {
+      await patchCmsTranslations([
+        {
+          section: 'thematic',
+          recordId: 'section',
+          en: {
+            section_title: res.data.section.section_title,
+            section_subtitle: res.data.section.section_subtitle,
+          },
+          id: {
+            section_title: idCopy.section_title.trim(),
+            section_subtitle: idCopy.section_subtitle.trim(),
+          },
+        },
+        ...res.data.thematic_areas.map((a) => ({
+          section: 'thematic',
+          recordId: a.id,
+          en: {
+            label: a.label,
+            title: a.title,
+            description: a.description,
+          },
+          id: {
+            label: (idCopy.areas[a.id]?.label || '').trim(),
+            title: (idCopy.areas[a.id]?.title || '').trim(),
+            description: (idCopy.areas[a.id]?.description || '').trim(),
+          },
+        })),
+      ]);
+      setIsSaving(false);
       setDraft(cloneBundle(res.data));
       setIsDirty(false);
       setFeedback({
         type: 'success',
         message:
-          'Perubahan Impact & Thematic Areas berhasil disimpan ke database dan langsung diterapkan pada website publik.',
+          'Perubahan Impact & Thematic Areas (Bahasa Indonesia & English) berhasil disimpan ke database dan langsung diterapkan pada website publik.',
       });
     } else {
+      setIsSaving(false);
       setFeedback({
         type: 'error',
         message: res.error || 'Gagal menyimpan perubahan Impact & Thematic Areas.',
@@ -696,49 +775,33 @@ export const ImpactThematicManager: React.FC = () => {
           </button>
         </div>
 
-        <div className="border border-stone-200 rounded-xl p-5 sm:p-6 bg-white grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label
-              htmlFor="impact-section-title-input"
-              className="block text-xs font-bold text-[#221F1F] mb-1.5"
-            >
-              Section Title <span className="text-red-600">*</span>
-            </label>
-            <input
-              id="impact-section-title-input"
-              type="text"
-              maxLength={180}
-              value={draft.section.section_title}
-              onChange={(e) => updateSectionField('section_title', e.target.value)}
-              placeholder="Working with Communities for Sustainable Change"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-            />
-            <p className="mt-1 text-[11px] text-stone-500 tabular-nums">
-              {draft.section.section_title.length}/180 karakter
-            </p>
-          </div>
+        <div className="border border-stone-200 rounded-xl p-5 sm:p-6 bg-white space-y-4">
+          <BilingualField
+            label="Section Title"
+            valueId={idCopy.section_title}
+            valueEn={draft.section.section_title}
+            onChangeId={(val) => {
+              markDirty();
+              setIdCopy((prev) => ({ ...prev, section_title: val }));
+            }}
+            onChangeEn={(val) => updateSectionField('section_title', val)}
+            placeholderId="Bekerja Bersama Komunitas untuk Perubahan Berkelanjutan"
+            placeholderEn="Working with Communities for Sustainable Change"
+            requiredEn
+          />
 
-          <div>
-            <label
-              htmlFor="impact-section-subtitle-input"
-              className="block text-xs font-bold text-[#221F1F] mb-1.5"
-            >
-              Optional Subtitle <span className="font-normal text-stone-500">(Opsional)</span>
-            </label>
-            <input
-              id="impact-section-subtitle-input"
-              type="text"
-              maxLength={360}
-              value={draft.section.section_subtitle}
-              onChange={(e) => updateSectionField('section_subtitle', e.target.value)}
-              placeholder="Kosongkan jika hanya menampilkan judul utama..."
-              className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-            />
-            <p className="mt-1 text-[11px] text-stone-500 tabular-nums">
-              {draft.section.section_subtitle.length}/360 karakter · Ditampilkan tepat di bawah
-              Section Title apabila diisi
-            </p>
-          </div>
+          <BilingualField
+            label="Optional Subtitle"
+            valueId={idCopy.section_subtitle}
+            valueEn={draft.section.section_subtitle}
+            onChangeId={(val) => {
+              markDirty();
+              setIdCopy((prev) => ({ ...prev, section_subtitle: val }));
+            }}
+            onChangeEn={(val) => updateSectionField('section_subtitle', val)}
+            placeholderId="Kosongkan jika hanya menampilkan judul utama..."
+            placeholderEn="Leave empty to display only the main heading..."
+          />
         </div>
       </section>
 
@@ -888,53 +951,80 @@ export const ImpactThematicManager: React.FC = () => {
             {/* Two-Column Split: Left = Copy & Link & Related SDGs, Right = Image + WebP Stats + Focal Point */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               {/* Left Column: Text Content, Link Destination & Related SDGs */}
-              <div className="lg:col-span-6 space-y-5">
-                <div>
-                  <label className="block text-xs font-bold text-[#221F1F] mb-1.5">
-                    Label Kategori <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={80}
-                    value={selectedArea.label}
-                    onChange={(e) => updateAreaField(selectedArea.id, 'label', e.target.value)}
-                    placeholder="Contoh: PEACE & ECOLOGY"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+              <div className="lg:col-span-6 space-y-4">
+                <BilingualField
+                  label="Label Kategori"
+                  valueId={idCopy.areas[selectedArea.id]?.label || ''}
+                  valueEn={selectedArea.label}
+                  onChangeId={(val) => {
+                    markDirty();
+                    setIdCopy((prev) => ({
+                      ...prev,
+                      areas: {
+                        ...prev.areas,
+                        [selectedArea.id]: {
+                          ...(prev.areas[selectedArea.id] || { label: '', title: '', description: '' }),
+                          label: val,
+                        },
+                      },
+                    }));
+                  }}
+                  onChangeEn={(val) => updateAreaField(selectedArea.id, 'label', val)}
+                  placeholderId="Contoh: PERDAMAIAN & EKOLOGI"
+                  placeholderEn="Example: PEACE & ECOLOGY"
+                  requiredEn
+                  compact
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-[#221F1F] mb-1.5">
-                    Judul Fokus Strategis <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={180}
-                    value={selectedArea.title}
-                    onChange={(e) => updateAreaField(selectedArea.id, 'title', e.target.value)}
-                    placeholder="Contoh: Climate, Peace & Security"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                  />
-                </div>
+                <BilingualField
+                  label="Judul Fokus Strategis"
+                  valueId={idCopy.areas[selectedArea.id]?.title || ''}
+                  valueEn={selectedArea.title}
+                  onChangeId={(val) => {
+                    markDirty();
+                    setIdCopy((prev) => ({
+                      ...prev,
+                      areas: {
+                        ...prev.areas,
+                        [selectedArea.id]: {
+                          ...(prev.areas[selectedArea.id] || { label: '', title: '', description: '' }),
+                          title: val,
+                        },
+                      },
+                    }));
+                  }}
+                  onChangeEn={(val) => updateAreaField(selectedArea.id, 'title', val)}
+                  placeholderId="Contoh: Iklim, Perdamaian & Keamanan"
+                  placeholderEn="Example: Climate, Peace & Security"
+                  requiredEn
+                  compact
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-[#221F1F] mb-1.5">
-                    Deskripsi Singkat <span className="text-red-600">*</span>
-                  </label>
-                  <textarea
-                    rows={3}
-                    maxLength={600}
-                    value={selectedArea.description}
-                    onChange={(e) =>
-                      updateAreaField(selectedArea.id, 'description', e.target.value)
-                    }
-                    placeholder="Ringkasan program dan pendekatan pada fokus strategis ini..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68] leading-relaxed"
-                  />
-                  <p className="mt-1 text-[11px] text-stone-500 tabular-nums">
-                    {selectedArea.description.length}/600 karakter
-                  </p>
-                </div>
+                <BilingualField
+                  label="Deskripsi Singkat"
+                  valueId={idCopy.areas[selectedArea.id]?.description || ''}
+                  valueEn={selectedArea.description}
+                  onChangeId={(val) => {
+                    markDirty();
+                    setIdCopy((prev) => ({
+                      ...prev,
+                      areas: {
+                        ...prev.areas,
+                        [selectedArea.id]: {
+                          ...(prev.areas[selectedArea.id] || { label: '', title: '', description: '' }),
+                          description: val,
+                        },
+                      },
+                    }));
+                  }}
+                  onChangeEn={(val) => updateAreaField(selectedArea.id, 'description', val)}
+                  placeholderId="Ringkasan program dalam Bahasa Indonesia..."
+                  placeholderEn="Program summary in English..."
+                  multiline
+                  rows={3}
+                  requiredEn
+                  compact
+                />
 
                 {/* Destination / Link Settings */}
                 <div className="pt-3 border-t border-stone-200 space-y-3">
@@ -1209,74 +1299,26 @@ export const ImpactThematicManager: React.FC = () => {
                     utama tidak terpotong di dalam kartu.
                   </p>
 
-                  {/* Interactive Card-Ratio Focal Point Frame */}
-                  <div
-                    ref={focalFrameRef}
-                    onPointerDown={(e) => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      setIsDraggingFocal(true);
-                      updateFocalFromPointer(e.clientX, e.clientY);
-                    }}
-                    onPointerMove={(e) => {
-                      if (isDraggingFocal) {
-                        updateFocalFromPointer(e.clientX, e.clientY);
-                      }
-                    }}
-                    onPointerUp={() => setIsDraggingFocal(false)}
-                    onPointerCancel={() => setIsDraggingFocal(false)}
-                    className="relative w-full h-56 rounded-xl overflow-hidden border border-stone-300 bg-stone-900 cursor-crosshair select-none touch-none"
-                  >
-                    {selectedArea.image_url && !brokenPreviewImages[selectedArea.id] ? (
-                      <img
-                        src={selectedArea.image_url}
-                        alt={selectedArea.image_alt || selectedArea.title}
-                        onError={() =>
-                          setBrokenPreviewImages((prev) => ({ ...prev, [selectedArea.id]: true }))
-                        }
-                        className={`w-full h-full ${getHeroFocalImageClasses(
-                          selectedArea.focal_position
-                        )} ${
-                          showOverlayInFocalBox ? 'grayscale contrast-110' : ''
-                        } pointer-events-none`}
-                        referrerPolicy="no-referrer"
-                       loading="lazy" decoding="async" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs text-white/70">
-                        Gambar belum tersedia
-                      </div>
-                    )}
-
-                    {showOverlayInFocalBox && (
-                      <div
-                        className={`absolute inset-0 pointer-events-none ${selectedLockedTheme.overlayClass}`}
-                      />
-                    )}
-
-                    {/* Rule-of-thirds subtle guide lines */}
-                    <div
-                      className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none"
-                      aria-hidden="true"
-                    >
-                      <div className="border-r border-b border-white/25" />
-                      <div className="border-r border-b border-white/25" />
-                      <div className="border-b border-white/25" />
-                      <div className="border-r border-b border-white/25" />
-                      <div className="border-r border-b border-white/25" />
-                      <div className="border-b border-white/25" />
-                      <div className="border-r border-white/25" />
-                      <div className="border-r border-white/25" />
-                      <div />
-                    </div>
-
-                    {/* Focal Pin Marker (CSS class positioned — zero inline styles) */}
-                    <div
-                      className={`${getHeroFocalPinClasses(
-                        selectedArea.focal_position
-                      )} w-7 h-7 rounded-full border-2 border-white bg-[#165B68]/90 shadow-md flex items-center justify-center pointer-events-none`}
-                    >
-                      <div className="w-2 h-2 rounded-full bg-white" />
-                    </div>
-                  </div>
+                  {/* Interactive Card-Ratio Visual Proportion & Focal Point Guide */}
+                  <ImageProportionGuide
+                    src={!brokenPreviewImages[selectedArea.id] ? selectedArea.image_url : ''}
+                    alt={selectedArea.image_alt || selectedArea.title}
+                    aspectClass="aspect-[4/3]"
+                    focalPosition={selectedArea.focal_position}
+                    onFocalChange={(next) => updateAreaField(selectedArea.id, 'focal_position', next)}
+                    imageClassName={showOverlayInFocalBox ? 'grayscale contrast-110' : ''}
+                    overlayNode={
+                      showOverlayInFocalBox ? (
+                        <div
+                          className={`absolute inset-0 pointer-events-none ${selectedLockedTheme.overlayClass}`}
+                        />
+                      ) : undefined
+                    }
+                    allowDeviceSwitch
+                    onImageError={() =>
+                      setBrokenPreviewImages((prev) => ({ ...prev, [selectedArea.id]: true }))
+                    }
+                  />
 
                   {/* 9 Quick Focal Presets */}
                   <div className="grid grid-cols-3 gap-1.5">

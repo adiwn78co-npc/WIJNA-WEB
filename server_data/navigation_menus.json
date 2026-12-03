@@ -96,22 +96,6 @@
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
   {
-    "id": "nav-contact",
-    "title": "Contact",
-    "parent_id": null,
-    "destination_type": "internal_page",
-    "page_id": "contact",
-    "custom_url": null,
-    "open_in_new_tab": false,
-    "menu_order": 7,
-    "font_family": "plus-jakarta",
-    "font_size": "14px",
-    "font_weight": "bold",
-    "is_active": true,
-    "created_at": "2026-01-01T00:00:00.000Z",
-    "updated_at": "2026-01-01T00:00:00.000Z"
-  },
-  {
     "id": "nav-about-vision",
     "title": "Our Vision & Mission",
     "parent_id": "nav-about",

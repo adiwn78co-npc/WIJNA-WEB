@@ -10,33 +10,19 @@ import {
   MapPin,
   X,
 } from 'lucide-react';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
+import { useLanguage } from '../context/LanguageContext';
 import { ActiveDrawer } from '../types';
 import { SymmetricalPattern } from './SymmetricalPattern';
 import { getHeroFocalImageClasses } from '../utils/heroFocal';
 import { GslExperienceChapterRecord } from '../types/siteContent';
+import { GSL_ASSET_MAP, resolveSiteAsset } from '../utils/siteAssetResolver';
 
-import hostFamilyMealImg from '../assets/images/gsl_host_family_meal_1795425485193.webp';
-import youthCreativeCircleImg from '../assets/images/gsl_youth_creative_circle_1795425486161.webp';
-import culturalBatikCraftImg from '../assets/images/gsl_cultural_batik_craft_1795425486700.webp';
-import friendshipGoldenHourImg from '../assets/images/gsl_friendship_golden_hour_1795425486324.webp';
-import outboundLatinAmericaImg from '../assets/images/gsl_outbound_latin_america_1795604979287.webp';
-import outboundSouthKoreaImg from '../assets/images/gsl_outbound_south_korea_1795604981909.webp';
-import outboundAfricaImg from '../assets/images/gsl_outbound_africa_1795604981773.webp';
-import outboundCanadaUsImg from '../assets/images/gsl_outbound_canada_us_1795604983431.webp';
-
-const GSL_ASSET_MAP: Record<string, string> = {
-  'asset:gsl-host-meal': hostFamilyMealImg,
-  'asset:gsl-youth-circle': youthCreativeCircleImg,
-  'asset:gsl-batik-craft': culturalBatikCraftImg,
-  'asset:gsl-friendship': friendshipGoldenHourImg,
-  'asset:gsl-outbound-latam': outboundLatinAmericaImg,
-  'asset:gsl-outbound-korea': outboundSouthKoreaImg,
-  'asset:gsl-outbound-africa': outboundAfricaImg,
-  'asset:gsl-outbound-na': outboundCanadaUsImg,
-};
-
-const resolveGslAsset = (src: string): string => GSL_ASSET_MAP[src] || src;
+const hostFamilyMealImg = GSL_ASSET_MAP['asset:gsl-host-meal'];
+const youthCreativeCircleImg = GSL_ASSET_MAP['asset:gsl-youth-circle'];
+const culturalBatikCraftImg = GSL_ASSET_MAP['asset:gsl-batik-craft'];
+const friendshipGoldenHourImg = GSL_ASSET_MAP['asset:gsl-friendship'];
+const resolveGslAsset = (src: string): string => resolveSiteAsset(src);
 
 interface GlobalServiceLearningPageProps {
   onBackToHome: () => void;
@@ -199,7 +185,9 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
   onSelectVolunteerStory,
   onOpenDrawer,
 }) => {
-  const { volunteersBundle, websiteIdentity, siteContent } = useCms();
+  const { volunteersBundle, websiteIdentity, siteContent } = useLocalizedCms();
+  const { language, t } = useLanguage();
+  const isId = language === 'id';
   const gslData = siteContent.programs.gsl;
   const gslConfig = gslData.config;
   const gslPrograms = gslData.programs;
@@ -246,11 +234,17 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
       .filter((s) => s.is_active)
       .sort((a, b) => a.display_order - b.display_order);
 
-    const officialLabels = [
-      'International Volunteers',
-      'Countries Represented',
-      'Years of Cross-Cultural Solidarity',
-    ];
+    const officialLabels = isId
+      ? [
+          'Relawan Internasional',
+          'Negara Terwakili',
+          'Tahun Solidaritas Lintas Budaya',
+        ]
+      : [
+          'International Volunteers',
+          'Countries Represented',
+          'Years of Cross-Cultural Solidarity',
+        ];
 
     if (cmsStats.length >= 3) {
       return cmsStats.slice(0, 3).map((st, idx) => ({
@@ -262,16 +256,16 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
     }
 
     return [
-      { id: 'gsl-stat-volunteers', value: '180', suffix: '+', label: 'International Volunteers' },
-      { id: 'gsl-stat-countries', value: '28', suffix: '+', label: 'Countries Represented' },
+      { id: 'gsl-stat-volunteers', value: '180', suffix: '+', label: officialLabels[0] },
+      { id: 'gsl-stat-countries', value: '28', suffix: '+', label: officialLabels[1] },
       {
         id: 'gsl-stat-years',
         value: '14',
         suffix: '',
-        label: 'Years of Cross-Cultural Solidarity',
+        label: officialLabels[2],
       },
     ];
-  }, [volunteersBundle?.stats]);
+  }, [volunteersBundle?.stats, isId]);
 
   const wijnaOfficialLogoUrl = websiteIdentity?.logo_url || '/branding/wijna-logo.svg';
   const highlightedVolunteers = publishedVolunteers.slice(0, 3);
@@ -329,7 +323,8 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
               ? presets[2].defaultLine2
               : words.slice(mid).join(' '),
         ownershipTag: program.ownershipLabel,
-        photo: preset.photo,
+        photo: program.imageUrl ? resolveGslAsset(program.imageUrl) : preset.photo,
+        focalClasses: getHeroFocalImageClasses(program.focal_position),
         panelBg: preset.panelBg,
         btnText: preset.btnText,
         patternVariant: preset.patternVariant,
@@ -412,7 +407,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
               className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80 hover:text-[#FDE047] transition-colors cursor-pointer whitespace-nowrap self-start"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Homepage</span>
+              <span>{t('common.backToHome')}</span>
             </button>
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-white/85">
@@ -420,12 +415,12 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                 Mennonite Central Committee (MCC)
               </span>
               <span className="font-serif italic text-[#FDE047]" aria-hidden="true">
-                in partnership with
+                {isId ? 'bermitra dengan' : 'in partnership with'}
               </span>
               <span className="inline-flex items-center bg-[#F9F8F4] px-2.5 py-1 rounded-md">
                 <img
                   src={wijnaOfficialLogoUrl}
-                  alt="WIJNA — MCC's International Partner in Indonesia"
+                  alt={isId ? 'WIJNA — Mitra Internasional MCC di Indonesia' : "WIJNA — MCC's International Partner in Indonesia"}
                   referrerPolicy="no-referrer"
                   className="h-5 w-auto object-contain"
                  loading="lazy" decoding="async" />
@@ -438,27 +433,34 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
             {/* Left Column: Sculptural Editorial Typography */}
             <div className="lg:col-span-6 space-y-6">
               <p className="text-xs font-extrabold tracking-[0.2em] uppercase text-[#FDE047]">
-                Global Service Learning · Cross-Cultural Solidarity
+                {isId
+                  ? 'Pembelajaran Layanan Global · Solidaritas Lintas Budaya'
+                  : 'Global Service Learning · Cross-Cultural Solidarity'}
               </p>
 
               <h1 className="font-sans text-4xl sm:text-5xl lg:text-[60px] font-extrabold leading-[1.03] tracking-tight text-white [text-wrap:balance]">
-                International Volunteers,{' '}
+                {isId ? 'Relawan Internasional, ' : 'International Volunteers, '}
                 <span className="font-serif italic font-normal text-[#FDE047] block mt-1">
-                  Walking Together.
+                  {isId ? 'Berjalan Bersama.' : 'Walking Together.'}
                 </span>
               </h1>
 
               <p className="text-white/90 text-base sm:text-lg leading-relaxed max-w-xl">
-                Shared meals with Indonesian host families, afternoons painting with village youth,
-                and everyday friendships that bridge continents through service and mutual learning.
+                {isId
+                  ? 'Makan bersama keluarga angkat di Indonesia, sore hari melukis bersama pemuda desa, dan persahabatan keseharian yang menjembatani benua melalui pelayanan dan pembelajaran timbal balik.'
+                  : 'Shared meals with Indonesian host families, afternoons painting with village youth, and everyday friendships that bridge continents through service and mutual learning.'}
               </p>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/75 pt-1">
                 <span className="font-serif italic text-sm text-white/90">
-                  An MCC international program
+                  {isId ? 'Program internasional MCC' : 'An MCC international program'}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>WIJNA — MCC&apos;s International Partner in Indonesia</span>
+                <span>
+                  {isId
+                    ? 'WIJNA — Mitra Internasional MCC di Indonesia'
+                    : "WIJNA — MCC's International Partner in Indonesia"}
+                </span>
               </div>
 
               <div className="pt-3 flex flex-wrap items-center gap-4">
@@ -468,7 +470,9 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] font-bold text-sm transition-colors whitespace-nowrap shrink-0 shadow-sm"
                 >
-                  <span>Explore MCC Global Service Learning</span>
+                  <span>
+                    {isId ? 'Jelajahi Global Service Learning MCC' : 'Explore MCC Global Service Learning'}
+                  </span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
 
@@ -477,7 +481,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                   onClick={() => scrollToSection('gsl-volunteer-stories')}
                   className="inline-flex items-center gap-2 px-4 py-3 text-white hover:text-[#FDE047] font-bold text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <span>Explore Volunteer Stories</span>
+                  <span>{isId ? 'Jelajahi Kisah Relawan' : 'Explore Volunteer Stories'}</span>
                   <ArrowDown className="w-4 h-4" />
                 </button>
               </div>
@@ -506,10 +510,10 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                  loading="lazy" decoding="async" />
                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 bg-gradient-to-t from-black/80 via-black/30 to-transparent">
                   <p className="font-serif italic text-xs sm:text-sm text-[#FDE047]">
-                    Joglo Creative Circle
+                    {isId ? 'Lingkar Kreatif Joglo' : 'Joglo Creative Circle'}
                   </p>
                   <p className="text-xs font-bold text-white mt-0.5">
-                    Yogyakarta · Youth &amp; Community Life
+                    {isId ? 'Yogyakarta · Pemuda & Kehidupan Komunitas' : 'Yogyakarta · Youth & Community Life'}
                   </p>
                 </div>
               </button>
@@ -521,8 +525,10 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                   openPhotoLightbox(
                     hostFamilyMealImg,
                     'International volunteer sharing a warm home-cooked dinner with an Indonesian host family',
-                    'Evening laughter over warm rice and home-cooked tempeh with a host family.',
-                    'Host Family Veranda · Java'
+                    isId
+                      ? 'Tawa sore hari menikmati nasi hangat dan tempe masakan rumahan bersama keluarga angkat.'
+                      : 'Evening laughter over warm rice and home-cooked tempeh with a host family.',
+                    isId ? 'Beranda Keluarga Angkat · Jawa' : 'Host Family Veranda · Java'
                   )
                 }
                 className="absolute z-20 left-0 sm:left-2 bottom-2 sm:bottom-6 w-[54%] sm:w-[48%] bg-[#F9F8F4] p-2 pb-3.5 rounded-xl shadow-2xl -rotate-3 hover:rotate-0 transition-transform duration-300 motion-reduce:transition-none cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
@@ -537,10 +543,10 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                 </div>
                 <div className="pt-2.5 px-1 flex items-center justify-between gap-2">
                   <span className="font-serif italic text-xs text-[#221F1F] truncate">
-                    &ldquo;Dinner felt like home.&rdquo;
+                    {isId ? '“Makan malam serasa di rumah.”' : '“Dinner felt like home.”'}
                   </span>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#165B68] shrink-0">
-                    Host Family
+                    {isId ? 'Keluarga Angkat' : 'Host Family'}
                   </span>
                 </div>
               </button>
@@ -552,8 +558,10 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                   openPhotoLightbox(
                     culturalBatikCraftImg,
                     'International volunteer learning traditional Javanese batik wax drawing beside an elder Indonesian artisan',
-                    'Learning batik canting line by line beside Ibu Sri in the morning courtyard.',
-                    'Central Java · Cultural Exchange'
+                    isId
+                      ? 'Belajar mencanting batik garis demi garis bersama Ibu Sri di halaman pagi.'
+                      : 'Learning batik canting line by line beside Ibu Sri in the morning courtyard.',
+                    isId ? 'Jawa Tengah · Pertukaran Budaya' : 'Central Java · Cultural Exchange'
                   )
                 }
                 className="hidden sm:block absolute z-20 right-0 top-4 w-[34%] bg-[#F9F8F4] p-1.5 pb-3 rounded-xl shadow-xl rotate-3 hover:rotate-0 transition-transform duration-300 motion-reduce:transition-none cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE047]"
@@ -567,7 +575,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                    loading="lazy" decoding="async" />
                 </div>
                 <p className="font-serif italic text-[11px] text-[#221F1F] pt-2 px-1 truncate">
-                  Batik &amp; tea · Central Java
+                  {isId ? 'Batik & teh · Jawa Tengah' : 'Batik & tea · Central Java'}
                 </p>
               </button>
 
@@ -575,7 +583,9 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
               <div className="hidden lg:flex absolute -bottom-5 right-6 z-30 bg-[#F8B416] text-[#221F1F] px-4 py-2.5 rounded-lg shadow-lg items-center gap-2 rotate-1">
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
                 <span className="text-xs font-extrabold tracking-wide whitespace-nowrap">
-                  5 Indonesian Communities · 1 Shared Journey
+                  {isId
+                    ? '5 Komunitas Indonesia · 1 Perjalanan Bersama'
+                    : '5 Indonesian Communities · 1 Shared Journey'}
                 </span>
               </div>
             </div>
@@ -603,11 +613,12 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end">
             <div className="md:col-span-4 space-y-2">
               <p className="font-serif italic text-base sm:text-lg text-[#165B68]">
-                A living journal of friendship
+                {isId ? 'Jurnal persahabatan yang hidup' : 'A living journal of friendship'}
               </p>
               <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                Across islands, host homes, and neighborhoods—each number marks real conversations
-                and relationships carried home.
+                {isId
+                  ? 'Melintasi pulau, rumah keluarga angkat, dan lingkungan warga—setiap angka menandai percakapan nyata dan relasi yang dibawa pulang.'
+                  : 'Across islands, host homes, and neighborhoods—each number marks real conversations and relationships carried home.'}
               </p>
             </div>
 
@@ -665,7 +676,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
 
                   <div className="relative z-10 space-y-3">
                     <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/80">
-                      MCC Official Programs · {slide.indexLabel} / 03
+                      {t('gsl.officialProgramsBadge')} · {slide.indexLabel} / 03
                     </p>
 
                     <h2 className="font-sans text-2xl sm:text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-[#FDE047] text-balance">
@@ -687,7 +698,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                         rel="noopener noreferrer"
                         className={`px-5 py-2.5 rounded-full bg-white hover:bg-[#FDE047] ${slide.btnText} hover:text-[#221F1F] font-bold text-xs tracking-tight transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm`}
                       >
-                        <span>Explore {slide.program.acronym}</span>
+                        <span>{t('gsl.exploreAtMcc', { program: slide.program.acronym })}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </a>
                       <button
@@ -695,7 +706,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                         onClick={handleNextProgram}
                         className="px-5 py-2.5 rounded-full border border-white/45 hover:border-white bg-white/5 hover:bg-white/15 text-white font-semibold text-xs tracking-tight transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                       >
-                        <span>Next Program</span>
+                        <span>{t('gsl.nextProgram')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -707,7 +718,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                     src={slide.photo}
                     alt={slide.program.imageAlt}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover select-none"
+                    className={`w-full h-full ${slide.focalClasses} select-none`}
                    loading="lazy" decoding="async" />
 
                   <button
@@ -749,7 +760,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                       src={slide.photo}
                       alt={slide.program.imageAlt}
                       referrerPolicy="no-referrer"
-                      className={`w-full h-full object-cover select-none transition-transform duration-[6500ms] ease-out ${
+                      className={`w-full h-full ${slide.focalClasses} select-none transition-transform duration-[6500ms] ease-out ${
                         isActive ? 'scale-100' : 'scale-105'
                       }`}
                      loading="lazy" decoding="async" />
@@ -810,7 +821,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                       rel="noopener noreferrer"
                       className={`px-7 py-3.5 rounded-full bg-white hover:bg-[#FDE047] ${slide.btnText} hover:text-[#221F1F] font-bold text-sm tracking-tight transition-colors duration-150 inline-flex items-center gap-2 whitespace-nowrap shrink-0 shadow-sm`}
                     >
-                      <span>Explore {slide.program.acronym} at MCC</span>
+                      <span>{t('gsl.exploreAtMcc', { program: slide.program.acronym })}</span>
                       <ArrowUpRight className="w-4 h-4" />
                     </a>
 
@@ -819,7 +830,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                       onClick={handleNextProgram}
                       className="px-6 py-3.5 rounded-full border border-white/45 hover:border-white bg-white/5 hover:bg-white/15 text-white font-semibold text-sm tracking-tight transition-colors duration-150 cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                     >
-                      <span>Next Program</span>
+                      <span>{t('gsl.nextProgram')}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -888,27 +899,26 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-end pb-6 border-b border-stone-200">
             <div className="lg:col-span-6 space-y-2">
               <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#1E8A9E]">
-                Incoming to Indonesia · YAMEN &amp; SALT
+                {isId ? 'Datang ke Indonesia · YAMEN & SALT' : 'Incoming to Indonesia · YAMEN & SALT'}
               </p>
               <h2 className="font-sans text-3xl sm:text-4xl lg:text-[40px] font-extrabold leading-[1.06] tracking-tight text-[#1A242B] [text-wrap:balance]">
-                11 Months to Live, Learn, and{' '}
+                {isId ? '11 Bulan untuk Hidup, Belajar, dan ' : '11 Months to Live, Learn, and '}
                 <span className="font-serif italic font-normal text-[#165B68]">
-                  Share Indonesia with the World.
+                  {isId ? 'Berbagi Indonesia dengan Dunia.' : 'Share Indonesia with the World.'}
                 </span>
               </h2>
             </div>
 
             <div className="lg:col-span-6 space-y-2">
               <p className="text-sm sm:text-[15px] font-semibold text-[#1A242B] leading-relaxed">
-                For international participants coming to Indonesia through YAMEN and SALT — Indonesia
-                is more than a destination. It is a country to experience, a language to embrace, and
-                a diversity of stories waiting to be discovered.
+                {isId
+                  ? 'Bagi peserta internasional yang datang ke Indonesia melalui YAMEN dan SALT — Indonesia lebih dari sekadar destinasi. Indonesia adalah negeri untuk dihayati, bahasa untuk dipeluk, dan keberagaman kisah yang menanti untuk ditemukan.'
+                  : 'For international participants coming to Indonesia through YAMEN and SALT — Indonesia is more than a destination. It is a country to experience, a language to embrace, and a diversity of stories waiting to be discovered.'}
               </p>
               <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                Through an 11-month journey of shared living, cultural immersion, language learning,
-                and community engagement, YAMEN and SALT volunteers discover Indonesia beyond the
-                familiar—experiencing its many cultures, traditions, values, and everyday realities
-                while building friendships that cross borders.
+                {isId
+                  ? 'Melalui perjalanan 11 bulan hidup bersama, imersi budaya, pembelajaran bahasa, dan keterlibatan komunitas, relawan YAMEN dan SALT mengenal Indonesia melampaui hal-hal yang biasa—merasakan ragam budaya, tradisi, nilai, dan realitas sehari-hari sembari membangun persahabatan lintas batas.'
+                  : 'Through an 11-month journey of shared living, cultural immersion, language learning, and community engagement, YAMEN and SALT volunteers discover Indonesia beyond the familiar—experiencing its many cultures, traditions, values, and everyday realities while building friendships that cross borders.'}
               </p>
             </div>
           </div>
@@ -1008,7 +1018,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                             src={chapter.photo}
                             alt={chapter.photoAlt}
                             referrerPolicy="no-referrer"
-                            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+                            className={`absolute inset-0 w-full h-full object-cover ${getHeroFocalImageClasses(chapter.focal_position)} transition-opacity duration-300 ease-out motion-reduce:transition-none ${
                               isCurrent
                                 ? 'opacity-100 group-hover:scale-[1.02] transition-transform'
                                 : 'opacity-0 pointer-events-none'
@@ -1091,7 +1101,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                           src={chapter.photo}
                           alt={chapter.photoAlt}
                           referrerPolicy="no-referrer"
-                          className={`w-full h-full object-cover object-center transition-opacity duration-200 ${
+                          className={`w-full h-full object-cover ${getHeroFocalImageClasses(chapter.focal_position)} transition-opacity duration-200 ${
                             isSelected ? 'opacity-100' : 'opacity-85 hover:opacity-100'
                           }`}
                           loading="lazy"
@@ -1151,28 +1161,26 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-end pb-6 border-b border-stone-200">
             <div className="lg:col-span-6 space-y-2">
               <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#1E8A9E]">
-                Outbound From Indonesia · YAMEN &amp; IVEP
+                {isId ? 'Berangkat dari Indonesia · YAMEN & IVEP' : 'Outbound From Indonesia · YAMEN & IVEP'}
               </p>
               <h2 className="font-sans text-3xl sm:text-4xl lg:text-[40px] font-extrabold leading-[1.06] tracking-tight text-[#1A242B] [text-wrap:balance]">
-                11 Months to Serve Abroad and{' '}
+                {isId ? '11 Bulan Melayani di Luar Negeri dan ' : '11 Months to Serve Abroad and '}
                 <span className="font-serif italic font-normal text-[#165B68]">
-                  Learn Across Global Cultures.
+                  {isId ? 'Belajar Lintas Budaya Global.' : 'Learn Across Global Cultures.'}
                 </span>
               </h2>
             </div>
 
             <div className="lg:col-span-6 space-y-2">
               <p className="text-sm sm:text-[15px] font-semibold text-[#1A242B] leading-relaxed">
-                Young Indonesian adults also step into global cross-cultural service—living and
-                learning alongside host communities in Latin America, South Korea, Africa, Canada,
-                and the United States.
+                {isId
+                  ? 'Kaum muda Indonesia juga melangkah dalam pelayanan lintas budaya global—hidup dan belajar berdampingan dengan komunitas tuan rumah di Amerika Latin, Korea Selatan, Afrika, Kanada, dan Amerika Serikat.'
+                  : 'Young Indonesian adults also step into global cross-cultural service—living and learning alongside host communities in Latin America, South Korea, Africa, Canada, and the United States.'}
               </p>
               <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                YAMEN connects young Anabaptist adults across the global church for one-year
-                cross-cultural service placements outside their home countries, nurturing mutual
-                learning, global Christian fellowship, and leadership within host communities in
-                Latin America, South Korea, and Africa—while IVEP invites Indonesian participants to
-                live with host families and serve for a year in Canada and the United States.
+                {isId
+                  ? 'YAMEN menghubungkan kaum muda Anabaptis lintas gereja global untuk penempatan pelayanan lintas budaya selama satu tahun di luar negara asal, menumbuhkan pembelajaran bersama, persekutuan Kristen global, dan kepemimpinan di komunitas tuan rumah di Amerika Latin, Korea Selatan, dan Afrika—sementara IVEP mengundang peserta Indonesia untuk tinggal bersama keluarga angkat dan melayani selama satu tahun di Kanada dan Amerika Serikat.'
+                  : 'YAMEN connects young Anabaptist adults across the global church for one-year cross-cultural service placements outside their home countries, nurturing mutual learning, global Christian fellowship, and leadership within host communities in Latin America, South Korea, and Africa—while IVEP invites Indonesian participants to live with host families and serve for a year in Canada and the United States.'}
               </p>
             </div>
           </div>
@@ -1209,7 +1217,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                             src={chapter.photo}
                             alt={chapter.photoAlt}
                             referrerPolicy="no-referrer"
-                            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+                            className={`absolute inset-0 w-full h-full object-cover ${getHeroFocalImageClasses(chapter.focal_position)} transition-opacity duration-300 ease-out motion-reduce:transition-none ${
                               isCurrent
                                 ? 'opacity-100 group-hover:scale-[1.02] transition-transform'
                                 : 'opacity-0 pointer-events-none'
@@ -1293,7 +1301,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                           src={chapter.photo}
                           alt={chapter.photoAlt}
                           referrerPolicy="no-referrer"
-                          className={`w-full h-full object-cover object-center transition-opacity duration-200 ${
+                          className={`w-full h-full object-cover ${getHeroFocalImageClasses(chapter.focal_position)} transition-opacity duration-200 ${
                             isSelected ? 'opacity-100' : 'opacity-85 hover:opacity-100'
                           }`}
                           loading="lazy"
@@ -1410,12 +1418,12 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
             <div className="space-y-1.5 max-w-2xl">
               <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#1E8A9E]">
-                Voices From the Journey · Highlights
+                {isId ? 'Suara dari Perjalanan · Sorotan' : 'Voices From the Journey · Highlights'}
               </p>
               <h2 className="font-sans text-3xl sm:text-4xl font-extrabold leading-[1.08] tracking-tight text-[#1A242B] [text-wrap:balance]">
-                Different Countries.{' '}
+                {isId ? 'Berbeda Negara. ' : 'Different Countries. '}
                 <span className="font-serif italic font-normal text-[#165B68]">
-                  Shared Experiences.
+                  {isId ? 'Berbagi Pengalaman.' : 'Shared Experiences.'}
                 </span>
               </h2>
             </div>
@@ -1425,7 +1433,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
               onClick={onOpenVolunteersDirectory}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#165B68] hover:bg-[#104853] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start md:self-auto"
             >
-              <span>Meet All Alumni &amp; Volunteers</span>
+              <span>{isId ? 'Kenali Semua Alumni & Relawan' : 'Meet All Alumni & Volunteers'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1481,7 +1489,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
                 </div>
 
                 <div className="pt-3 mt-3 px-1 border-t border-stone-200/80 flex items-center justify-between text-xs font-bold text-[#165B68]">
-                  <span>Read Story</span>
+                  <span>{t('common.readStory')}</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </div>
               </article>
@@ -1494,7 +1502,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
       {/* 6. MEET OUR SELECTION COMMITTEE — LARGE 4-PERSON STUDIO LINEUP         */}
       {/* ===================================================================== */}
       <section
-        aria-label="Meet Our Selection Committee"
+        aria-label={isId ? 'Kenali Komite Seleksi Kami' : 'Meet Our Selection Committee'}
         className="relative bg-white pt-10 sm:pt-12 pb-0 border-t border-stone-200 overflow-hidden"
       >
         <div
@@ -1514,12 +1522,12 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 sm:pb-6">
             <div className="space-y-1 max-w-2xl">
               <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#1E8A9E]">
-                Get in Touch with Our Selection Committee
+                {isId ? 'Hubungi Komite Seleksi Kami' : 'Get in Touch with Our Selection Committee'}
               </p>
               <h2 className="font-sans text-3xl sm:text-4xl font-extrabold leading-[1.06] tracking-tight text-[#1A242B] [text-wrap:balance]">
-                Meet Our{' '}
+                {isId ? 'Kenali ' : 'Meet Our '}
                 <span className="font-serif italic font-normal text-[#165B68]">
-                  Selection Committee.
+                  {isId ? 'Komite Seleksi Kami.' : 'Selection Committee.'}
                 </span>
               </h2>
             </div>
@@ -1530,7 +1538,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#165B68] hover:bg-[#104853] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start md:self-auto shadow-xs"
             >
               <Mail className="w-4 h-4" />
-              <span>Get in Touch</span>
+              <span>{isId ? 'Hubungi Kami' : 'Get in Touch'}</span>
             </button>
           </div>
 
@@ -1603,13 +1611,13 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
 
                   {/* Oversized Seamless Studio Cutout Standing Flush on Bottom Seam */}
                   <div className="relative z-10 w-full h-[270px] sm:h-[340px] lg:h-[400px] xl:h-[450px] flex items-end justify-center overflow-hidden">
-                    {!failedImages[member.imageUrl] ? (
+                    {!failedImages[resolveGslAsset(member.imageUrl)] ? (
                       <img
-                        src={member.imageUrl}
+                        src={resolveGslAsset(member.imageUrl)}
                         alt={member.imageAlt}
                         referrerPolicy="no-referrer"
                         onError={() =>
-                          setFailedImages((prev) => ({ ...prev, [member.imageUrl]: true }))
+                          setFailedImages((prev) => ({ ...prev, [resolveGslAsset(member.imageUrl)]: true }))
                         }
                         className={`w-[106%] max-w-none h-full object-contain object-bottom origin-bottom select-none transition-all duration-300 motion-reduce:transition-none ${
                           isHighlighted
@@ -1673,16 +1681,17 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
 
         <div className="relative z-10 max-w-3xl mx-auto px-6 sm:px-10 text-center space-y-6">
           <p className="text-xs font-extrabold tracking-[0.2em] uppercase text-[#FDE047]">
-            Begin Your Cross-Cultural Journey
+            {isId ? 'Mulai Perjalanan Lintas Budaya Anda' : 'Begin Your Cross-Cultural Journey'}
           </p>
 
           <h2 className="font-sans text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.06] tracking-tight text-white [text-wrap:balance]">
-            Ready to Experience Life Across Cultures?
+            {isId ? 'Siap Merasakan Kehidupan Lintas Budaya?' : 'Ready to Experience Life Across Cultures?'}
           </h2>
 
           <p className="font-serif italic text-lg sm:text-xl text-white/90 max-w-xl mx-auto leading-relaxed">
-            Discover opportunities to serve, learn, share experiences, and build relationships across
-            cultures.
+            {isId
+              ? 'Temukan kesempatan untuk melayani, belajar, berbagi pengalaman, dan membangun relasi lintas budaya.'
+              : 'Discover opportunities to serve, learn, share experiences, and build relationships across cultures.'}
           </p>
 
           <div className="pt-3 flex flex-wrap items-center justify-center gap-4">
@@ -1692,7 +1701,7 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
               rel={gslConfig.mccOfficialEmail ? undefined : 'noopener noreferrer'}
               className="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] font-extrabold text-sm sm:text-base transition-colors shadow-lg whitespace-nowrap shrink-0"
             >
-              <span>Get in Touch with MCC</span>
+              <span>{isId ? 'Hubungi MCC' : 'Get in Touch with MCC'}</span>
               <ArrowUpRight className="w-4 h-4" />
             </a>
 
@@ -1701,17 +1710,25 @@ export const GlobalServiceLearningPage: React.FC<GlobalServiceLearningPageProps>
               onClick={() => onOpenDrawer('about')}
               className="inline-flex items-center gap-2 px-5 py-3.5 text-white hover:text-[#FDE047] font-bold text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>Discover WIJNA</span>
+              <span>{isId ? 'Kenali WIJNA' : 'Discover WIJNA'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
           <div className="pt-8 mt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-center gap-x-6 gap-y-2 text-xs text-white/75">
-            <span>All GSL program inquiries and applications go directly to MCC.</span>
+            <span>
+              {isId
+                ? 'Seluruh pertanyaan dan pendaftaran program GSL ditujukan langsung ke MCC.'
+                : 'All GSL program inquiries and applications go directly to MCC.'}
+            </span>
             <span className="hidden sm:inline" aria-hidden="true">
               ·
             </span>
-            <span>WIJNA is MCC&apos;s International Partner in Indonesia.</span>
+            <span>
+              {isId
+                ? 'WIJNA adalah Mitra Internasional MCC di Indonesia.'
+                : "WIJNA is MCC's International Partner in Indonesia."}
+            </span>
           </div>
         </div>
       </section>

@@ -14,8 +14,9 @@ import {
   TeamMemberGroup,
   TeamMemberRecord,
 } from '../types/cms';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { SymmetricalPattern } from './SymmetricalPattern';
+import { getHeroFocalImageClasses } from '../utils/heroFocal';
 
 interface OurTeamPageProps {
   onBackToHome: () => void;
@@ -37,24 +38,17 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function getGroupTitle(group: TeamMemberGroup): string {
-  if (group === 'leadership') return 'Leadership';
-  if (group === 'board') return 'Board & Advisors';
-  return 'Core Staff';
+function getGroupTitle(group: TeamMemberGroup, t: (key: string) => string): string {
+  if (group === 'leadership') return t('team.leadership');
+  if (group === 'board') return t('team.board');
+  return t('team.coreStaff');
 }
 
 function getFocalObjectClass(focalPosition: string, fitMode: string): string {
   if (fitMode === 'cutout') {
     return 'object-contain object-bottom';
   }
-  switch (focalPosition) {
-    case 'top-center':
-      return 'object-cover object-top';
-    case 'bottom-center':
-      return 'object-cover object-bottom';
-    default:
-      return 'object-cover object-center';
-  }
+  return `object-cover ${getHeroFocalImageClasses(focalPosition || 'center')}`;
 }
 
 interface TeamPortraitCardProps {
@@ -152,7 +146,7 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
   onOpenDrawer,
   overrideBundle,
 }) => {
-  const { ourTeamBundle } = useCms();
+  const { ourTeamBundle, t, language } = useLocalizedCms();
   const activeBundle = overrideBundle || ourTeamBundle;
   const settings = activeBundle.settings;
 
@@ -325,7 +319,7 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
             className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80 hover:text-[#FDE047] transition-colors mb-6 cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Homepage</span>
+            <span>{t('common.backToHome')}</span>
           </button>
 
           <div className="text-xs font-bold tracking-widest uppercase text-[#FDE047] mb-3">
@@ -358,7 +352,7 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
                   : 'text-stone-600 hover:text-[#221F1F]'
               }`}
             >
-              All Team ({groupCounts.all})
+              {t('team.allTeam')} ({groupCounts.all})
             </button>
             <button
               type="button"
@@ -404,15 +398,15 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name, role, or regional hub..."
-                aria-label="Search team members"
+                placeholder={t('team.searchPlaceholder')}
+                aria-label={t('team.searchPlaceholder')}
                 className="w-full pl-9 pr-8 py-2 rounded-lg border border-stone-200 bg-white text-xs text-[#221F1F] placeholder:text-stone-400 focus:outline-none focus:border-[#177E8E]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
+                  aria-label={t('common.clearFilters')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#221F1F] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -421,7 +415,10 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
             </div>
 
             <span className="hidden sm:inline text-xs text-stone-500 tabular-nums whitespace-nowrap shrink-0">
-              {filteredMembers.length} of {publishedMembers.length} people
+              {t('team.peopleCount', {
+                shown: filteredMembers.length,
+                total: publishedMembers.length,
+              })}
             </span>
           </div>
         </div>
@@ -433,10 +430,12 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
           {filteredMembers.length === 0 ? (
             <div className="py-16 text-center border border-stone-200 rounded-xl bg-stone-50/50 px-6">
               <p className="font-sans text-base font-bold text-[#221F1F]">
-                No team members match your current filter.
+                {t('team.noMatch')}
               </p>
               <p className="mt-1 text-sm text-stone-500">
-                Try clearing your search query or switching back to All Team.
+                {language === 'id'
+                  ? 'Coba hapus kata pencarian atau kembali ke Semua Tim.'
+                  : 'Try clearing your search query or switching back to All Team.'}
               </p>
               <button
                 type="button"
@@ -446,7 +445,7 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
                 }}
                 className="mt-5 px-4 py-2 rounded-lg bg-[#165B68] hover:bg-[#124A55] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                Reset Filter
+                {t('common.clearFilters')}
               </button>
             </div>
           ) : (
@@ -586,7 +585,7 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
                   {/* Unboxed Metadata Line */}
                   <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 pr-10">
                     <span className="font-semibold text-[#177E8E]">
-                      {getGroupTitle(selectedMember.group)}
+                      {getGroupTitle(selectedMember.group, t)}
                     </span>
                     {selectedMember.hub_location && (
                       <>
@@ -616,7 +615,7 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
 
                   {selectedMember.focus_area && (
                     <div className="text-xs text-stone-600">
-                      <span className="font-bold text-[#221F1F]">Focus Area: </span>
+                      <span className="font-bold text-[#221F1F]">{t('team.focusArea')}: </span>
                       <span>{selectedMember.focus_area}</span>
                     </div>
                   )}
@@ -648,7 +647,7 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
                       className="px-3.5 py-2 rounded-lg border border-stone-200 hover:bg-stone-100 text-xs font-bold text-[#221F1F] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
-                      <span>Previous</span>
+                      <span>{t('common.previous')}</span>
                     </button>
 
                     <span className="text-xs text-stone-400 tabular-nums whitespace-nowrap">
@@ -663,7 +662,7 @@ export const OurTeamPage: React.FC<OurTeamPageProps> = ({
                       }}
                       className="px-3.5 py-2 rounded-lg border border-stone-200 hover:bg-stone-100 text-xs font-bold text-[#221F1F] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <span>Next</span>
+                      <span>{t('common.next')}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>

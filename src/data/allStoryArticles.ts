@@ -22,6 +22,10 @@ export interface StorySection {
     role: string;
     affiliation?: string;
   };
+  editorialQuotes?: Array<{
+    id: string;
+    quote: string;
+  }>;
   calloutBox?: {
     badge: string;
     title: string;
@@ -73,6 +77,10 @@ export interface StoryArticle {
     caption: string;
     credit?: string;
   }[];
+  topQuotes?: Array<{
+    id: string;
+    quote: string;
+  }>;
   sections: StorySection[];
   sidebar: {
     partnerName: string;

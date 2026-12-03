@@ -6,6 +6,8 @@ export interface MccProgramInfo {
   description: string;
   learnMoreUrl: string;
   learnMoreLabel: string;
+  imageUrl?: string;
+  focal_position?: string;
   imageAlt: string;
 }
 
@@ -87,6 +89,8 @@ export const MCC_OFFICIAL_PROGRAMS: MccProgramInfo[] = [
       'YAMEN connects young Anabaptist adults across the global church for one-year cross-cultural service placements outside their home countries, nurturing mutual learning, global Christian fellowship, and leadership within host communities.',
     learnMoreUrl: GSL_MCC_CONFIG.yamenUrl,
     learnMoreLabel: 'Learn More on MCC',
+    imageUrl: 'asset:gsl-youth-circle',
+    focal_position: 'center',
     imageAlt: 'Young international volunteers and Indonesian youth sharing stories together in a community space',
   },
   {
@@ -98,6 +102,8 @@ export const MCC_OFFICIAL_PROGRAMS: MccProgramInfo[] = [
       'IVEP invites young adults from around the world to spend a year living with host families and serving in communities in Canada and the United States—building cross-cultural understanding, practical skills, and enduring global solidarity.',
     learnMoreUrl: GSL_MCC_CONFIG.ivepUrl,
     learnMoreLabel: 'Learn More on MCC',
+    imageUrl: 'asset:gsl-host-meal',
+    focal_position: 'center',
     imageAlt: 'International exchange volunteers collaborating with local partners in a rural community setting',
   },
   {
@@ -109,6 +115,8 @@ export const MCC_OFFICIAL_PROGRAMS: MccProgramInfo[] = [
       'SALT is a year-long cross-cultural service and learning experience for young adults from Canada and the United States to live and serve alongside local communities around the world through MCC partner organizations.',
     learnMoreUrl: GSL_MCC_CONFIG.saltUrl,
     learnMoreLabel: 'Learn More on MCC',
+    imageUrl: 'asset:gsl-friendship',
+    focal_position: 'center',
     imageAlt: 'Volunteers and community members walking together during a shared local learning initiative',
   },
 ];

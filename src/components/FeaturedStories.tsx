@@ -5,7 +5,7 @@ import { FeaturedStoryData, ActiveDrawer } from '../types';
 import { StoryRecord } from '../types/cms';
 import { EditorialLink } from './EditorialLink';
 import { SymmetricalPattern } from './SymmetricalPattern';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { getHeroFocalImageClasses } from '../utils/heroFocal';
 
 interface FeaturedStoriesProps {
@@ -51,7 +51,7 @@ export const FeaturedStories: React.FC<FeaturedStoriesProps> = ({
   onOpenStoriesDirectory,
   onBackToHome,
 }) => {
-  const { featuredStoriesBundle } = useCms();
+  const { featuredStoriesBundle, t } = useLocalizedCms();
   const sectionConfig = featuredStoriesBundle?.section;
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -520,7 +520,7 @@ export const FeaturedStories: React.FC<FeaturedStoriesProps> = ({
 
                     <div className="space-y-1.5">
                       <div className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                        Next · {nextStory.location}
+                        {t('common.next')} · {nextStory.location}
                       </div>
                       <div className="min-h-[3.6rem] sm:min-h-[4.2rem] flex items-start">
                         <h4 className="font-sans text-lg sm:text-xl font-bold leading-[1.22] text-stone-700 line-clamp-2 group-hover:text-[#1A242B] transition-colors">

@@ -16,10 +16,15 @@ import {
   ExternalLink,
   Image as ImageIcon,
   LogIn,
+  FolderOpen,
+  Search,
+  X,
 } from 'lucide-react';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleAuthProvider } from '../../lib/firebase';
 import { useCms } from '../../context/CmsContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { BilingualField } from './BilingualField';
 import {
   HeroSectionRecord,
   HeroCtaButtonRecord,
@@ -36,6 +41,7 @@ import {
   snapToFive,
 } from '../../utils/heroFocal';
 import { SymmetricalPattern } from '../SymmetricalPattern';
+import { ImageProportionGuide } from './ImageProportionGuide';
 
 function cloneHeroRecord(record: HeroSectionRecord): HeroSectionRecord {
   return {
@@ -49,18 +55,31 @@ export const HeroSectionManager: React.FC = () => {
     heroSections,
     availablePages,
     isHeroLoading,
+    media,
     uploadHeroImage,
+    selectHeroMediaImage,
     createHeroSection,
     updateHeroSection,
     deleteHeroSection,
     reorderHeroSections,
   } = useCms();
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
 
   const [selectedHeroId, setSelectedHeroId] = useState<string>('');
   const [draft, setDraft] = useState<HeroSectionRecord | null>(null);
+  const [idCopy, setIdCopy] = useState<{
+    title: string;
+    description: string;
+    ctas: Record<string, string>;
+  }>({ title: '', description: '', ctas: {} });
+  const [idDirty, setIdDirty] = useState(false);
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
 
   const [isUploading, setIsUploading] = useState(false);
+  const [isSelectingMedia, setIsSelectingMedia] = useState(false);
+  const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
+  const [mediaPickerSearch, setMediaPickerSearch] = useState('');
+  const [confirmResetImage, setConfirmResetImage] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isCreatingSlide, setIsCreatingSlide] = useState(false);
   const [isDraggingFocal, setIsDraggingFocal] = useState(false);
@@ -84,6 +103,19 @@ export const HeroSectionManager: React.FC = () => {
     return () => unsub();
   }, []);
 
+  const loadIdCopyForHero = (hero: HeroSectionRecord) => {
+    const ctas: Record<string, string> = {};
+    (hero.cta_buttons || []).forEach((btn, idx) => {
+      ctas[btn.id] = getCmsIdField('hero', hero.id, `cta_${idx}`);
+    });
+    setIdCopy({
+      title: getCmsIdField('hero', hero.id, 'title'),
+      description: getCmsIdField('hero', hero.id, 'description'),
+      ctas,
+    });
+    setIdDirty(false);
+  };
+
   // Select first hero slide by default or keep current valid selection
   useEffect(() => {
     if (!heroSections || heroSections.length === 0) return;
@@ -92,8 +124,18 @@ export const HeroSectionManager: React.FC = () => {
       const first = heroSections[0];
       setSelectedHeroId(first.id);
       setDraft(cloneHeroRecord(first));
+      loadIdCopyForHero(first);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heroSections, selectedHeroId]);
+
+  // Refresh Indonesian defaults when bilingual bundle finishes loading
+  useEffect(() => {
+    if (!idDirty && draft) {
+      loadIdCopyForHero(draft);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getCmsIdField]);
 
   const savedHero = useMemo(
     () => heroSections.find((h) => h.id === selectedHeroId) || null,
@@ -106,15 +148,56 @@ export const HeroSectionManager: React.FC = () => {
   }, [heroSections, selectedHeroId]);
 
   const hasUnsavedChanges = useMemo(() => {
+    if (idDirty) return true;
     if (!draft || !savedHero) return false;
     return JSON.stringify(draft) !== JSON.stringify(savedHero);
-  }, [draft, savedHero]);
+  }, [draft, savedHero, idDirty]);
 
   const groupedPages = useMemo(() => {
     const core = availablePages.filter((p) => p.group === 'Halaman Utama Website');
     const stories = availablePages.filter((p) => p.group === 'Halaman Cerita & Artikel');
     return { core, stories };
   }, [availablePages]);
+
+  const filteredHeroMedia = useMemo(() => {
+    const q = mediaPickerSearch.trim().toLowerCase();
+    return (media || []).filter((m) => {
+      if (!q) return true;
+      return (
+        m.name.toLowerCase().includes(q) ||
+        (m.altText || '').toLowerCase().includes(q) ||
+        (m.category || '').toLowerCase().includes(q)
+      );
+    });
+  }, [media, mediaPickerSearch]);
+
+  const handleSelectHeroMedia = async (mediaId: string) => {
+    setIsSelectingMedia(true);
+    const res = await selectHeroMediaImage(mediaId);
+    setIsSelectingMedia(false);
+    if (res.success && res.image) {
+      setDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              image_url: res.image!.image_url,
+              image_original_name: res.image!.image_original_name,
+              image_size_original: res.image!.image_size_original,
+              image_size_optimized: res.image!.image_size_optimized,
+              image_width: res.image!.image_width,
+              image_height: res.image!.image_height,
+            }
+          : prev
+      );
+      setIsMediaPickerOpen(false);
+      showNotice(
+        'success',
+        `Gambar "${res.image.image_original_name}" diterapkan dari Media Library & dioptimalkan ke WebP. Klik Simpan & Publikasikan untuk menerapkan.`
+      );
+    } else {
+      showNotice('error', res.error || 'Gagal memilih gambar dari Media Library.');
+    }
+  };
 
   const showNotice = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
@@ -123,12 +206,14 @@ export const HeroSectionManager: React.FC = () => {
   const handleSelectSlide = (hero: HeroSectionRecord) => {
     setSelectedHeroId(hero.id);
     setDraft(cloneHeroRecord(hero));
+    loadIdCopyForHero(hero);
     setFeedback(null);
   };
 
   const handleResetDraft = () => {
     if (!savedHero) return;
     setDraft(cloneHeroRecord(savedHero));
+    loadIdCopyForHero(savedHero);
     showNotice('success', 'Perubahan belum disimpan berhasil dikembalikan ke versi aktif terakhir.');
   };
 
@@ -172,6 +257,7 @@ export const HeroSectionManager: React.FC = () => {
     if (res.success && res.item) {
       setSelectedHeroId(res.item.id);
       setDraft(cloneHeroRecord(res.item));
+      loadIdCopyForHero(res.item);
       showNotice(
         'success',
         'Slide Hero baru ditambahkan dalam status Nonaktif. Silakan sesuaikan konten, periksa preview, lalu publikasikan.'
@@ -408,15 +494,39 @@ export const HeroSectionManager: React.FC = () => {
 
     setIsPublishing(true);
     const res = await updateHeroSection(draft.id, draft);
-    setIsPublishing(false);
 
     if (res.success && res.item) {
+      const enFields: Record<string, string> = {
+        title: res.item.title,
+        description: res.item.description,
+      };
+      const idFields: Record<string, string> = {
+        title: idCopy.title.trim(),
+        description: idCopy.description.trim(),
+      };
+      (res.item.cta_buttons || []).forEach((btn, idx) => {
+        enFields[`cta_${idx}`] = btn.button_text;
+        idFields[`cta_${idx}`] = (idCopy.ctas[btn.id] || '').trim();
+      });
+
+      await patchCmsTranslations([
+        {
+          section: 'hero',
+          recordId: res.item.id,
+          en: enFields,
+          id: idFields,
+        },
+      ]);
+
+      setIsPublishing(false);
       setDraft(cloneHeroRecord(res.item));
+      setIdDirty(false);
       showNotice(
         'success',
-        `Konten Hero "${res.item.title}" berhasil disimpan ke database dan dipublikasikan ke website utama.`
+        `Konten Hero "${res.item.title}" (Bahasa Indonesia & English) berhasil disimpan ke database dan dipublikasikan ke website utama.`
       );
     } else {
+      setIsPublishing(false);
       showNotice('error', res.error || 'Gagal menyimpan perubahan Hero Section.');
     }
   };
@@ -882,45 +992,37 @@ export const HeroSectionManager: React.FC = () => {
             </div>
 
             <div className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="hero-title-input" className="text-xs font-bold text-stone-700">
-                    Judul Hero (Headline)
-                  </label>
-                  <span className="text-xs text-stone-400 tabular-nums">
-                    {draft.title.length}/180
-                  </span>
-                </div>
-                <input
-                  id="hero-title-input"
-                  type="text"
-                  maxLength={180}
-                  value={draft.title}
-                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                  placeholder="Contoh: Walking Together for Peace and Resilience"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 focus:border-[#165B68] focus:outline-none text-sm font-semibold text-[#221F1F]"
-                />
-              </div>
+              <BilingualField
+                label="Judul Hero (Headline)"
+                valueId={idCopy.title}
+                valueEn={draft.title}
+                onChangeId={(val) => {
+                  setIdCopy((prev) => ({ ...prev, title: val }));
+                  setIdDirty(true);
+                }}
+                onChangeEn={(val) => setDraft({ ...draft, title: val })}
+                placeholderId="Contoh: Melangkah Bersama untuk Perdamaian dan Ketangguhan"
+                placeholderEn="Example: Walking Together for Peace and Resilience"
+                requiredEn
+                helperText={`EN ${draft.title.length}/180`}
+              />
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="hero-desc-input" className="text-xs font-bold text-stone-700">
-                    Deskripsi Hero (Supporting Copy)
-                  </label>
-                  <span className="text-xs text-stone-400 tabular-nums">
-                    {draft.description.length}/600
-                  </span>
-                </div>
-                <textarea
-                  id="hero-desc-input"
-                  rows={4}
-                  maxLength={600}
-                  value={draft.description}
-                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                  placeholder="Tuliskan deskripsi pendukung Hero Section..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 focus:border-[#165B68] focus:outline-none text-sm text-[#221F1F] leading-relaxed"
-                />
-              </div>
+              <BilingualField
+                label="Deskripsi Hero (Supporting Copy)"
+                valueId={idCopy.description}
+                valueEn={draft.description}
+                onChangeId={(val) => {
+                  setIdCopy((prev) => ({ ...prev, description: val }));
+                  setIdDirty(true);
+                }}
+                onChangeEn={(val) => setDraft({ ...draft, description: val })}
+                placeholderId="Tuliskan deskripsi pendukung Hero Section dalam Bahasa Indonesia..."
+                placeholderEn="Enter supporting Hero Section description in English..."
+                multiline
+                rows={4}
+                requiredEn
+                helperText={`EN ${draft.description.length}/600`}
+              />
             </div>
           </section>
 
@@ -1020,23 +1122,26 @@ export const HeroSectionManager: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 mb-1">
-                          Teks Tombol CTA
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={60}
-                          value={btn.button_text}
-                          onChange={(e) =>
-                            handleUpdateCtaButton(btn.id, { button_text: e.target.value })
-                          }
-                          placeholder="Contoh: Explore Our Work"
-                          className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white focus:border-[#165B68] focus:outline-none text-xs font-semibold text-[#221F1F]"
-                        />
-                      </div>
+                    <BilingualField
+                      label="Teks Tombol CTA"
+                      valueId={idCopy.ctas[btn.id] || ''}
+                      valueEn={btn.button_text}
+                      onChangeId={(val) => {
+                        setIdCopy((prev) => ({
+                          ...prev,
+                          ctas: { ...prev.ctas, [btn.id]: val },
+                        }));
+                        setIdDirty(true);
+                      }}
+                      onChangeEn={(val) =>
+                        handleUpdateCtaButton(btn.id, { button_text: val })
+                      }
+                      placeholderId="Contoh: Jelajahi Karya Kami"
+                      placeholderEn="Example: Explore Our Work"
+                      compact
+                    />
 
+                    <div className="grid grid-cols-1 gap-3.5">
                       <div>
                         <label className="block text-xs font-bold text-stone-700 mb-1">
                           Tipe Tujuan (Button Destination)
@@ -1176,14 +1281,77 @@ export const HeroSectionManager: React.FC = () => {
               <p className="text-[11px] text-stone-500 mt-1 mb-3">
                 Format: JPG, JPEG, PNG, WEBP · Otomatis dikonversi ke WEBP teroptimasi
               </p>
-              <button
-                type="button"
-                disabled={isUploading}
-                onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 rounded-lg bg-[#165B68] hover:bg-[#114852] disabled:bg-stone-400 text-white text-xs font-bold transition-colors cursor-pointer"
-              >
-                {isUploading ? 'Memproses Optimasi...' : 'Pilih & Optimalkan Gambar'}
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  disabled={isUploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-4 py-2 rounded-lg bg-[#165B68] hover:bg-[#114852] disabled:bg-stone-400 text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  {isUploading ? 'Memproses Optimasi...' : 'Pilih & Optimalkan Gambar'}
+                </button>
+                <button
+                  type="button"
+                  disabled={isUploading || isSelectingMedia}
+                  onClick={() => {
+                    setMediaPickerSearch('');
+                    setIsMediaPickerOpen(true);
+                  }}
+                  className="px-3.5 py-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-bold text-[#221F1F] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <FolderOpen className="w-3.5 h-3.5 text-[#165B68]" />
+                  <span>Pilih dari Media ({media?.length || 0})</span>
+                </button>
+              </div>
+              {savedHero && draft.image_url !== savedHero.image_url && !confirmResetImage && (
+                <div className="mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetImage(true)}
+                    className="text-[11px] font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Kembalikan ke gambar tersimpan sebelumnya</span>
+                  </button>
+                </div>
+              )}
+              {confirmResetImage && savedHero && (
+                <div className="mt-3 p-2.5 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-900 flex flex-wrap items-center justify-between gap-2 text-left">
+                  <span>Kembalikan gambar slide ini ke versi tersimpan sebelumnya?</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraft((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                image_url: savedHero.image_url,
+                                image_original_name: savedHero.image_original_name,
+                                image_size_original: savedHero.image_size_original,
+                                image_size_optimized: savedHero.image_size_optimized,
+                                image_width: savedHero.image_width,
+                                image_height: savedHero.image_height,
+                                image_focal_position: savedHero.image_focal_position,
+                              }
+                            : prev
+                        );
+                        setConfirmResetImage(false);
+                      }}
+                      className="px-2.5 py-1 rounded bg-rose-600 text-white font-bold cursor-pointer"
+                    >
+                      Ya, Kembalikan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmResetImage(false)}
+                      className="px-2.5 py-1 rounded bg-white border border-stone-300 text-stone-700 font-bold cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Informasi Hasil Optimasi Gambar */}
@@ -1259,55 +1427,15 @@ export const HeroSectionManager: React.FC = () => {
             </div>
 
             {/* Interactive Focal Point Canvas */}
-            <div
-              ref={focalBoxRef}
-              onPointerDown={(e) => {
-                setIsDraggingFocal(true);
-                e.currentTarget.setPointerCapture(e.pointerId);
-                updateFocalFromPointer(e.clientX, e.clientY);
-              }}
-              onPointerMove={(e) => {
-                if (isDraggingFocal) {
-                  updateFocalFromPointer(e.clientX, e.clientY);
-                }
-              }}
-              onPointerUp={(e) => {
-                if (isDraggingFocal) {
-                  setIsDraggingFocal(false);
-                  e.currentTarget.releasePointerCapture(e.pointerId);
-                }
-              }}
-              className="relative w-full aspect-3/2 rounded-xl overflow-hidden border border-stone-300 bg-stone-900 cursor-crosshair select-none touch-none"
-            >
-              {draft.image_url && (
-                <img
-                  src={draft.image_url}
-                  alt={draft.image_alt || 'Focal point selector'}
-                  className="w-full h-full object-cover pointer-events-none opacity-90"
-                  referrerPolicy="no-referrer"
-                 loading="lazy" decoding="async" />
-              )}
-
-              {/* Subtle 3x3 Rule-of-Thirds Grid */}
-              <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">
-                <div className="border-r border-b border-white/25" />
-                <div className="border-r border-b border-white/25" />
-                <div className="border-b border-white/25" />
-                <div className="border-r border-b border-white/25" />
-                <div className="border-r border-b border-white/25" />
-                <div className="border-b border-white/25" />
-                <div className="border-r border-white/25" />
-                <div className="border-r border-white/25" />
-                <div />
-              </div>
-
-              {/* Focal Target Pin (Positioned via CSS Custom Property classes — zero inline styles) */}
-              <div
-                className={`absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#F8B416] border-2 border-white shadow-md flex items-center justify-center pointer-events-none transition-all duration-75 ${focalPinClasses}`}
-              >
-                <Crosshair className="w-4 h-4 text-[#221F1F]" />
-              </div>
-            </div>
+            <ImageProportionGuide
+              src={draft.image_url}
+              alt={draft.image_alt || 'Hero slide focal selector'}
+              aspectClass="aspect-[16/10]"
+              ratioLabel="Hero 16:10"
+              focalPosition={draft.image_focal_position}
+              onFocalChange={(next) => setDraft({ ...draft, image_focal_position: next })}
+              allowDeviceSwitch
+            />
 
             {/* 9 Preset Focal Point Buttons + Custom Position */}
             <div className="grid grid-cols-3 gap-1.5">
@@ -1420,6 +1548,85 @@ export const HeroSectionManager: React.FC = () => {
               >
                 Ya, Hapus Slide
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Media Library Picker Modal for Hero Slider */}
+      {isMediaPickerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => setIsMediaPickerOpen(false)}
+        >
+          <div
+            className="bg-white rounded-xl border border-stone-200 max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-[#221F1F]">
+                  Pilih Gambar Hero dari Media Library
+                </h3>
+                <p className="text-xs text-stone-500">
+                  Pilih gambar yang sebelumnya diunggah untuk langsung dioptimalkan dan dipratinjau pada Hero Slider.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMediaPickerOpen(false)}
+                className="p-2 rounded-lg text-stone-500 hover:bg-stone-100 cursor-pointer"
+                aria-label="Tutup modal media"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-5 py-3 border-b border-stone-100 bg-stone-50">
+              <div className="relative">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={mediaPickerSearch}
+                  onChange={(e) => setMediaPickerSearch(e.target.value)}
+                  placeholder="Cari nama file, kategori, atau alt text..."
+                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-stone-200 bg-white text-xs text-[#221F1F]"
+                />
+              </div>
+            </div>
+
+            <div className="p-5 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {filteredHeroMedia.length === 0 ? (
+                <div className="col-span-full py-10 text-center text-xs text-stone-500">
+                  Belum ada gambar yang cocok di Media Library.
+                </div>
+              ) : (
+                filteredHeroMedia.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={isSelectingMedia}
+                    onClick={() => handleSelectHeroMedia(item.id)}
+                    className="group text-left rounded-xl border border-stone-200 hover:border-[#165B68] bg-white overflow-hidden transition-all cursor-pointer disabled:opacity-60"
+                  >
+                    <div className="aspect-[16/10] bg-stone-100 overflow-hidden relative">
+                      <img
+                        src={item.url}
+                        alt={item.altText || item.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                    </div>
+                    <div className="p-2.5">
+                      <p className="text-xs font-bold text-[#221F1F] truncate">{item.name}</p>
+                      <p className="text-[10px] text-stone-500 truncate mt-0.5">
+                        {item.category} · {formatFileSize(item.sizeBytes)}
+                      </p>
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
           </div>
         </div>

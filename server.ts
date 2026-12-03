@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -5,7 +6,15 @@ import crypto from 'crypto';
 import zlib from 'zlib';
 import sharp from 'sharp';
 import nodemailer from 'nodemailer';
-import { createServer as createViteServer } from 'vite';
+import { PersistentStorageEngine } from './src/server/mysqlStorage';
+
+// Keep libvips memory usage low and predictable on shared/Business hosting (Hostinger LVE limits)
+try {
+  sharp.cache(false);
+  sharp.concurrency(2);
+} catch {
+  // Ignore if sharp configuration is unavailable in restricted environments
+}
 import {
   DEFAULT_PARTNERS_BUNDLE,
   DEFAULT_POLICIES_BUNDLE,
@@ -19,6 +28,8 @@ import {
   ProgramsCmsBundle,
   InquiryStatus,
 } from './src/types/siteContent';
+import { BilingualContentBundle, SupportedLanguage } from './src/types/i18n';
+import { EMPTY_BILINGUAL_BUNDLE } from './src/data/bilingualDefaults';
 import {
   DEFAULT_HOMEPAGE_CONTENT,
   DEFAULT_PAGES,
@@ -31,6 +42,7 @@ import {
   DEFAULT_NAVIGATION_MENUS,
   DEFAULT_HERO_SECTIONS,
   DEFAULT_WEBSITE_IDENTITY,
+  DEFAULT_MAINTENANCE_CONFIG,
   DEFAULT_IMPACT_THEMATIC_BUNDLE,
   DEFAULT_STORIES,
   DEFAULT_FEATURED_STORIES_BUNDLE,
@@ -67,6 +79,7 @@ import {
   HeroCtaButtonRecord,
   HeroCtaDestinationType,
   WebsiteIdentityRecord,
+  MaintenanceModeConfig,
   ImpactThematicBundle,
   ThematicAreaRecord,
   DisplayedSdgRecord,
@@ -75,6 +88,7 @@ import {
   StoryRecord,
   StoryGallerySlide,
   StoryInlineImage,
+  StoryPullQuote,
   StoryStatus,
   FeaturedStoryItemRecord,
   FeaturedStoriesSectionConfig,
@@ -124,7 +138,17 @@ import {
 } from './src/types/cms';
 
 const app = express();
-const PORT = 3000;
+const RAW_PORT = String(process.env.PORT || '3000').trim();
+const PORT: number | string = /^\d+$/.test(RAW_PORT) ? Number(RAW_PORT) : RAW_PORT;
+
+// Respect reverse proxy headers (Hostinger / cPanel / Cloud Run) and apply safe default headers
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 
 // Built-in Brotli / Gzip compression for text, JSON, JS, CSS, SVG & HTML responses (saves 65-80% transfer bytes)
 const COMPRESSIBLE_RE = /text\/|application\/(javascript|json|xml|xhtml\+xml)|image\/svg\+xml/i;
@@ -218,22 +242,125 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-// Directories for local persistent file storage
-const DATA_DIR = path.join(process.cwd(), 'server_data');
-const UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads');
-const BRANDING_DIR = path.join(process.cwd(), 'public', 'branding');
+// Directories for persistent file storage (configurable via env vars for Hostinger zero-downtime redeploys)
+const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
+const DEFAULT_DATA_DIR = path.resolve(process.cwd(), 'server_data');
+const DEFAULT_UPLOADS_DIR = path.resolve(PUBLIC_DIR, 'uploads');
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+function resolveWritableDir(configured: string | undefined, fallback: string, label: string): string {
+  const candidate = configured ? path.resolve(configured) : fallback;
+  try {
+    if (!fs.existsSync(candidate)) {
+      fs.mkdirSync(candidate, { recursive: true });
+    }
+    fs.accessSync(candidate, fs.constants.W_OK);
+    return candidate;
+  } catch (err: any) {
+    console.log(
+      `[Storage] Configured ${label} "${candidate}" is not writable (${err?.code || err?.message}) — using fallback "${fallback}".`
+    );
+    if (!fs.existsSync(fallback)) {
+      fs.mkdirSync(fallback, { recursive: true });
+    }
+    return fallback;
+  }
 }
 
-// Serve public uploads & branding statically with browser caching
+const DATA_DIR = resolveWritableDir(process.env.STORAGE_DATA_DIR, DEFAULT_DATA_DIR, 'STORAGE_DATA_DIR');
+const UPLOADS_DIR = resolveWritableDir(process.env.STORAGE_UPLOADS_DIR, DEFAULT_UPLOADS_DIR, 'STORAGE_UPLOADS_DIR');
+const BRANDING_DIR = path.resolve(PUBLIC_DIR, 'branding');
+
+const storageEngine = new PersistentStorageEngine(DATA_DIR, UPLOADS_DIR);
+
+// Serve persistent uploads & branding statically BEFORE dist/ fallback
 app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d', etag: true }));
+if (UPLOADS_DIR !== DEFAULT_UPLOADS_DIR && fs.existsSync(DEFAULT_UPLOADS_DIR)) {
+  app.use('/uploads', express.static(DEFAULT_UPLOADS_DIR, { maxAge: '7d', etag: true }));
+}
 if (fs.existsSync(BRANDING_DIR)) {
   app.use('/branding', express.static(BRANDING_DIR, { maxAge: '7d', etag: true }));
+}
+
+function isPrivateOrLoopbackHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    host === 'localhost' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    if (
+      a === 10 ||
+      a === 127 ||
+      a === 0 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    ) {
+      return true;
+    }
+  }
+  if (/^(fc|fd|fe80):/i.test(host)) {
+    return true;
+  }
+  return false;
+}
+
+function resolveConfinedLocalAssetPath(rawUrl: string): string | null {
+  const cleanUrl = String(rawUrl || '').split('?')[0].split('#')[0];
+  if (!cleanUrl.startsWith('/')) return null;
+
+  if (cleanUrl.startsWith('/uploads/')) {
+    const rel = cleanUrl.slice('/uploads/'.length).replace(/^\/+/, '');
+    const candidate = path.resolve(UPLOADS_DIR, rel);
+    if (candidate.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  const relPublic = cleanUrl.replace(/^\/+/, '');
+  const candidatePublic = path.resolve(PUBLIC_DIR, relPublic);
+  if (candidatePublic.startsWith(PUBLIC_DIR + path.sep) && fs.existsSync(candidatePublic)) {
+    return candidatePublic;
+  }
+  return null;
+}
+
+async function readLocalOrSafeRemoteMedia(rawUrl: string): Promise<Buffer | null> {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('/')) {
+    const localPath = resolveConfinedLocalAssetPath(trimmed);
+    if (localPath) {
+      return fs.readFileSync(localPath);
+    }
+    return null;
+  }
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || isPrivateOrLoopbackHost(parsed.hostname)) {
+        return null;
+      }
+      const resp = await fetch(parsed.toString(), { signal: AbortSignal.timeout(10000) });
+      if (resp.ok) {
+        const arrBuf = await resp.arrayBuffer();
+        return Buffer.from(arrBuf);
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 // File paths
@@ -272,26 +399,16 @@ const PARTNERS_BUNDLE_FILE = path.join(DATA_DIR, 'partners_bundle.json');
 const POLICIES_BUNDLE_FILE = path.join(DATA_DIR, 'policies_bundle.json');
 const INSTITUTIONAL_WORK_FILE = path.join(DATA_DIR, 'institutional_work_bundle.json');
 const PROGRAMS_BUNDLE_FILE = path.join(DATA_DIR, 'programs_bundle.json');
+const BILINGUAL_CONTENT_FILE = path.join(DATA_DIR, 'bilingual_translations.json');
+const MAINTENANCE_CONFIG_FILE = path.join(DATA_DIR, 'maintenance_config.json');
 
-// Helpers for data read/write
+// Helpers for persistent data read/write (MySQL in production + atomic local mirror)
 function readJsonFile<T>(filePath: string, defaultValue: T): T {
-  try {
-    if (fs.existsSync(filePath)) {
-      const data = fs.readFileSync(filePath, 'utf-8');
-      return JSON.parse(data);
-    }
-  } catch (err) {
-    console.error(`Error reading ${filePath}:`, err);
-  }
-  return defaultValue;
+  return storageEngine.readJson<T>(filePath, defaultValue);
 }
 
 function writeJsonFile<T>(filePath: string, data: T): void {
-  try {
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
-  } catch (err) {
-    console.error(`Error writing ${filePath}:`, err);
-  }
+  storageEngine.writeJson<T>(filePath, data);
 }
 
 // Ensure homepage file has new thematicPillarsSection & testimoniesSection merged if older file exists
@@ -404,6 +521,9 @@ if (!fs.existsSync(INSTITUTIONAL_WORK_FILE)) {
 }
 if (!fs.existsSync(PROGRAMS_BUNDLE_FILE)) {
   writeJsonFile(PROGRAMS_BUNDLE_FILE, DEFAULT_PROGRAMS_BUNDLE);
+}
+if (!fs.existsSync(BILINGUAL_CONTENT_FILE)) {
+  writeJsonFile(BILINGUAL_CONTENT_FILE, EMPTY_BILINGUAL_BUNDLE);
 }
 
 // Active admin sessions in memory & saved to disk
@@ -532,9 +652,29 @@ app.use('/api', (req, res, next) => {
 // API ROUTES
 // ==========================================
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+// Health check (public, non-sensitive)
+app.get('/api/health', (_req, res) => {
+  const diag = storageEngine.getDiagnostics();
+  res.json({
+    status: 'ok',
+    storageMode: diag.mode,
+    mysqlConnected: diag.mysqlConnected,
+    nodeVersion: diag.nodeVersion,
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Admin-only detailed storage & deployment diagnostics
+app.get('/api/system/storage-status', authMiddleware, (_req, res) => {
+  const diag = storageEngine.getDiagnostics();
+  res.json({
+    ...diag,
+    environment: process.env.NODE_ENV || 'development',
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // ------------------------------------------
@@ -1454,8 +1594,103 @@ app.get('/api/media', (req, res) => {
   res.json(mediaList);
 });
 
-// UPLOAD new media
-app.post('/api/media/upload', authMiddleware, (req, res) => {
+// Helper to validate & optimize general Media Library uploads (auto WebP + SVG sanitization)
+const MAX_MEDIA_UPLOAD_BYTES = 15 * 1024 * 1024;
+const VALID_MEDIA_CATEGORIES = new Set<MediaItem['category']>([
+  'Organization Branding',
+  'Community Photography',
+  'Program Documentation',
+  'Volunteer Photography',
+  'Stories & Testimonials',
+  'Homepage Banners',
+  'Publications & Documents',
+]);
+
+async function processAndSaveMediaUpload(
+  rawName: string,
+  dataBase64: string,
+  rawMimeType?: string
+): Promise<{
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+  width: number;
+  height: number;
+  originalSizeBytes: number;
+}> {
+  const base64Clean = String(dataBase64).replace(/^data:[a-zA-Z0-9/+.-]+;base64,/, '');
+  const inputBuffer = Buffer.from(base64Clean, 'base64');
+
+  if (inputBuffer.length === 0) {
+    throw new Error('File gambar kosong atau tidak valid.');
+  }
+  if (inputBuffer.length > MAX_MEDIA_UPLOAD_BYTES) {
+    throw new Error('Ukuran file melebihi batas maksimal 15 MB.');
+  }
+
+  const ext = path.extname(String(rawName)).toLowerCase();
+  const mime = String(rawMimeType || '').toLowerCase();
+  const isSvg = mime === 'image/svg+xml' || ext === '.svg';
+
+  const safeBase =
+    path
+      .basename(String(rawName), ext)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')
+      .slice(0, 60) || 'wijna-media';
+  const uniqueSuffix = `${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+
+  if (isSvg) {
+    const svgText = inputBuffer.toString('utf8');
+    if (/<script[\s>]|on\w+\s*=|javascript:|<foreignObject[\s>]/i.test(svgText)) {
+      throw new Error('Konten SVG tidak aman dan ditolak demi keamanan.');
+    }
+    const finalName = `media-${safeBase}-${uniqueSuffix}.svg`;
+    const destPath = path.join(UPLOADS_DIR, finalName);
+    fs.writeFileSync(destPath, inputBuffer);
+    return {
+      url: `/uploads/${finalName}`,
+      mimeType: 'image/svg+xml',
+      sizeBytes: inputBuffer.length,
+      width: 0,
+      height: 0,
+      originalSizeBytes: inputBuffer.length,
+    };
+  }
+
+  const meta = await sharp(inputBuffer).metadata();
+  if (!meta.format || !['jpeg', 'png', 'webp', 'gif', 'avif', 'tiff'].includes(meta.format)) {
+    throw new Error('Format file tidak didukung. Gunakan JPG, PNG, WEBP, GIF, atau SVG.');
+  }
+
+  const { data: optimizedBuffer, info } = await sharp(inputBuffer)
+    .rotate()
+    .resize({
+      width: 1920,
+      height: 1920,
+      fit: 'inside',
+      withoutEnlargement: true,
+    })
+    .webp({ quality: 82, effort: 4 })
+    .toBuffer({ resolveWithObject: true });
+
+  const finalName = `media-${safeBase}-${uniqueSuffix}.webp`;
+  const destPath = path.join(UPLOADS_DIR, finalName);
+  fs.writeFileSync(destPath, optimizedBuffer);
+
+  return {
+    url: `/uploads/${finalName}`,
+    mimeType: 'image/webp',
+    sizeBytes: optimizedBuffer.length,
+    width: info.width || 0,
+    height: info.height || 0,
+    originalSizeBytes: inputBuffer.length,
+  };
+}
+
+// UPLOAD new media (auto-optimizes raster images to WebP and validates SVG safely)
+app.post('/api/media/upload', authMiddleware, async (req, res) => {
   const { name, dataBase64, mimeType, altText, caption, category } = req.body;
 
   if (!name || !dataBase64) {
@@ -1463,25 +1698,23 @@ app.post('/api/media/upload', authMiddleware, (req, res) => {
   }
 
   try {
-    // Extract base64 buffer
-    const base64Data = dataBase64.replace(/^data:[a-zA-Z0-9/+.-]+;base64,/, '');
-    const buffer = Buffer.from(base64Data, 'base64');
-
-    const cleanName = Date.now() + '-' + name.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const filePath = path.join(UPLOADS_DIR, cleanName);
-
-    fs.writeFileSync(filePath, buffer);
+    const saved = await processAndSaveMediaUpload(String(name), String(dataBase64), mimeType);
+    const resolvedCategory: MediaItem['category'] = VALID_MEDIA_CATEGORIES.has(category)
+      ? category
+      : 'Community Photography';
 
     const mediaList = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
     const newMedia: MediaItem = {
-      id: 'media-' + Date.now().toString(36),
-      name: name,
-      url: `/uploads/${cleanName}`,
-      mimeType: mimeType || 'image/jpeg',
-      sizeBytes: buffer.length,
-      altText: altText || name.replace(/\.[^/.]+$/, ''),
-      caption: caption || '',
-      category: category || 'Community Photography',
+      id: 'media-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex'),
+      name: String(name).slice(0, 140),
+      url: saved.url,
+      mimeType: saved.mimeType,
+      sizeBytes: saved.sizeBytes,
+      width: saved.width || undefined,
+      height: saved.height || undefined,
+      altText: String(altText || String(name).replace(/\.[^/.]+$/, '')).slice(0, 240),
+      caption: String(caption || '').slice(0, 400),
+      category: resolvedCategory,
       uploadedAt: new Date().toISOString(),
       usedIn: [],
     };
@@ -1489,15 +1722,15 @@ app.post('/api/media/upload', authMiddleware, (req, res) => {
     mediaList.unshift(newMedia);
     writeJsonFile(MEDIA_FILE, mediaList);
 
-    res.status(201).json({ success: true, message: 'Image uploaded successfully.', media: newMedia });
+    res.status(201).json({ success: true, message: 'Image uploaded & optimized successfully.', media: newMedia });
   } catch (err: any) {
     console.error('Failed to upload image:', err);
-    res.status(500).json({ error: 'Failed to process and store image upload.' });
+    res.status(400).json({ error: err?.message || 'Failed to process and store image upload.' });
   }
 });
 
-// UPDATE media metadata (Alt / Caption / Category)
-app.put('/api/media/:id', authMiddleware, (req, res) => {
+// UPDATE media metadata (Alt / Caption / Category) or replace image file with WebP optimization
+app.put('/api/media/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   const { altText, caption, category, dataBase64, name, mimeType } = req.body;
   const mediaList = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
@@ -1507,28 +1740,30 @@ app.put('/api/media/:id', authMiddleware, (req, res) => {
     return res.status(404).json({ error: 'Media not found.' });
   }
 
-  if (altText !== undefined) item.altText = altText;
-  if (caption !== undefined) item.caption = caption;
-  if (category !== undefined) item.category = category;
+  if (altText !== undefined) item.altText = String(altText).slice(0, 240);
+  if (caption !== undefined) item.caption = String(caption).slice(0, 400);
+  if (category !== undefined && VALID_MEDIA_CATEGORIES.has(category)) item.category = category;
 
   // Support replacing existing media file while preserving its media ID
   if (dataBase64 && name) {
-    const base64Data = dataBase64.replace(/^data:[a-zA-Z0-9/+.-]+;base64,/, '');
-    const buffer = Buffer.from(base64Data, 'base64');
-    const cleanName = Date.now() + '-' + name.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const filePath = path.join(UPLOADS_DIR, cleanName);
-    fs.writeFileSync(filePath, buffer);
-    item.name = name;
-    item.url = `/uploads/${cleanName}`;
-    item.sizeBytes = buffer.length;
-    if (mimeType) item.mimeType = mimeType;
+    try {
+      const saved = await processAndSaveMediaUpload(String(name), String(dataBase64), mimeType);
+      item.name = String(name).slice(0, 140);
+      item.url = saved.url;
+      item.mimeType = saved.mimeType;
+      item.sizeBytes = saved.sizeBytes;
+      if (saved.width) item.width = saved.width;
+      if (saved.height) item.height = saved.height;
+    } catch (err: any) {
+      return res.status(400).json({ error: err?.message || 'Gagal memproses gambar pengganti.' });
+    }
   }
 
   writeJsonFile(MEDIA_FILE, mediaList);
   res.json({ success: true, media: item });
 });
 
-// DELETE media
+// DELETE media (with strict uploads directory path confinement)
 app.delete('/api/media/:id', authMiddleware, (req, res) => {
   const { id } = req.params;
   const mediaList = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
@@ -1538,13 +1773,17 @@ app.delete('/api/media/:id', authMiddleware, (req, res) => {
     return res.status(404).json({ error: 'Media not found.' });
   }
 
-  // Remove local file if stored in /uploads/
+  // Remove local file only if strictly confined inside UPLOADS_DIR
   if (item.url.startsWith('/uploads/')) {
-    const filename = item.url.replace('/uploads/', '');
-    const filePath = path.join(UPLOADS_DIR, filename);
-    if (fs.existsSync(filePath)) {
+    const rawRel = item.url.slice('/uploads/'.length);
+    const uploadsRoot = path.resolve(UPLOADS_DIR);
+    const resolvedPath = path.resolve(uploadsRoot, rawRel);
+    if (
+      resolvedPath.startsWith(uploadsRoot + path.sep) &&
+      fs.existsSync(resolvedPath)
+    ) {
       try {
-        fs.unlinkSync(filePath);
+        fs.unlinkSync(resolvedPath);
       } catch (err) {
         console.error('Error unlinking file:', err);
       }
@@ -2073,6 +2312,80 @@ app.delete('/api/navigation-menus/:id', (req, res) => {
   });
 
   res.json({ success: true, deletedIds, items: finalItems });
+});
+
+// UPDATE top-right Header CTA button settings (Give Peace a Chance / unified Contact button)
+app.put('/api/header-cta', authMiddleware, (req, res) => {
+  const body = (req.body || {}) as {
+    partnerButtonText?: string;
+    partnerButtonTarget?: string;
+    partnerButtonDestinationType?: 'internal_page' | 'custom_url';
+    partnerButtonCustomUrl?: string;
+    partnerButtonOpenInNewTab?: boolean;
+    showPartnerButton?: boolean;
+  };
+
+  const buttonText = String(body.partnerButtonText ?? 'Give Peace a Chance')
+    .trim()
+    .slice(0, 60);
+  if (!buttonText) {
+    return res.status(400).json({ error: 'Teks tombol pojok atas wajib diisi.' });
+  }
+
+  const destType: 'internal_page' | 'custom_url' =
+    body.partnerButtonDestinationType === 'custom_url' ? 'custom_url' : 'internal_page';
+
+  const customUrl = String(body.partnerButtonCustomUrl || '').trim().slice(0, 500);
+  if (destType === 'custom_url' && !customUrl) {
+    return res.status(400).json({ error: 'Masukkan alamat Custom Link / URL untuk tombol pojok atas.' });
+  }
+
+  const targetPage =
+    String(body.partnerButtonTarget || 'give-peace-a-chance')
+      .trim()
+      .slice(0, 120) || 'give-peace-a-chance';
+
+  const showPartnerButton =
+    body.showPartnerButton !== undefined ? Boolean(body.showPartnerButton) : true;
+  const openInNewTab =
+    destType === 'custom_url' ? Boolean(body.partnerButtonOpenInNewTab) : false;
+
+  const updateHomepageHeaderCta = (filePath: string) => {
+    const hp = normalizeHomepageContent(readJsonFile<HomepageContent>(filePath, DEFAULT_HOMEPAGE_CONTENT));
+    hp.headerConfig = {
+      ...DEFAULT_HOMEPAGE_CONTENT.headerConfig,
+      ...(hp.headerConfig || {}),
+      partnerButtonText: buttonText,
+      partnerButtonTarget: targetPage,
+      partnerButtonDestinationType: destType,
+      partnerButtonCustomUrl: destType === 'custom_url' ? customUrl : '',
+      partnerButtonOpenInNewTab: openInNewTab,
+      showPartnerButton,
+    };
+    hp.meta = {
+      ...hp.meta,
+      lastUpdated: new Date().toISOString(),
+    };
+    writeJsonFile(filePath, hp);
+    return hp.headerConfig;
+  };
+
+  const updatedHeaderConfig = updateHomepageHeaderCta(HOMEPAGE_FILE);
+  if (fs.existsSync(DRAFT_HOMEPAGE_FILE)) {
+    updateHomepageHeaderCta(DRAFT_HOMEPAGE_FILE);
+  }
+
+  const actor = getActorFromRequest(req);
+  appendAuditLog({
+    actorName: actor.name,
+    actorRole: actor.role,
+    action: 'Updated Header Top-Right CTA Button',
+    target: buttonText,
+    summary: `Updated top-right header CTA button "${buttonText}" (${destType === 'custom_url' ? customUrl : targetPage}, ${showPartnerButton ? 'visible' : 'hidden'}).`,
+    publishingStatus: 'published',
+  });
+
+  res.json({ success: true, headerConfig: updatedHeaderConfig });
 });
 
 // Legacy navigation compatibility
@@ -2780,20 +3093,8 @@ app.post('/api/website-identity/select-media', async (req, res) => {
       }
     }
 
-    // Resolve buffer from /public/uploads or /public/assets or remote URL
-    let sourceBuffer: Buffer | null = null;
-    if (found.url.startsWith('/')) {
-      const candidatePath = path.join(process.cwd(), 'public', found.url.replace(/^\/+/, ''));
-      if (fs.existsSync(candidatePath)) {
-        sourceBuffer = fs.readFileSync(candidatePath);
-      }
-    } else if (found.url.startsWith('http://') || found.url.startsWith('https://')) {
-      const resp = await fetch(found.url);
-      if (resp.ok) {
-        const arrBuf = await resp.arrayBuffer();
-        sourceBuffer = Buffer.from(arrBuf);
-      }
-    }
+    // Resolve buffer safely from persistent uploads, public assets, or validated external HTTPS URL
+    const sourceBuffer = await readLocalOrSafeRemoteMedia(found.url);
 
     if (!sourceBuffer) {
       return res.status(400).json({
@@ -3181,6 +3482,25 @@ app.post('/api/hero-sections/upload-image', async (req, res) => {
     const optimizedFileName = `hero-${Date.now()}-${baseSlug}.webp`;
     const outputFilePath = path.join(UPLOADS_DIR, optimizedFileName);
     fs.writeFileSync(outputFilePath, optimizedBuffer);
+    const publicUrl = `/uploads/${optimizedFileName}`;
+
+    // Register in Media Library so Hero uploads remain discoverable & reusable
+    const mediaList = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
+    const newMedia: MediaItem = {
+      id: 'media-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex'),
+      name: String(fileName).slice(0, 140),
+      url: publicUrl,
+      mimeType: 'image/webp',
+      sizeBytes: optimizedBuffer.length,
+      width: info.width,
+      height: info.height,
+      altText: String(fileName).replace(/\.[^/.]+$/, '').slice(0, 240),
+      category: 'Homepage Banners',
+      uploadedAt: new Date().toISOString(),
+      usedIn: [{ type: 'hero', title: 'Homepage Hero Slider', id: 'hero-slider' }],
+    };
+    mediaList.unshift(newMedia);
+    writeJsonFile(MEDIA_FILE, mediaList);
 
     const actor = getActorFromRequest(req);
     appendAuditLog({
@@ -3195,7 +3515,7 @@ app.post('/api/hero-sections/upload-image', async (req, res) => {
     return res.status(201).json({
       success: true,
       image: {
-        image_url: `/uploads/${optimizedFileName}`,
+        image_url: publicUrl,
         image_original_name: String(fileName).slice(0, 240),
         image_size_original: inputBuffer.length,
         image_size_optimized: optimizedBuffer.length,
@@ -3203,11 +3523,100 @@ app.post('/api/hero-sections/upload-image', async (req, res) => {
         image_height: info.height,
         format: 'webp',
       },
+      media: newMedia,
     });
   } catch (err: any) {
     console.error('Hero image optimization error:', err);
     return res.status(400).json({
       error: 'Gagal memvalidasi atau mengoptimalkan gambar. Pastikan file gambar tidak rusak.',
+    });
+  }
+});
+
+// SELECT EXISTING MEDIA LIBRARY IMAGE FOR HERO SLIDER (Optimizes to Hero WebP if needed)
+app.post('/api/hero-sections/select-media', async (req, res) => {
+  const { mediaId } = req.body as { mediaId?: string };
+  if (!mediaId) {
+    return res.status(400).json({ error: 'ID item Media Library wajib dipilih.' });
+  }
+
+  const mediaList = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
+  const found = mediaList.find((m) => m.id === mediaId);
+  if (!found) {
+    return res.status(404).json({ error: 'Gambar tidak ditemukan di Media Library.' });
+  }
+
+  try {
+    const sourceBuffer = await readLocalOrSafeRemoteMedia(found.url);
+    if (!sourceBuffer) {
+      // Fallback: return existing URL directly if readable on client
+      return res.json({
+        success: true,
+        image: {
+          image_url: found.url,
+          image_original_name: found.name,
+          image_size_original: found.sizeBytes || 0,
+          image_size_optimized: found.sizeBytes || 0,
+          image_width: found.width || 1920,
+          image_height: found.height || 1080,
+          format: found.url.toLowerCase().endsWith('.svg') ? 'svg' : 'webp',
+        },
+      });
+    }
+
+    const meta = await sharp(sourceBuffer).metadata();
+    if (meta.format && ['jpeg', 'png', 'webp', 'gif', 'avif', 'tiff'].includes(meta.format)) {
+      const { data: optimizedBuffer, info } = await sharp(sourceBuffer)
+        .rotate()
+        .resize({
+          width: 1920,
+          height: 1280,
+          fit: 'inside',
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 80, effort: 4 })
+        .toBuffer({ resolveWithObject: true });
+
+      const baseSlug = found.name
+        .replace(/\.[^/.]+$/, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+        .slice(0, 50) || 'wijna-hero';
+      const optimizedFileName = `hero-media-${Date.now()}-${baseSlug}.webp`;
+      const outputFilePath = path.join(UPLOADS_DIR, optimizedFileName);
+      fs.writeFileSync(outputFilePath, optimizedBuffer);
+
+      return res.json({
+        success: true,
+        image: {
+          image_url: `/uploads/${optimizedFileName}`,
+          image_original_name: found.name,
+          image_size_original: sourceBuffer.length,
+          image_size_optimized: optimizedBuffer.length,
+          image_width: info.width || 1920,
+          image_height: info.height || 1080,
+          format: 'webp',
+        },
+      });
+    }
+
+    return res.json({
+      success: true,
+      image: {
+        image_url: found.url,
+        image_original_name: found.name,
+        image_size_original: sourceBuffer.length,
+        image_size_optimized: sourceBuffer.length,
+        image_width: found.width || 1920,
+        image_height: found.height || 1080,
+        format: 'webp',
+      },
+    });
+  } catch (err: any) {
+    console.error('Hero media selection error:', err);
+    return res.status(400).json({
+      error: 'Gagal memuat gambar dari Media Library untuk Hero Slider.',
     });
   }
 });
@@ -3803,23 +4212,7 @@ app.post('/api/impact-thematic/select-media', async (req, res) => {
   }
 
   try {
-    let sourceBuffer: Buffer | null = null;
-    if (cleanUrl.startsWith('/')) {
-      const localPath = path.join(process.cwd(), 'public', cleanUrl.replace(/^\/+/, ''));
-      if (fs.existsSync(localPath)) {
-        sourceBuffer = fs.readFileSync(localPath);
-      }
-    } else if (/^https?:\/\//i.test(found.url)) {
-      try {
-        const resp = await fetch(found.url);
-        if (resp.ok) {
-          const arrBuf = await resp.arrayBuffer();
-          sourceBuffer = Buffer.from(arrBuf);
-        }
-      } catch {
-        sourceBuffer = null;
-      }
-    }
+    const sourceBuffer = await readLocalOrSafeRemoteMedia(found.url);
 
     if (sourceBuffer && sourceBuffer.length > 0) {
       // If already a compact local WebP under /uploads/, reuse directly with exact metadata
@@ -4235,6 +4628,44 @@ function normalizeStoryInlineImages(
   return cleanInline;
 }
 
+function normalizeStoryPullQuotes(
+  rawQuotes?: unknown,
+  fallbackQuotes?: StoryPullQuote[]
+): StoryPullQuote[] {
+  const source = Array.isArray(rawQuotes)
+    ? rawQuotes
+    : Array.isArray(fallbackQuotes)
+      ? fallbackQuotes
+      : [];
+  const cleanQuotes: StoryPullQuote[] = [];
+  for (let i = 0; i < Math.min(20, source.length); i += 1) {
+    const q = source[i] as Partial<StoryPullQuote> | null;
+    if (!q || typeof q !== 'object') continue;
+    const quoteText = String(q.quote || '').trim().slice(0, 1200);
+    if (!quoteText) continue;
+    const rawAfter = Number(q.after_paragraph);
+    const afterPara = Number.isFinite(rawAfter)
+      ? Math.max(0, Math.min(50, Math.round(rawAfter)))
+      : 0;
+    const rawOrder = Number(q.display_order);
+    const displayOrder = Number.isFinite(rawOrder)
+      ? Math.max(1, Math.min(20, Math.round(rawOrder)))
+      : cleanQuotes.length + 1;
+    cleanQuotes.push({
+      id:
+        String(q.id || `quote-${Date.now().toString(36)}-${i + 1}`)
+          .replace(/[^a-zA-Z0-9_-]/g, '-')
+          .slice(0, 80) || `quote-${i + 1}`,
+      quote: quoteText,
+      after_paragraph: afterPara,
+      display_order: displayOrder,
+    });
+  }
+  return cleanQuotes
+    .sort((a, b) => a.display_order - b.display_order)
+    .map((q, idx) => ({ ...q, display_order: idx + 1 }));
+}
+
 interface StoredFeaturedConfig {
   section: FeaturedStoriesSectionConfig;
   featured_stories: FeaturedStoryItemRecord[];
@@ -4306,6 +4737,7 @@ function readAndNormalizeFeaturedStoriesBundle(): FeaturedStoriesBundle {
       focal_position: normalizeStoryFocalPosition(item.focal_position),
       gallery_images: normalizeStoryGalleryImages(item.gallery_images, seedMatch?.gallery_images),
       inline_images: normalizeStoryInlineImages(item.inline_images, seedMatch?.inline_images),
+      pull_quotes: normalizeStoryPullQuotes(item.pull_quotes, seedMatch?.pull_quotes),
       status: normalizeStoryStatus(item.status),
       created_at: item.created_at || '2026-08-26T00:00:00.000Z',
       updated_at: item.updated_at || '2026-08-26T00:00:00.000Z',
@@ -4637,23 +5069,7 @@ app.post('/api/stories/select-media', async (req, res) => {
   }
 
   try {
-    let sourceBuffer: Buffer | null = null;
-    if (cleanUrl.startsWith('/')) {
-      const localPath = path.join(process.cwd(), 'public', cleanUrl.replace(/^\/+/, ''));
-      if (fs.existsSync(localPath)) {
-        sourceBuffer = fs.readFileSync(localPath);
-      }
-    } else if (/^https?:\/\//i.test(found.url)) {
-      try {
-        const resp = await fetch(found.url);
-        if (resp.ok) {
-          const arrBuf = await resp.arrayBuffer();
-          sourceBuffer = Buffer.from(arrBuf);
-        }
-      } catch {
-        sourceBuffer = null;
-      }
-    }
+    const sourceBuffer = await readLocalOrSafeRemoteMedia(found.url);
 
     if (sourceBuffer && sourceBuffer.length > 0) {
       const meta = await sharp(sourceBuffer).metadata();
@@ -4812,6 +5228,7 @@ app.post('/api/stories', (req, res) => {
     focal_position: normalizeStoryFocalPosition(body.focal_position),
     gallery_images: normalizeStoryGalleryImages(body.gallery_images),
     inline_images: normalizeStoryInlineImages(body.inline_images),
+    pull_quotes: normalizeStoryPullQuotes(body.pull_quotes),
     status: statusVal,
     created_at: nowISO,
     updated_at: nowISO,
@@ -4985,6 +5402,10 @@ app.put('/api/stories/:id', (req, res) => {
       body.inline_images !== undefined
         ? normalizeStoryInlineImages(body.inline_images)
         : existing.inline_images || [],
+    pull_quotes:
+      body.pull_quotes !== undefined
+        ? normalizeStoryPullQuotes(body.pull_quotes)
+        : existing.pull_quotes || [],
     status: statusVal,
     updated_at: nowISO,
   };
@@ -5691,23 +6112,7 @@ app.post('/api/community-voices/select-media', async (req, res) => {
   }
 
   try {
-    let sourceBuffer: Buffer | null = null;
-    if (cleanUrl.startsWith('/')) {
-      const localPath = path.join(process.cwd(), 'public', cleanUrl.replace(/^\/+/, ''));
-      if (fs.existsSync(localPath)) {
-        sourceBuffer = fs.readFileSync(localPath);
-      }
-    } else if (/^https?:\/\//i.test(found.url)) {
-      try {
-        const resp = await fetch(found.url);
-        if (resp.ok) {
-          const arrBuf = await resp.arrayBuffer();
-          sourceBuffer = Buffer.from(arrBuf);
-        }
-      } catch {
-        sourceBuffer = null;
-      }
-    }
+    const sourceBuffer = await readLocalOrSafeRemoteMedia(found.url);
 
     if (sourceBuffer && sourceBuffer.length > 0) {
       const meta = await sharp(sourceBuffer).metadata();
@@ -6685,10 +7090,10 @@ app.post('/api/impact-projects/select-media', async (req, res) => {
       return res.status(404).json({ error: 'Gambar tidak ditemukan di Media Library.' });
     }
 
-    // If local file exists under /public, optimize desktop + mobile WebP variants via Sharp
+    // If local file exists under persistent uploads or /public, optimize desktop + mobile WebP variants via Sharp
     if (targetMedia.url.startsWith('/')) {
-      const localSourcePath = path.join(process.cwd(), 'public', targetMedia.url);
-      if (fs.existsSync(localSourcePath) && !targetMedia.url.toLowerCase().endsWith('.svg')) {
+      const localSourcePath = resolveConfinedLocalAssetPath(targetMedia.url);
+      if (localSourcePath && !targetMedia.url.toLowerCase().endsWith('.svg')) {
         const inputBuffer = fs.readFileSync(localSourcePath);
         const origSize = inputBuffer.byteLength;
         const ts = Date.now();
@@ -7728,13 +8133,9 @@ app.post('/api/footer/select-media-logo', async (req, res) => {
       }
     }
 
-    let sourceBuffer: Buffer | null = null;
-    if (found.url.startsWith('/')) {
-      const candidatePath = path.join(process.cwd(), 'public', found.url.replace(/^\/+/, ''));
-      if (fs.existsSync(candidatePath)) {
-        sourceBuffer = fs.readFileSync(candidatePath);
-      }
-    }
+    const sourceBuffer = found.url.startsWith('/')
+      ? await readLocalOrSafeRemoteMedia(found.url)
+      : null;
 
     if (!sourceBuffer) {
       return res.json({
@@ -9907,10 +10308,22 @@ function readInstitutionalWorkBundle(): InstitutionalWorkCmsBundle {
 
 function readProgramsBundle(): ProgramsCmsBundle {
   const raw = readJsonFile<Partial<ProgramsCmsBundle>>(PROGRAMS_BUNDLE_FILE, DEFAULT_PROGRAMS_BUNDLE);
+  const rawPrograms = Array.isArray(raw.gsl?.programs)
+    ? raw.gsl.programs.map((prog) => {
+        const defaultProg = DEFAULT_PROGRAMS_BUNDLE.gsl.programs.find((d) => d.id === prog.id);
+        return {
+          ...defaultProg,
+          ...prog,
+          imageUrl: prog.imageUrl || defaultProg?.imageUrl || 'asset:gsl-youth-circle',
+          focal_position: prog.focal_position || defaultProg?.focal_position || 'center',
+        };
+      })
+    : DEFAULT_PROGRAMS_BUNDLE.gsl.programs;
+
   return {
     gsl: {
       config: { ...DEFAULT_PROGRAMS_BUNDLE.gsl.config, ...(raw.gsl?.config || {}) },
-      programs: Array.isArray(raw.gsl?.programs) ? raw.gsl.programs : DEFAULT_PROGRAMS_BUNDLE.gsl.programs,
+      programs: rawPrograms,
       incomingChapters: Array.isArray(raw.gsl?.incomingChapters)
         ? raw.gsl.incomingChapters
         : DEFAULT_PROGRAMS_BUNDLE.gsl.incomingChapters,
@@ -10217,6 +10630,10 @@ app.get('/api/system/export-backup', authMiddleware, (req, res) => {
       institutionalWork: readInstitutionalWorkBundle(),
       programs: readProgramsBundle(),
     },
+    bilingualTranslations: readJsonFile<BilingualContentBundle>(
+      BILINGUAL_CONTENT_FILE,
+      EMPTY_BILINGUAL_BUNDLE
+    ),
     media: readJsonFile(MEDIA_FILE, DEFAULT_MEDIA),
     inquiries: readJsonFile(INQUIRIES_FILE, []),
     auditLogs: readJsonFile(AUDIT_LOGS_FILE, DEFAULT_AUDIT_LOGS),
@@ -10235,10 +10652,576 @@ app.get('/api/system/export-backup', authMiddleware, (req, res) => {
 });
 
 // ==========================================
+// BILINGUAL LANGUAGE SYSTEM (EN / ID) ROUTES
+// ==========================================
+const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_I18N_VALUE_LENGTH = 25000;
+const MAX_I18N_ENTRIES = 2000;
+
+function isSafeKey(key: string): boolean {
+  return (
+    typeof key === 'string' &&
+    key.length > 0 &&
+    key.length <= 120 &&
+    !FORBIDDEN_OBJECT_KEYS.has(key)
+  );
+}
+
+function sanitizeFlatStringMap(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  let count = 0;
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (count >= MAX_I18N_ENTRIES) break;
+    if (!isSafeKey(key) || typeof val !== 'string') continue;
+    const trimmed = val.slice(0, MAX_I18N_VALUE_LENGTH);
+    if (trimmed.trim().length > 0) {
+      out[key] = trimmed;
+      count++;
+    }
+  }
+  return out;
+}
+
+function sanitizeCmsLangMap(
+  raw: unknown
+): Record<string, Record<string, Record<string, string>>> {
+  const out: Record<string, Record<string, Record<string, string>>> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  let totalFields = 0;
+
+  for (const [sectionKey, sectionVal] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isSafeKey(sectionKey) || !sectionVal || typeof sectionVal !== 'object' || Array.isArray(sectionVal)) {
+      continue;
+    }
+    const cleanSection: Record<string, Record<string, string>> = {};
+    for (const [recordId, recordVal] of Object.entries(sectionVal as Record<string, unknown>)) {
+      if (!isSafeKey(recordId) || !recordVal || typeof recordVal !== 'object' || Array.isArray(recordVal)) {
+        continue;
+      }
+      const cleanRecord: Record<string, string> = {};
+      for (const [fieldKey, fieldVal] of Object.entries(recordVal as Record<string, unknown>)) {
+        if (totalFields >= MAX_I18N_ENTRIES * 2) break;
+        if (!isSafeKey(fieldKey) || typeof fieldVal !== 'string') continue;
+        const clipped = fieldVal.slice(0, MAX_I18N_VALUE_LENGTH);
+        if (clipped.trim().length > 0) {
+          cleanRecord[fieldKey] = clipped;
+          totalFields++;
+        }
+      }
+      if (Object.keys(cleanRecord).length > 0) {
+        cleanSection[recordId] = cleanRecord;
+      }
+    }
+    if (Object.keys(cleanSection).length > 0) {
+      out[sectionKey] = cleanSection;
+    }
+  }
+  return out;
+}
+
+function sanitizeBilingualBundle(raw: unknown): BilingualContentBundle {
+  const input = (raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? raw
+    : {}) as Partial<BilingualContentBundle>;
+  const defaultLanguage: SupportedLanguage =
+    input.defaultLanguage === 'id' ? 'id' : 'en';
+
+  return {
+    defaultLanguage,
+    ui: {
+      en: sanitizeFlatStringMap(input.ui?.en),
+      id: sanitizeFlatStringMap(input.ui?.id),
+    },
+    cms: {
+      en: sanitizeCmsLangMap(input.cms?.en),
+      id: sanitizeCmsLangMap(input.cms?.id),
+    },
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function readBilingualBundle(): BilingualContentBundle {
+  const raw = readJsonFile<Partial<BilingualContentBundle>>(
+    BILINGUAL_CONTENT_FILE,
+    EMPTY_BILINGUAL_BUNDLE
+  );
+  return {
+    defaultLanguage: raw?.defaultLanguage === 'id' ? 'id' : 'en',
+    ui: {
+      en: raw?.ui?.en && typeof raw.ui.en === 'object' ? raw.ui.en : {},
+      id: raw?.ui?.id && typeof raw.ui.id === 'object' ? raw.ui.id : {},
+    },
+    cms: {
+      en: raw?.cms?.en && typeof raw.cms.en === 'object' ? raw.cms.en : {},
+      id: raw?.cms?.id && typeof raw.cms.id === 'object' ? raw.cms.id : {},
+    },
+    updatedAt: typeof raw?.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+  };
+}
+
+app.get('/api/i18n', (_req, res) => {
+  res.json(readBilingualBundle());
+});
+
+app.put('/api/i18n', authMiddleware, (req, res) => {
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    return res.status(400).json({ error: 'Invalid bilingual payload.' });
+  }
+  const session = getSessionFromReq(req);
+  const sanitized = sanitizeBilingualBundle(req.body);
+  writeJsonFile(BILINGUAL_CONTENT_FILE, sanitized);
+
+  appendAuditLog({
+    actorName: session?.displayName || session?.username || 'Administrator',
+    actorRole: session?.role || 'admin',
+    action: 'Updated Bilingual Translations (EN / ID)',
+    target: 'Bilingual Language System',
+    summary: `Saved bilingual overrides (default language: ${sanitized.defaultLanguage.toUpperCase()}).`,
+    publishingStatus: 'published',
+  });
+
+  res.json(sanitized);
+});
+
+app.patch('/api/i18n/cms', authMiddleware, (req, res) => {
+  const rawEntries = req.body?.entries;
+  if (!Array.isArray(rawEntries) || rawEntries.length === 0 || rawEntries.length > 250) {
+    return res.status(400).json({ error: 'Invalid bilingual entries payload.' });
+  }
+
+  const current = readBilingualBundle();
+  const next: BilingualContentBundle = {
+    defaultLanguage: current.defaultLanguage,
+    ui: {
+      en: { ...current.ui.en },
+      id: { ...current.ui.id },
+    },
+    cms: {
+      en: JSON.parse(JSON.stringify(current.cms.en || {})),
+      id: JSON.parse(JSON.stringify(current.cms.id || {})),
+    },
+    updatedAt: new Date().toISOString(),
+  };
+
+  const applyLangFields = (
+    lang: SupportedLanguage,
+    section: string,
+    recordId: string,
+    fieldsObj: unknown
+  ) => {
+    if (!fieldsObj || typeof fieldsObj !== 'object' || Array.isArray(fieldsObj)) return;
+    if (!next.cms[lang][section]) next.cms[lang][section] = {};
+    if (!next.cms[lang][section][recordId]) next.cms[lang][section][recordId] = {};
+
+    for (const [rawField, rawVal] of Object.entries(fieldsObj as Record<string, unknown>)) {
+      const field = typeof rawField === 'string' ? rawField.trim() : '';
+      if (!field || !isSafeKey(field) || typeof rawVal !== 'string') continue;
+      const cleaned = rawVal.slice(0, MAX_I18N_VALUE_LENGTH);
+      if (cleaned.trim().length > 0) {
+        next.cms[lang][section][recordId][field] = cleaned;
+      } else {
+        delete next.cms[lang][section][recordId][field];
+      }
+    }
+
+    if (Object.keys(next.cms[lang][section][recordId]).length === 0) {
+      delete next.cms[lang][section][recordId];
+    }
+    if (Object.keys(next.cms[lang][section]).length === 0) {
+      delete next.cms[lang][section];
+    }
+  };
+
+  for (const item of rawEntries) {
+    if (!item || typeof item !== 'object') continue;
+    const rawSection = (item as { section?: unknown }).section;
+    const rawRecordId = (item as { recordId?: unknown }).recordId;
+    const section = typeof rawSection === 'string' ? rawSection.trim() : '';
+    const recordId = typeof rawRecordId === 'string' ? rawRecordId.trim() : '';
+    if (!section || !recordId || !isSafeKey(section) || !isSafeKey(recordId)) continue;
+
+    applyLangFields('en', section, recordId, (item as { en?: unknown }).en);
+    applyLangFields('id', section, recordId, (item as { id?: unknown }).id);
+  }
+
+  const sanitized = sanitizeBilingualBundle(next);
+  writeJsonFile(BILINGUAL_CONTENT_FILE, sanitized);
+  res.json(sanitized);
+});
+
+app.post('/api/i18n/reset', authMiddleware, (req, res) => {
+  const session = getSessionFromReq(req);
+  const resetBundle: BilingualContentBundle = {
+    defaultLanguage: 'en',
+    ui: { en: {}, id: {} },
+    cms: { en: {}, id: {} },
+    updatedAt: new Date().toISOString(),
+  };
+  writeJsonFile(BILINGUAL_CONTENT_FILE, resetBundle);
+
+  appendAuditLog({
+    actorName: session?.displayName || session?.username || 'Administrator',
+    actorRole: session?.role || 'admin',
+    action: 'Reset Bilingual Overrides',
+    target: 'Bilingual Language System',
+    summary: 'Restored built-in English & Bahasa Indonesia default translations.',
+    publishingStatus: 'published',
+  });
+
+  res.json(resetBundle);
+});
+
+// ==========================================
+// WEBSITE MAINTENANCE MODE (PERSISTENT + HTTP 503 SEO)
+// ==========================================
+function isSafeMaintenanceAssetUrl(raw: string): boolean {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeMaintenanceConfig(
+  raw: Partial<MaintenanceModeConfig> | null | undefined,
+  fallback: MaintenanceModeConfig = DEFAULT_MAINTENANCE_CONFIG
+): MaintenanceModeConfig {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const styleVal =
+    input.illustration_style === 'custom_image' || input.illustration_style === 'default_svg'
+      ? input.illustration_style
+      : fallback.illustration_style;
+
+  const rawUrl =
+    input.illustration_url !== undefined
+      ? String(input.illustration_url || '').trim().slice(0, 1000)
+      : fallback.illustration_url;
+  const safeUrl = isSafeMaintenanceAssetUrl(rawUrl) ? rawUrl : fallback.illustration_url;
+
+  const rawRetry = Number(
+    input.retry_after_seconds !== undefined
+      ? input.retry_after_seconds
+      : fallback.retry_after_seconds
+  );
+  const retryAfterSeconds = Number.isFinite(rawRetry)
+    ? Math.max(60, Math.min(86400, Math.round(rawRetry)))
+    : 3600;
+
+  return {
+    enabled:
+      input.enabled !== undefined ? Boolean(input.enabled) : Boolean(fallback.enabled),
+    title_en:
+      (input.title_en !== undefined ? String(input.title_en) : fallback.title_en)
+        .trim()
+        .slice(0, 200) || DEFAULT_MAINTENANCE_CONFIG.title_en,
+    title_id:
+      (input.title_id !== undefined ? String(input.title_id) : fallback.title_id)
+        .trim()
+        .slice(0, 200) || DEFAULT_MAINTENANCE_CONFIG.title_id,
+    description_en:
+      (input.description_en !== undefined
+        ? String(input.description_en)
+        : fallback.description_en
+      )
+        .trim()
+        .slice(0, 2400) || DEFAULT_MAINTENANCE_CONFIG.description_en,
+    description_id:
+      (input.description_id !== undefined
+        ? String(input.description_id)
+        : fallback.description_id
+      )
+        .trim()
+        .slice(0, 2400) || DEFAULT_MAINTENANCE_CONFIG.description_id,
+    additional_info_en: (
+      input.additional_info_en !== undefined
+        ? String(input.additional_info_en)
+        : fallback.additional_info_en
+    )
+      .trim()
+      .slice(0, 1000),
+    additional_info_id: (
+      input.additional_info_id !== undefined
+        ? String(input.additional_info_id)
+        : fallback.additional_info_id
+    )
+      .trim()
+      .slice(0, 1000),
+    estimated_completion_en: (
+      input.estimated_completion_en !== undefined
+        ? String(input.estimated_completion_en)
+        : fallback.estimated_completion_en
+    )
+      .trim()
+      .slice(0, 240),
+    estimated_completion_id: (
+      input.estimated_completion_id !== undefined
+        ? String(input.estimated_completion_id)
+        : fallback.estimated_completion_id
+    )
+      .trim()
+      .slice(0, 240),
+    show_estimated_completion:
+      input.show_estimated_completion !== undefined
+        ? Boolean(input.show_estimated_completion)
+        : Boolean(fallback.show_estimated_completion),
+    footer_text:
+      (input.footer_text !== undefined ? String(input.footer_text) : fallback.footer_text)
+        .trim()
+        .slice(0, 200) || DEFAULT_MAINTENANCE_CONFIG.footer_text,
+    illustration_style: styleVal === 'custom_image' && !safeUrl ? 'default_svg' : styleVal,
+    illustration_url: safeUrl,
+    illustration_alt:
+      (input.illustration_alt !== undefined
+        ? String(input.illustration_alt)
+        : fallback.illustration_alt
+      )
+        .trim()
+        .slice(0, 240) || DEFAULT_MAINTENANCE_CONFIG.illustration_alt,
+    retry_after_seconds: retryAfterSeconds,
+    updated_at:
+      typeof input.updated_at === 'string' && input.updated_at.trim()
+        ? input.updated_at
+        : fallback.updated_at || new Date().toISOString(),
+  };
+}
+
+function readMaintenanceConfig(): MaintenanceModeConfig {
+  const raw = readJsonFile<Partial<MaintenanceModeConfig>>(
+    MAINTENANCE_CONFIG_FILE,
+    DEFAULT_MAINTENANCE_CONFIG
+  );
+  return sanitizeMaintenanceConfig(raw, DEFAULT_MAINTENANCE_CONFIG);
+}
+
+function escapeHtmlAttr(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function injectMaintenanceHeadMeta(html: string, maintenance: MaintenanceModeConfig): string {
+  const safeTitle = escapeHtmlAttr(`${maintenance.title_en} — WIJNA`);
+  const safeDesc = escapeHtmlAttr(
+    maintenance.description_en.replace(/\s+/g, ' ').trim().slice(0, 200)
+  );
+  let out = html.replace(/<html(\s|>)/i, '<html data-wijna-maintenance="true"$1');
+  if (/<meta\s+name=["']robots["']/i.test(out)) {
+    out = out.replace(
+      /<meta\s+name=["']robots["'][^>]*>/i,
+      '<meta name="robots" content="noindex, nofollow" />'
+    );
+  } else {
+    out = out.replace(
+      /<\/head>/i,
+      `  <meta name="robots" content="noindex, nofollow" />\n  <meta name="wijna-maintenance-title" content="${safeTitle}" />\n  <meta name="wijna-maintenance-desc" content="${safeDesc}" />\n</head>`
+    );
+  }
+  return out;
+}
+
+app.get('/api/maintenance', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.json(readMaintenanceConfig());
+});
+
+app.put('/api/maintenance', authMiddleware, (req, res) => {
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    return res.status(400).json({ error: 'Invalid maintenance configuration payload.' });
+  }
+  const current = readMaintenanceConfig();
+  const next = sanitizeMaintenanceConfig(
+    {
+      ...(req.body as Partial<MaintenanceModeConfig>),
+      updated_at: new Date().toISOString(),
+    },
+    current
+  );
+  writeJsonFile(MAINTENANCE_CONFIG_FILE, next);
+
+  const session = getSessionFromReq(req);
+  appendAuditLog({
+    actorName: session?.displayName || session?.username || 'Administrator',
+    actorRole: session?.role || 'admin',
+    action: next.enabled ? 'Enabled Website Maintenance Mode' : 'Updated Website Maintenance Settings',
+    target: 'Website Maintenance Mode',
+    summary: `Maintenance mode is now ${next.enabled ? 'ACTIVE (HTTP 503)' : 'DISABLED (Live)'}.`,
+    publishingStatus: next.enabled ? 'system' : 'published',
+  });
+
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  return res.json({ success: true, config: next });
+});
+
+app.post('/api/maintenance/upload-illustration', authMiddleware, async (req, res) => {
+  try {
+    const { fileName, mimeType, dataBase64 } = req.body as {
+      fileName?: string;
+      mimeType?: string;
+      dataBase64?: string;
+    };
+
+    if (!fileName || !dataBase64) {
+      return res.status(400).json({ error: 'File ilustrasi wajib dipilih terlebih dahulu.' });
+    }
+
+    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const cleanMime = String(mimeType || '').toLowerCase();
+    const extCheck = path.extname(fileName).toLowerCase();
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+
+    if (!allowedMimes.includes(cleanMime) && !allowedExts.includes(extCheck)) {
+      return res.status(400).json({
+        error: 'Format ilustrasi tidak didukung. Gunakan JPG, JPEG, PNG, atau WEBP.',
+      });
+    }
+
+    const cleanBase64 = dataBase64.replace(/^data:[^;]+;base64,/, '');
+    const originalBuffer = Buffer.from(cleanBase64, 'base64');
+    const originalSize = originalBuffer.length;
+
+    if (originalSize <= 0) {
+      return res.status(400).json({ error: 'File gambar kosong atau rusak.' });
+    }
+    if (originalSize > 10 * 1024 * 1024) {
+      return res.status(400).json({
+        error: 'Ukuran file melebihi batas maksimal 10 MB.',
+      });
+    }
+
+    const { data: optimizedBuffer, info } = await sharp(originalBuffer)
+      .rotate()
+      .resize({
+        width: 1400,
+        height: 1000,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 82, effort: 4 })
+      .toBuffer({ resolveWithObject: true });
+
+    const safeBase =
+      path
+        .basename(fileName, path.extname(fileName))
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+        .slice(0, 60) || 'maintenance-illustration';
+
+    const outFileName = `maintenance-${Date.now()}-${safeBase}.webp`;
+    const resolvedUploadsDir = path.resolve(UPLOADS_DIR);
+    const outPath = path.resolve(resolvedUploadsDir, outFileName);
+    if (!outPath.startsWith(resolvedUploadsDir + path.sep)) {
+      return res.status(400).json({ error: 'Invalid upload file path.' });
+    }
+
+    fs.writeFileSync(outPath, optimizedBuffer);
+    const imageUrl = `/uploads/${outFileName}`;
+
+    // Register in central Media Library
+    const existingMedia = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
+    const mediaRecord: MediaItem = {
+      id: `media-maint-${Date.now().toString(36)}`,
+      name: outFileName,
+      url: imageUrl,
+      mimeType: 'image/webp',
+      sizeBytes: optimizedBuffer.length,
+      width: info.width || 1200,
+      height: info.height || 800,
+      altText: 'WIJNA Website Maintenance Illustration',
+      caption: 'Uploaded via Website Maintenance Manager',
+      category: 'Organization Branding',
+      uploadedAt: new Date().toISOString(),
+      usedIn: [{ type: 'maintenance', title: 'Website Maintenance Page', id: 'maintenance' }],
+    };
+    writeJsonFile(MEDIA_FILE, [mediaRecord, ...existingMedia]);
+
+    return res.json({
+      success: true,
+      image: {
+        image_url: imageUrl,
+        image_original_name: fileName,
+        image_size_original: originalSize,
+        image_size_optimized: optimizedBuffer.length,
+        image_width: info.width || 1200,
+        image_height: info.height || 800,
+        format: 'webp',
+      },
+    });
+  } catch (err) {
+    console.error('Maintenance illustration upload failed:', err);
+    return res.status(500).json({ error: 'Gagal memproses gambar ilustrasi maintenance.' });
+  }
+});
+
+// ==========================================
 // VITE MIDDLEWARE & SERVER BOOTSTRAP
 // ==========================================
+const SEED_STORAGE_FILES: Array<{ filePath: string; defaultValue: unknown }> = [
+  { filePath: HOMEPAGE_FILE, defaultValue: DEFAULT_HOMEPAGE_CONTENT },
+  { filePath: DRAFT_HOMEPAGE_FILE, defaultValue: DEFAULT_HOMEPAGE_CONTENT },
+  { filePath: PAGES_FILE, defaultValue: DEFAULT_PAGES },
+  { filePath: MEDIA_FILE, defaultValue: DEFAULT_MEDIA },
+  { filePath: LABELS_FILE, defaultValue: DEFAULT_STORY_LABELS },
+  { filePath: PROJECTS_FILE, defaultValue: DEFAULT_PROJECTS },
+  { filePath: SESSIONS_FILE, defaultValue: {} },
+  { filePath: ADMINS_FILE, defaultValue: DEFAULT_ADMIN_ACCOUNTS },
+  { filePath: REVISIONS_FILE, defaultValue: DEFAULT_REVISIONS },
+  { filePath: AUDIT_LOGS_FILE, defaultValue: DEFAULT_AUDIT_LOGS },
+  { filePath: NAVIGATION_MENUS_FILE, defaultValue: DEFAULT_NAVIGATION_MENUS },
+  { filePath: HERO_SECTIONS_FILE, defaultValue: DEFAULT_HERO_SECTIONS },
+  { filePath: WEBSITE_IDENTITY_FILE, defaultValue: DEFAULT_WEBSITE_IDENTITY },
+  { filePath: IMPACT_THEMATIC_FILE, defaultValue: DEFAULT_IMPACT_THEMATIC_BUNDLE },
+  { filePath: STORIES_FILE, defaultValue: DEFAULT_STORIES },
+  {
+    filePath: FEATURED_STORIES_CONFIG_FILE,
+    defaultValue: {
+      section: DEFAULT_FEATURED_STORIES_BUNDLE.section,
+      featured_stories: DEFAULT_FEATURED_STORIES_BUNDLE.featured_stories,
+    },
+  },
+  { filePath: COMMUNITY_VOICES_FILE, defaultValue: DEFAULT_COMMUNITY_VOICES },
+  { filePath: COMMUNITY_VOICES_CONFIG_FILE, defaultValue: DEFAULT_COMMUNITY_VOICES_SECTION },
+  { filePath: IMPACT_PROJECTS_SECTION_FILE, defaultValue: DEFAULT_IMPACT_PROJECTS_SECTION },
+  { filePath: STRATEGIC_PILLARS_FILE, defaultValue: DEFAULT_STRATEGIC_PILLARS },
+  { filePath: FOOTER_SETTINGS_FILE, defaultValue: DEFAULT_FOOTER_SETTINGS },
+  { filePath: FOOTER_EXPLORE_MENUS_FILE, defaultValue: DEFAULT_FOOTER_EXPLORE_MENUS },
+  { filePath: FOOTER_CONTACTS_FILE, defaultValue: DEFAULT_FOOTER_CONTACTS },
+  { filePath: ORGANIZATION_LOCATIONS_FILE, defaultValue: DEFAULT_ORGANIZATION_LOCATIONS },
+  { filePath: VOLUNTEERS_FILE, defaultValue: DEFAULT_VOLUNTEERS },
+  { filePath: VOLUNTEER_STATS_FILE, defaultValue: DEFAULT_VOLUNTEER_STATS },
+  { filePath: VOLUNTEER_SECTION_SETTINGS_FILE, defaultValue: DEFAULT_VOLUNTEER_SECTION_SETTINGS },
+  { filePath: OUR_TEAM_SETTINGS_FILE, defaultValue: DEFAULT_OUR_TEAM_SETTINGS },
+  { filePath: OUR_TEAM_MEMBERS_FILE, defaultValue: DEFAULT_TEAM_MEMBERS },
+  { filePath: INQUIRIES_FILE, defaultValue: [] },
+  { filePath: PARTNERS_BUNDLE_FILE, defaultValue: DEFAULT_PARTNERS_BUNDLE },
+  { filePath: POLICIES_BUNDLE_FILE, defaultValue: DEFAULT_POLICIES_BUNDLE },
+  { filePath: INSTITUTIONAL_WORK_FILE, defaultValue: DEFAULT_INSTITUTIONAL_WORK_BUNDLE },
+  { filePath: PROGRAMS_BUNDLE_FILE, defaultValue: DEFAULT_PROGRAMS_BUNDLE },
+  { filePath: BILINGUAL_CONTENT_FILE, defaultValue: EMPTY_BILINGUAL_BUNDLE },
+  { filePath: MAINTENANCE_CONFIG_FILE, defaultValue: DEFAULT_MAINTENANCE_CONFIG },
+];
+
 async function startServer() {
+  // Hydrate persistent MySQL database (when configured on Hostinger) or local persistent JSON store
+  await storageEngine.init(SEED_STORAGE_FILES);
+  activeSessions = readJsonFile<Record<string, SessionRecord>>(SESSIONS_FILE, {});
+
+  // Return JSON 404 for unknown API endpoints instead of falling through to SPA HTML
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
+    // Dynamic dev-only import so production builds on Hostinger never require vite
+    const { createServer: createViteServer } = await import('vite');
     const vitePromise = createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -10246,15 +11229,46 @@ async function startServer() {
     app.use(async (req, res, next) => {
       try {
         const vite = await vitePromise;
+        const isHtmlNavigation =
+          req.method === 'GET' &&
+          !req.path.startsWith('/api') &&
+          !req.path.startsWith('/@') &&
+          !req.path.startsWith('/src/') &&
+          !req.path.startsWith('/node_modules/') &&
+          !req.path.startsWith('/uploads/') &&
+          !req.path.startsWith('/assets/') &&
+          !req.path.startsWith('/branding/') &&
+          !req.path.startsWith('/admin') &&
+          !/\.[a-zA-Z0-9]{1,8}$/.test(req.path);
+
+        if (isHtmlNavigation && !getSessionFromReq(req)) {
+          const maintenance = readMaintenanceConfig();
+          if (maintenance.enabled) {
+            const indexPath = path.resolve(process.cwd(), 'index.html');
+            if (fs.existsSync(indexPath)) {
+              const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+              const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+              const maintenanceHtml = injectMaintenanceHeadMeta(transformed, maintenance);
+              res.status(503);
+              res.setHeader('Content-Type', 'text/html; charset=utf-8');
+              res.setHeader('Retry-After', String(maintenance.retry_after_seconds || 3600));
+              res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+              res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+              return res.send(maintenanceHtml);
+            }
+          }
+        }
+
         vite.middlewares(req, res, next);
       } catch (err) {
         next(err);
       }
     });
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = path.resolve(process.cwd(), 'dist');
     app.use(
       express.static(distPath, {
+        index: false,
         etag: true,
         setHeaders: (res, filePath) => {
           if (filePath.includes(`${path.sep}assets${path.sep}`)) {
@@ -10267,21 +11281,74 @@ async function startServer() {
         },
       })
     );
+
+    // Do not serve index.html for missing static assets or uploaded media files
+    app.use(['/uploads', '/assets', '/branding'], (_req, res) => {
+      res.status(404).send('Asset not found.');
+    });
+
     app.get('*', (req, res) => {
+      const indexHtml = path.join(distPath, 'index.html');
+      if (!fs.existsSync(indexHtml)) {
+        return res
+          .status(503)
+          .send('Frontend production build missing. Run "npm run build" before starting the server.');
+      }
+
+      const maintenance = readMaintenanceConfig();
+      const isAdminPath = req.path === '/admin' || req.path.startsWith('/admin/');
+      const isAdminAuthenticated = Boolean(getSessionFromReq(req));
+
+      if (maintenance.enabled && !isAdminPath && !isAdminAuthenticated) {
+        const rawHtml = fs.readFileSync(indexHtml, 'utf-8');
+        const maintenanceHtml = injectMaintenanceHeadMeta(rawHtml, maintenance);
+        res.status(503);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Retry-After', String(maintenance.retry_after_seconds || 3600));
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        return res.send(maintenanceHtml);
+      }
+
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(distPath, 'index.html'));
+      return res.sendFile(indexHtml);
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`WIJNA Backend & CMS Server running on http://0.0.0.0:${PORT}`);
-  });
+  const onListening = () => {
+    const diag = storageEngine.getDiagnostics();
+    const bindLabel = typeof PORT === 'number' ? `http://0.0.0.0:${PORT}` : `socket ${PORT}`;
+    console.log(
+      `WIJNA Server running on ${bindLabel} [env=${process.env.NODE_ENV || 'development'}, storage=${diag.mode}]`
+    );
+  };
+
+  const server =
+    typeof PORT === 'number'
+      ? app.listen(PORT, '0.0.0.0', onListening)
+      : app.listen(PORT, onListening);
 
   server.on('error', (err: any) => {
     console.error('Server listen error:', err);
   });
+
+  const handleShutdown = async (signal: string) => {
+    console.log(`Received ${signal}. Flushing database writes and shutting down gracefully...`);
+    server.close(async () => {
+      await storageEngine.shutdown();
+      process.exit(0);
+    });
+    setTimeout(async () => {
+      await storageEngine.shutdown();
+      process.exit(0);
+    }, 8000).unref();
+  };
+
+  process.once('SIGTERM', () => void handleShutdown('SIGTERM'));
+  process.once('SIGINT', () => void handleShutdown('SIGINT'));
 }
 
 startServer().catch((err) => {
   console.error('Fatal error starting WIJNA server:', err);
+  process.exit(1);
 });

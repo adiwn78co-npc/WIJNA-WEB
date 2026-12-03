@@ -24,6 +24,10 @@ import {
   TeamMemberStatus,
   TeamPhotoFitMode,
 } from '../../types/cms';
+import { HERO_FOCAL_PRESETS, getHeroFocalImageClasses } from '../../utils/heroFocal';
+import { useLanguage } from '../../context/LanguageContext';
+import { ImageProportionGuide } from './ImageProportionGuide';
+import { BilingualField } from './BilingualField';
 
 type ManagerTab = 'members' | 'settings';
 
@@ -67,6 +71,8 @@ export const OurTeamManager: React.FC = () => {
     deleteTeamMemberRecord,
   } = useCms();
 
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
+
   const [activeTab, setActiveTab] = useState<ManagerTab>('members');
   const [groupFilter, setGroupFilter] = useState<'all' | TeamMemberGroup>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | TeamMemberStatus>('all');
@@ -75,11 +81,36 @@ export const OurTeamManager: React.FC = () => {
   const [settingsDraft, setSettingsDraft] = useState<OurTeamSettingsRecord>(
     ourTeamBundle.settings
   );
+  const [settingsIdDraft, setSettingsIdDraft] = useState(() => ({
+    hero_eyebrow: getCmsIdField('team', 'settings', 'hero_eyebrow'),
+    hero_title: getCmsIdField('team', 'settings', 'hero_title'),
+    hero_description: getCmsIdField('team', 'settings', 'hero_description'),
+    leadership_label: getCmsIdField('team', 'settings', 'leadership_label'),
+    leadership_heading: getCmsIdField('team', 'settings', 'leadership_heading'),
+    leadership_description: getCmsIdField('team', 'settings', 'leadership_description'),
+    core_staff_label: getCmsIdField('team', 'settings', 'core_staff_label'),
+    core_staff_heading: getCmsIdField('team', 'settings', 'core_staff_heading'),
+    core_staff_description: getCmsIdField('team', 'settings', 'core_staff_description'),
+    board_label: getCmsIdField('team', 'settings', 'board_label'),
+    board_heading: getCmsIdField('team', 'settings', 'board_heading'),
+    board_description: getCmsIdField('team', 'settings', 'board_description'),
+    cta_eyebrow: getCmsIdField('team', 'settings', 'cta_eyebrow'),
+    cta_title: getCmsIdField('team', 'settings', 'cta_title'),
+    cta_description: getCmsIdField('team', 'settings', 'cta_description'),
+    cta_primary_text: getCmsIdField('team', 'settings', 'cta_primary_text'),
+    cta_secondary_text: getCmsIdField('team', 'settings', 'cta_secondary_text'),
+  }));
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [memberDraft, setMemberDraft] = useState<Partial<TeamMemberRecord>>(EMPTY_MEMBER_FORM);
+  const [memberIdDraft, setMemberIdDraft] = useState({
+    role: '',
+    focus_area: '',
+    bio: '',
+    quote: '',
+  });
   const [isSavingMember, setIsSavingMember] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
@@ -95,7 +126,26 @@ export const OurTeamManager: React.FC = () => {
 
   useEffect(() => {
     setSettingsDraft(ourTeamBundle.settings);
-  }, [ourTeamBundle.settings]);
+    setSettingsIdDraft({
+      hero_eyebrow: getCmsIdField('team', 'settings', 'hero_eyebrow'),
+      hero_title: getCmsIdField('team', 'settings', 'hero_title'),
+      hero_description: getCmsIdField('team', 'settings', 'hero_description'),
+      leadership_label: getCmsIdField('team', 'settings', 'leadership_label'),
+      leadership_heading: getCmsIdField('team', 'settings', 'leadership_heading'),
+      leadership_description: getCmsIdField('team', 'settings', 'leadership_description'),
+      core_staff_label: getCmsIdField('team', 'settings', 'core_staff_label'),
+      core_staff_heading: getCmsIdField('team', 'settings', 'core_staff_heading'),
+      core_staff_description: getCmsIdField('team', 'settings', 'core_staff_description'),
+      board_label: getCmsIdField('team', 'settings', 'board_label'),
+      board_heading: getCmsIdField('team', 'settings', 'board_heading'),
+      board_description: getCmsIdField('team', 'settings', 'board_description'),
+      cta_eyebrow: getCmsIdField('team', 'settings', 'cta_eyebrow'),
+      cta_title: getCmsIdField('team', 'settings', 'cta_title'),
+      cta_description: getCmsIdField('team', 'settings', 'cta_description'),
+      cta_primary_text: getCmsIdField('team', 'settings', 'cta_primary_text'),
+      cta_secondary_text: getCmsIdField('team', 'settings', 'cta_secondary_text'),
+    });
+  }, [ourTeamBundle.settings, getCmsIdField]);
 
   const sortedMembers = useMemo(() => {
     return [...(ourTeamBundle.members || [])].sort(
@@ -124,6 +174,7 @@ export const OurTeamManager: React.FC = () => {
       group: groupFilter === 'all' ? 'core_staff' : groupFilter,
       display_order: sortedMembers.length + 1,
     });
+    setMemberIdDraft({ role: '', focus_area: '', bio: '', quote: '' });
     setIsEditorOpen(true);
     setFeedback(null);
   };
@@ -131,6 +182,12 @@ export const OurTeamManager: React.FC = () => {
   const openEditForm = (member: TeamMemberRecord) => {
     setEditingMemberId(member.id);
     setMemberDraft({ ...member });
+    setMemberIdDraft({
+      role: getCmsIdField('team', member.id, 'role'),
+      focus_area: getCmsIdField('team', member.id, 'focus_area'),
+      bio: getCmsIdField('team', member.id, 'bio'),
+      quote: getCmsIdField('team', member.id, 'quote'),
+    });
     setIsEditorOpen(true);
     setFeedback(null);
   };
@@ -237,13 +294,34 @@ export const OurTeamManager: React.FC = () => {
         : await createTeamMemberRecord(payload);
 
       if (res.success) {
+        const savedId = editingMemberId || res.member?.id;
+        if (savedId) {
+          await patchCmsTranslations([
+            {
+              section: 'team',
+              recordId: savedId,
+              en: {
+                role: cleanRole,
+                focus_area: String(memberDraft.focus_area || '').trim(),
+                bio: String(memberDraft.bio || '').trim(),
+                quote: String(memberDraft.quote || '').trim(),
+              },
+              id: {
+                role: memberIdDraft.role.trim(),
+                focus_area: memberIdDraft.focus_area.trim(),
+                bio: memberIdDraft.bio.trim(),
+                quote: memberIdDraft.quote.trim(),
+              },
+            },
+          ]);
+        }
         setIsEditorOpen(false);
         setEditingMemberId(null);
         setFeedback({
           type: 'success',
           message: editingMemberId
-            ? `Profil "${cleanName}" berhasil diperbarui.`
-            : `Anggota tim "${cleanName}" berhasil ditambahkan.`,
+            ? `Profil "${cleanName}" (EN & ID) berhasil diperbarui.`
+            : `Anggota tim "${cleanName}" (EN & ID) berhasil ditambahkan.`,
         });
       } else {
         setFeedback({
@@ -304,9 +382,35 @@ export const OurTeamManager: React.FC = () => {
     try {
       const res = await saveOurTeamSection({ settings: settingsDraft });
       if (res.success) {
+        await patchCmsTranslations([
+          {
+            section: 'team',
+            recordId: 'settings',
+            en: {
+              hero_eyebrow: settingsDraft.hero_eyebrow,
+              hero_title: settingsDraft.hero_title,
+              hero_description: settingsDraft.hero_description,
+              leadership_label: settingsDraft.leadership_label,
+              leadership_heading: settingsDraft.leadership_heading,
+              leadership_description: settingsDraft.leadership_description,
+              core_staff_label: settingsDraft.core_staff_label,
+              core_staff_heading: settingsDraft.core_staff_heading,
+              core_staff_description: settingsDraft.core_staff_description,
+              board_label: settingsDraft.board_label,
+              board_heading: settingsDraft.board_heading,
+              board_description: settingsDraft.board_description,
+              cta_eyebrow: settingsDraft.cta_eyebrow,
+              cta_title: settingsDraft.cta_title,
+              cta_description: settingsDraft.cta_description,
+              cta_primary_text: settingsDraft.cta_primary_text,
+              cta_secondary_text: settingsDraft.cta_secondary_text,
+            },
+            id: { ...settingsIdDraft },
+          },
+        ]);
         setFeedback({
           type: 'success',
-          message: 'Pengaturan halaman Our Team berhasil disimpan dan dipublikasikan.',
+          message: 'Pengaturan halaman Our Team (EN & ID) berhasil disimpan dan dipublikasikan.',
         });
       } else {
         setFeedback({
@@ -447,41 +551,34 @@ export const OurTeamManager: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* Left Form Fields */}
                 <div className="lg:col-span-7 space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 mb-1">
-                        Nama Lengkap *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={160}
-                        value={memberDraft.name || ''}
-                        onChange={(e) =>
-                          setMemberDraft((prev) => ({ ...prev, name: e.target.value }))
-                        }
-                        placeholder="Contoh: Fuad Jamil"
-                        className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-stone-700 mb-1">
-                        Jabatan / Peran *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={180}
-                        value={memberDraft.role || ''}
-                        onChange={(e) =>
-                          setMemberDraft((prev) => ({ ...prev, role: e.target.value }))
-                        }
-                        placeholder="Contoh: Executive Director"
-                        className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F]"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      Nama Lengkap *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={160}
+                      value={memberDraft.name || ''}
+                      onChange={(e) =>
+                        setMemberDraft((prev) => ({ ...prev, name: e.target.value }))
+                      }
+                      placeholder="Contoh: Fuad Jamil"
+                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F]"
+                    />
                   </div>
+
+                  <BilingualField
+                    label="Jabatan / Peran (Role)"
+                    requiredEn
+                    compact
+                    valueId={memberIdDraft.role}
+                    valueEn={memberDraft.role || ''}
+                    onChangeId={(val) => setMemberIdDraft((prev) => ({ ...prev, role: val }))}
+                    onChangeEn={(val) => setMemberDraft((prev) => ({ ...prev, role: val }))}
+                    placeholderId="Contoh: Direktur Eksekutif"
+                    placeholderEn="Example: Executive Director"
+                  />
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
@@ -537,53 +634,44 @@ export const OurTeamManager: React.FC = () => {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Fokus Program / Keahlian
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={240}
-                      value={memberDraft.focus_area || ''}
-                      onChange={(e) =>
-                        setMemberDraft((prev) => ({ ...prev, focus_area: e.target.value }))
-                      }
-                      placeholder="Contoh: Interfaith Peacebuilding & Safeguarding"
-                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F]"
-                    />
-                  </div>
+                  <BilingualField
+                    label="Fokus Program / Keahlian (Focus Area)"
+                    compact
+                    valueId={memberIdDraft.focus_area}
+                    valueEn={memberDraft.focus_area || ''}
+                    onChangeId={(val) =>
+                      setMemberIdDraft((prev) => ({ ...prev, focus_area: val }))
+                    }
+                    onChangeEn={(val) =>
+                      setMemberDraft((prev) => ({ ...prev, focus_area: val }))
+                    }
+                    placeholderId="Contoh: Perdamaian Lintas Iman & Perlindungan"
+                    placeholderEn="Example: Interfaith Peacebuilding & Safeguarding"
+                  />
 
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Biografi Singkat (ditampilkan saat kartu diklik)
-                    </label>
-                    <textarea
-                      rows={3}
-                      maxLength={2400}
-                      value={memberDraft.bio || ''}
-                      onChange={(e) =>
-                        setMemberDraft((prev) => ({ ...prev, bio: e.target.value }))
-                      }
-                      placeholder="Ringkasan pengalaman pendampingan komunitas..."
-                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F]"
-                    />
-                  </div>
+                  <BilingualField
+                    label="Biografi Singkat (ditampilkan saat kartu diklik)"
+                    multiline
+                    rows={3}
+                    compact
+                    valueId={memberIdDraft.bio}
+                    valueEn={memberDraft.bio || ''}
+                    onChangeId={(val) => setMemberIdDraft((prev) => ({ ...prev, bio: val }))}
+                    onChangeEn={(val) => setMemberDraft((prev) => ({ ...prev, bio: val }))}
+                    placeholderId="Ringkasan pengalaman pendampingan komunitas (Bahasa Indonesia)..."
+                    placeholderEn="Summary of community accompaniment experience (English)..."
+                  />
 
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Kutipan Refleksi (Opsional)
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={600}
-                      value={memberDraft.quote || ''}
-                      onChange={(e) =>
-                        setMemberDraft((prev) => ({ ...prev, quote: e.target.value }))
-                      }
-                      placeholder="Kalimat refleksi pendampingan..."
-                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F]"
-                    />
-                  </div>
+                  <BilingualField
+                    label="Kutipan Refleksi (Opsional)"
+                    compact
+                    valueId={memberIdDraft.quote}
+                    valueEn={memberDraft.quote || ''}
+                    onChangeId={(val) => setMemberIdDraft((prev) => ({ ...prev, quote: val }))}
+                    onChangeEn={(val) => setMemberDraft((prev) => ({ ...prev, quote: val }))}
+                    placeholderId="Kalimat refleksi pendampingan (Bahasa Indonesia)..."
+                    placeholderEn="Reflection quote (English)..."
+                  />
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
@@ -619,11 +707,36 @@ export const OurTeamManager: React.FC = () => {
                         }
                         className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F]"
                       >
-                        <option value="bottom-center">Bottom Center</option>
-                        <option value="center">Center</option>
-                        <option value="top-center">Top Center</option>
+                        {HERO_FOCAL_PRESETS.map((preset) => (
+                          <option key={preset.value} value={preset.value}>
+                            {preset.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
+
+                    {memberDraft.image_url && (
+                      <div className="sm:col-span-2 pt-1">
+                        <ImageProportionGuide
+                          src={memberDraft.image_url}
+                          alt={memberDraft.image_alt || memberDraft.name || 'Preview foto tim'}
+                          aspectClass="aspect-[520/580]"
+                          ratioLabel="Potret Tim 9:10"
+                          objectFit={memberDraft.photo_fit === 'cover' ? 'cover' : 'contain'}
+                          focalPosition={memberDraft.focal_position || 'top-center'}
+                          onFocalChange={
+                            memberDraft.photo_fit === 'cover'
+                              ? (next) =>
+                                  setMemberDraft((prev) => ({
+                                    ...prev,
+                                    focal_position: next,
+                                  }))
+                              : undefined
+                          }
+                          compact
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <label className="block text-xs font-bold text-stone-700 mb-1">
@@ -644,6 +757,22 @@ export const OurTeamManager: React.FC = () => {
                         <option value="archived">Archived</option>
                       </select>
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      Alt Text Foto (Aksesibilitas &amp; SEO)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={240}
+                      value={memberDraft.image_alt || ''}
+                      onChange={(e) =>
+                        setMemberDraft((prev) => ({ ...prev, image_alt: e.target.value }))
+                      }
+                      placeholder="Contoh: Potret Fuad Jamil, Executive Director WIJNA"
+                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F]"
+                    />
                   </div>
                 </div>
 
@@ -686,11 +815,11 @@ export const OurTeamManager: React.FC = () => {
                         {memberDraft.image_url ? (
                           <img
                             src={memberDraft.image_url}
-                            alt={memberDraft.name || 'Preview'}
+                            alt={memberDraft.image_alt || memberDraft.name || 'Preview'}
                             referrerPolicy="no-referrer"
                             className={`w-full h-full ${
                               memberDraft.photo_fit === 'cover'
-                                ? 'object-cover object-top'
+                                ? `object-cover ${getHeroFocalImageClasses(memberDraft.focal_position || 'top-center')}`
                                 : 'object-contain object-bottom'
                             } transition-all duration-200 ${
                               previewHoverSim ? 'grayscale-0' : 'grayscale contrast-[1.03]'
@@ -849,9 +978,13 @@ export const OurTeamManager: React.FC = () => {
                         <div className="w-14 h-16 rounded-md bg-white border border-stone-200 overflow-hidden shrink-0 flex items-end justify-center relative">
                           <img
                             src={member.image_url}
-                            alt={member.name}
+                            alt={member.image_alt || member.name}
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-contain object-bottom"
+                            className={`w-full h-full ${
+                              member.photo_fit === 'cover'
+                                ? `object-cover ${getHeroFocalImageClasses(member.focal_position || 'top-center')}`
+                                : 'object-contain object-bottom'
+                            }`}
                            loading="lazy" decoding="async" />
                           <span className="absolute bottom-0 inset-x-0 h-1 bg-[#F8B416]" />
                         </div>
@@ -958,50 +1091,44 @@ export const OurTeamManager: React.FC = () => {
             <h2 className="font-sans text-base font-extrabold text-[#221F1F] pb-2 border-b border-stone-200">
               1. Masthead Halaman Our Team
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">
-                  Label Eyebrow Masthead
-                </label>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={settingsDraft.hero_eyebrow}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, hero_eyebrow: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs text-[#221F1F]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">
-                  Judul Utama Masthead
-                </label>
-                <input
-                  type="text"
-                  maxLength={220}
-                  value={settingsDraft.hero_title}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, hero_title: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs text-[#221F1F]"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Deskripsi Pengantar Masthead
-              </label>
-              <textarea
-                rows={3}
-                maxLength={900}
-                value={settingsDraft.hero_description}
-                onChange={(e) =>
-                  setSettingsDraft((prev) => ({ ...prev, hero_description: e.target.value }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs text-[#221F1F]"
-              />
-            </div>
+            <BilingualField
+              label="Label Eyebrow Masthead"
+              compact
+              valueId={settingsIdDraft.hero_eyebrow}
+              valueEn={settingsDraft.hero_eyebrow}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_eyebrow: val }))
+              }
+              onChangeEn={(val) =>
+                setSettingsDraft((prev) => ({ ...prev, hero_eyebrow: val }))
+              }
+            />
+            <BilingualField
+              label="Judul Utama Masthead"
+              compact
+              valueId={settingsIdDraft.hero_title}
+              valueEn={settingsDraft.hero_title}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_title: val }))
+              }
+              onChangeEn={(val) =>
+                setSettingsDraft((prev) => ({ ...prev, hero_title: val }))
+              }
+            />
+            <BilingualField
+              label="Deskripsi Pengantar Masthead"
+              multiline
+              rows={3}
+              compact
+              valueId={settingsIdDraft.hero_description}
+              valueEn={settingsDraft.hero_description}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_description: val }))
+              }
+              onChangeEn={(val) =>
+                setSettingsDraft((prev) => ({ ...prev, hero_description: val }))
+              }
+            />
           </div>
 
           {/* Section Headings */}
@@ -1010,112 +1137,130 @@ export const OurTeamManager: React.FC = () => {
               2. Judul Bagian Departemen
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="space-y-4">
               <div className="p-4 rounded-lg border border-stone-200 space-y-3">
                 <div className="text-xs font-bold text-[#165B68]">Bagian Leadership</div>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={settingsDraft.leadership_label}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, leadership_label: e.target.value }))
+                <BilingualField
+                  label="Kicker Label"
+                  compact
+                  valueId={settingsIdDraft.leadership_label}
+                  valueEn={settingsDraft.leadership_label}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, leadership_label: val }))
                   }
-                  placeholder="Kicker label"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs"
-                />
-                <input
-                  type="text"
-                  maxLength={160}
-                  value={settingsDraft.leadership_heading}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, leadership_heading: e.target.value }))
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, leadership_label: val }))
                   }
-                  placeholder="Heading"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs font-bold"
                 />
-                <textarea
+                <BilingualField
+                  label="Heading"
+                  compact
+                  valueId={settingsIdDraft.leadership_heading}
+                  valueEn={settingsDraft.leadership_heading}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, leadership_heading: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, leadership_heading: val }))
+                  }
+                />
+                <BilingualField
+                  label="Deskripsi Singkat"
+                  multiline
                   rows={2}
-                  maxLength={600}
-                  value={settingsDraft.leadership_description}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({
-                      ...prev,
-                      leadership_description: e.target.value,
-                    }))
+                  compact
+                  valueId={settingsIdDraft.leadership_description}
+                  valueEn={settingsDraft.leadership_description}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, leadership_description: val }))
                   }
-                  placeholder="Deskripsi singkat"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs"
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, leadership_description: val }))
+                  }
                 />
               </div>
 
               <div className="p-4 rounded-lg border border-stone-200 space-y-3">
                 <div className="text-xs font-bold text-[#165B68]">Bagian Core Staff</div>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={settingsDraft.core_staff_label}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, core_staff_label: e.target.value }))
+                <BilingualField
+                  label="Kicker Label"
+                  compact
+                  valueId={settingsIdDraft.core_staff_label}
+                  valueEn={settingsDraft.core_staff_label}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, core_staff_label: val }))
                   }
-                  placeholder="Kicker label"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs"
-                />
-                <input
-                  type="text"
-                  maxLength={160}
-                  value={settingsDraft.core_staff_heading}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, core_staff_heading: e.target.value }))
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, core_staff_label: val }))
                   }
-                  placeholder="Heading"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs font-bold"
                 />
-                <textarea
+                <BilingualField
+                  label="Heading"
+                  compact
+                  valueId={settingsIdDraft.core_staff_heading}
+                  valueEn={settingsDraft.core_staff_heading}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, core_staff_heading: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, core_staff_heading: val }))
+                  }
+                />
+                <BilingualField
+                  label="Deskripsi Singkat"
+                  multiline
                   rows={2}
-                  maxLength={600}
-                  value={settingsDraft.core_staff_description}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({
-                      ...prev,
-                      core_staff_description: e.target.value,
-                    }))
+                  compact
+                  valueId={settingsIdDraft.core_staff_description}
+                  valueEn={settingsDraft.core_staff_description}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, core_staff_description: val }))
                   }
-                  placeholder="Deskripsi singkat"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs"
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, core_staff_description: val }))
+                  }
                 />
               </div>
 
               <div className="p-4 rounded-lg border border-stone-200 space-y-3">
                 <div className="text-xs font-bold text-[#165B68]">Bagian Board &amp; Advisors</div>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={settingsDraft.board_label}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, board_label: e.target.value }))
+                <BilingualField
+                  label="Kicker Label"
+                  compact
+                  valueId={settingsIdDraft.board_label}
+                  valueEn={settingsDraft.board_label}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, board_label: val }))
                   }
-                  placeholder="Kicker label"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs"
-                />
-                <input
-                  type="text"
-                  maxLength={160}
-                  value={settingsDraft.board_heading}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, board_heading: e.target.value }))
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, board_label: val }))
                   }
-                  placeholder="Heading"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs font-bold"
                 />
-                <textarea
+                <BilingualField
+                  label="Heading"
+                  compact
+                  valueId={settingsIdDraft.board_heading}
+                  valueEn={settingsDraft.board_heading}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, board_heading: val }))
+                  }
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, board_heading: val }))
+                  }
+                />
+                <BilingualField
+                  label="Deskripsi Singkat"
+                  multiline
                   rows={2}
-                  maxLength={600}
-                  value={settingsDraft.board_description}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, board_description: e.target.value }))
+                  compact
+                  valueId={settingsIdDraft.board_description}
+                  valueEn={settingsDraft.board_description}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, board_description: val }))
                   }
-                  placeholder="Deskripsi singkat"
-                  className="w-full px-3 py-1.5 rounded border border-stone-300 text-xs"
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, board_description: val }))
+                  }
                 />
               </div>
             </div>
@@ -1126,57 +1271,59 @@ export const OurTeamManager: React.FC = () => {
             <h2 className="font-sans text-base font-extrabold text-[#221F1F] pb-2 border-b border-stone-200">
               3. Ajakan Kolaborasi Bawah (CTA)
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">Eyebrow CTA</label>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={settingsDraft.cta_eyebrow}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, cta_eyebrow: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">Judul CTA</label>
-                <input
-                  type="text"
-                  maxLength={220}
-                  value={settingsDraft.cta_title}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, cta_title: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Deskripsi CTA</label>
-              <textarea
-                rows={2}
-                maxLength={800}
-                value={settingsDraft.cta_description}
-                onChange={(e) =>
-                  setSettingsDraft((prev) => ({ ...prev, cta_description: e.target.value }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-300 text-xs"
-              />
-            </div>
+            <BilingualField
+              label="Eyebrow CTA"
+              compact
+              valueId={settingsIdDraft.cta_eyebrow}
+              valueEn={settingsDraft.cta_eyebrow}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, cta_eyebrow: val }))
+              }
+              onChangeEn={(val) =>
+                setSettingsDraft((prev) => ({ ...prev, cta_eyebrow: val }))
+              }
+            />
+            <BilingualField
+              label="Judul CTA"
+              compact
+              valueId={settingsIdDraft.cta_title}
+              valueEn={settingsDraft.cta_title}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, cta_title: val }))
+              }
+              onChangeEn={(val) =>
+                setSettingsDraft((prev) => ({ ...prev, cta_title: val }))
+              }
+            />
+            <BilingualField
+              label="Deskripsi CTA"
+              multiline
+              rows={2}
+              compact
+              valueId={settingsIdDraft.cta_description}
+              valueEn={settingsDraft.cta_description}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, cta_description: val }))
+              }
+              onChangeEn={(val) =>
+                setSettingsDraft((prev) => ({ ...prev, cta_description: val }))
+              }
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-4 rounded-lg border border-stone-200 space-y-3">
                 <div className="text-xs font-bold text-[#165B68]">Tombol Utama</div>
-                <input
-                  type="text"
-                  maxLength={100}
-                  value={settingsDraft.cta_primary_text}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, cta_primary_text: e.target.value }))
+                <BilingualField
+                  label="Teks Tombol Utama"
+                  compact
+                  valueId={settingsIdDraft.cta_primary_text}
+                  valueEn={settingsDraft.cta_primary_text}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, cta_primary_text: val }))
                   }
-                  className="w-full px-3 py-2 rounded border border-stone-300 text-xs"
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, cta_primary_text: val }))
+                  }
                 />
                 <select
                   value={settingsDraft.cta_primary_page_id || 'volunteers'}
@@ -1195,14 +1342,17 @@ export const OurTeamManager: React.FC = () => {
 
               <div className="p-4 rounded-lg border border-stone-200 space-y-3">
                 <div className="text-xs font-bold text-[#165B68]">Tombol Sekunder</div>
-                <input
-                  type="text"
-                  maxLength={100}
-                  value={settingsDraft.cta_secondary_text}
-                  onChange={(e) =>
-                    setSettingsDraft((prev) => ({ ...prev, cta_secondary_text: e.target.value }))
+                <BilingualField
+                  label="Teks Tombol Sekunder"
+                  compact
+                  valueId={settingsIdDraft.cta_secondary_text}
+                  valueEn={settingsDraft.cta_secondary_text}
+                  onChangeId={(val) =>
+                    setSettingsIdDraft((prev) => ({ ...prev, cta_secondary_text: val }))
                   }
-                  className="w-full px-3 py-2 rounded border border-stone-300 text-xs"
+                  onChangeEn={(val) =>
+                    setSettingsDraft((prev) => ({ ...prev, cta_secondary_text: val }))
+                  }
                 />
                 <select
                   value={settingsDraft.cta_secondary_page_id || 'contact'}

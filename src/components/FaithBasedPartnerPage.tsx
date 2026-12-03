@@ -13,31 +13,13 @@ import {
 import { ActiveDrawer } from '../types';
 import { SymmetricalPattern } from './SymmetricalPattern';
 import { ProgressNavigation } from './ProgressNavigation';
-import { getLockedSlideTheme } from '../utils/heroFocal';
-import { useCms } from '../context/CmsContext';
+import { getHeroFocalImageClasses, getLockedSlideTheme } from '../utils/heroFocal';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
+import { useLanguage } from '../context/LanguageContext';
 import { FaithHighlightStoryRecord } from '../types/siteContent';
+import { resolveSiteAsset } from '../utils/siteAssetResolver';
 
-import heroInterfaithImg from '../assets/images/fbp_interfaith_leaders_hero_1796100886048.webp';
-import communityTrustImg from '../assets/images/fbp_community_trust_1796100888272.webp';
-import collectiveNetworkImg from '../assets/images/fbp_collective_network_1796100888205.webp';
-import capacitySafeguardingImg from '../assets/images/fbp_capacity_safeguarding_1796100889516.webp';
-import peaceDialogueImg from '../assets/images/wijna_peace_dialogue_1795341858429.webp';
-import peaceDayGatheringImg from '../assets/images/fbp_peace_day_gathering_1796103842166.webp';
-import interfaithPrayerImg from '../assets/images/fbp_interfaith_prayer_reflection_1796103843211.webp';
-import speakerForumImg from '../assets/images/fbp_speaker_forum_indonesia_1796103844115.webp';
-
-const FBP_ASSET_MAP: Record<string, string> = {
-  'asset:fbp-hero-interfaith': heroInterfaithImg,
-  'asset:fbp-community-trust': communityTrustImg,
-  'asset:fbp-collective-network': collectiveNetworkImg,
-  'asset:fbp-capacity-safeguarding': capacitySafeguardingImg,
-  'asset:fbp-peace-dialogue': peaceDialogueImg,
-  'asset:fbp-peace-day': peaceDayGatheringImg,
-  'asset:fbp-interfaith-prayer': interfaithPrayerImg,
-  'asset:fbp-speaker-forum': speakerForumImg,
-};
-
-const resolveFbpAsset = (src: string): string => FBP_ASSET_MAP[src] || src;
+const resolveFbpAsset = (src: string): string => resolveSiteAsset(src);
 
 interface FaithBasedPartnerPageProps {
   onBackToHome: () => void;
@@ -131,7 +113,9 @@ const ACTION_STYLES: Array<{
 export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
   onOpenDrawer,
 }) => {
-  const { siteContent } = useCms();
+  const { siteContent } = useLocalizedCms();
+  const { language, t } = useLanguage();
+  const isId = language === 'id';
   const fbpData = siteContent.programs.faithBasedPartner;
 
   const heroSlides = useMemo(
@@ -356,7 +340,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                       onError={() =>
                         setFailedImages((prev) => ({ ...prev, [slide.photo]: true }))
                       }
-                      className="w-full h-full object-cover object-center select-none"
+                      className={`w-full h-full object-cover ${getHeroFocalImageClasses(slide.focal_position)} select-none`}
                       loading="eager"
                       referrerPolicy="no-referrer"
                      decoding="async" />
@@ -416,7 +400,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                         initial={{ scale: 1.04 }}
                         animate={isActive ? { scale: 1.0 } : { scale: 1.04 }}
                         transition={{ duration: 6.5, ease: [0.25, 0.1, 0.25, 1.0] }}
-                        className="w-full h-full object-cover object-center select-none"
+                        className={`w-full h-full object-cover ${getHeroFocalImageClasses(slide.focal_position)} select-none`}
                         loading="eager"
                         referrerPolicy="no-referrer"
                        decoding="async" />
@@ -508,32 +492,31 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-5 space-y-3">
               <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#1E8A9E]">
-                Why Faith-Based Partnerships Matter
+                {t('fbp.whyEyebrow')}
               </p>
               <h2 className="font-sans text-3xl sm:text-4xl lg:text-[42px] font-extrabold leading-[1.06] tracking-tight text-[#1A242B] [text-wrap:balance]">
-                Religion is an influential part of{' '}
+                {isId ? 'Agama adalah bagian berpengaruh dari ' : 'Religion is an influential part of '}
                 <span className="font-serif italic font-normal text-[#165B68]">
-                  Indonesia&apos;s social landscape.
+                  {isId ? 'lanskap sosial Indonesia.' : "Indonesia's social landscape."}
                 </span>
               </h2>
             </div>
 
             <div className="lg:col-span-7 space-y-4 text-[15px] sm:text-base text-stone-700 leading-[1.72] max-w-2xl">
               <p>
-                In Indonesia, religion shapes how many communities understand responsibility,
-                solidarity, justice, relationships, leadership, and collective life. Religious
-                institutions and faith leaders often hold significant social influence, maintain
-                long-standing relationships with communities, and contribute to the ways people
-                respond to crises and social challenges.
+                {isId
+                  ? 'Di Indonesia, agama membentuk cara banyak komunitas memahami tanggung jawab, solidaritas, keadilan, relasi, kepemimpinan, dan kehidupan bersama. Lembaga keagamaan dan tokoh agama kerap memegang pengaruh sosial yang besar, memelihara hubungan jangka panjang dengan masyarakat, serta berkontribusi pada cara masyarakat merespons krisis dan tantangan sosial.'
+                  : 'In Indonesia, religion shapes how many communities understand responsibility, solidarity, justice, relationships, leadership, and collective life. Religious institutions and faith leaders often hold significant social influence, maintain long-standing relationships with communities, and contribute to the ways people respond to crises and social challenges.'}
               </p>
               <p className="font-semibold text-[#1A242B]">
-                WIJNA recognizes faith-based organizations and religious communities as important
-                stakeholders in the broader development, humanitarian, and peacebuilding ecosystem.
+                {isId
+                  ? 'WIJNA mengakui organisasi berbasis iman dan komunitas keagamaan sebagai pemangku kepentingan penting dalam ekosistem pembangunan, kemanusiaan, dan bina damai yang lebih luas.'
+                  : 'WIJNA recognizes faith-based organizations and religious communities as important stakeholders in the broader development, humanitarian, and peacebuilding ecosystem.'}
               </p>
               <p>
-                Through meaningful partnerships, their existing relationships, local knowledge,
-                institutional networks, and values can contribute to initiatives that are grounded
-                in community realities and sustained over time.
+                {isId
+                  ? 'Melalui kemitraan yang bermakna, relasi yang telah terjalin, pengetahuan lokal, jejaring kelembagaan, dan nilai-nilai mereka dapat berkontribusi pada inisiatif yang berakar pada realitas komunitas serta berkelanjutan dari waktu ke waktu.'
+                  : 'Through meaningful partnerships, their existing relationships, local knowledge, institutional networks, and values can contribute to initiatives that are grounded in community realities and sustained over time.'}
               </p>
             </div>
           </div>
@@ -563,7 +546,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                   onError={() =>
                     setFailedImages((prev) => ({ ...prev, [pillar.photo]: true }))
                   }
-                  className="w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 motion-reduce:transition-none"
+                  className={`w-full h-full object-cover ${getHeroFocalImageClasses(pillar.focal_position)} group-hover:scale-[1.04] transition-transform duration-500 motion-reduce:transition-none`}
                  loading="lazy" decoding="async" />
               ) : (
                 <div className="w-full h-full bg-[#165B68] flex items-center justify-center">
@@ -626,21 +609,21 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-end pb-6 border-b border-stone-200">
             <div className="lg:col-span-6 space-y-2">
               <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#1E8A9E]">
-                How We Collaborate
+                {t('fbp.collabEyebrow')}
               </p>
               <h2 className="font-sans text-3xl sm:text-4xl lg:text-[42px] font-extrabold leading-[1.06] tracking-tight text-[#1A242B] [text-wrap:balance]">
-                Walking Alongside{' '}
+                {isId ? 'Berjalan Berdampingan dengan ' : 'Walking Alongside '}
                 <span className="font-serif italic font-normal text-[#165B68]">
-                  Faith-Based Partners.
+                  {isId ? 'Mitra Berbasis Iman.' : 'Faith-Based Partners.'}
                 </span>
               </h2>
             </div>
 
             <div className="lg:col-span-6">
               <p className="text-sm sm:text-[15px] text-stone-600 leading-relaxed">
-                Collaboration with religious institutions and faith communities centers on mutual
-                respect—strengthening internal capacity and safeguarding, nurturing interfaith peace
-                and resilience, and taking locally led collective action together.
+                {isId
+                  ? 'Kolaborasi bersama lembaga keagamaan dan komunitas beriman bertumpu pada rasa saling menghormati—memperkuat kapasitas internal dan safeguarding, merawat perdamaian serta ketangguhan lintas iman, dan mengambil aksi kolektif yang dipimpin komunitas lokal bersama-sama.'
+                  : 'Collaboration with religious institutions and faith communities centers on mutual respect—strengthening internal capacity and safeguarding, nurturing interfaith peace and resilience, and taking locally led collective action together.'}
               </p>
             </div>
           </div>
@@ -735,7 +718,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                         src={item.photo}
                         alt={item.photoAlt}
                         referrerPolicy="no-referrer"
-                        className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+                        className={`absolute inset-0 w-full h-full object-cover ${getHeroFocalImageClasses(item.focal_position)} transition-opacity duration-300 ease-out motion-reduce:transition-none ${
                           isCurrent
                             ? 'opacity-100 group-hover:scale-[1.03] transition-transform'
                             : 'opacity-0 pointer-events-none'
@@ -767,7 +750,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                           src={item.photo}
                           alt={item.photoAlt}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-center"
+                          className={`w-full h-full object-cover ${getHeroFocalImageClasses(item.focal_position)}`}
                           loading="lazy"
                           decoding="async"
                         />
@@ -802,19 +785,20 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
             <div className="space-y-2 max-w-2xl">
               <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#1E8A9E]">
-                Work Together with WIJNA
+                {isId ? 'Bekerja Bersama WIJNA' : 'Work Together with WIJNA'}
               </p>
               <h2 className="font-sans text-3xl sm:text-4xl lg:text-[42px] font-extrabold leading-[1.06] tracking-tight text-[#1A242B] [text-wrap:balance]">
-                Mobilize Your{' '}
+                {isId ? 'Gerakkan ' : 'Mobilize Your '}
                 <span className="font-serif italic font-normal text-[#165B68]">
-                  Faith Community Together.
+                  {isId ? 'Komunitas Beriman Anda Bersama.' : 'Faith Community Together.'}
                 </span>
               </h2>
             </div>
 
             <p className="text-sm text-stone-600 max-w-md leading-relaxed">
-              Simple, meaningful ways for faith communities and local partners to engage in peace,
-              reflection, and collective action.
+              {isId
+                ? 'Cara-cara sederhana dan bermakna bagi komunitas beriman serta mitra lokal untuk terlibat dalam perdamaian, refleksi, dan aksi kolektif.'
+                : 'Simple, meaningful ways for faith communities and local partners to engage in peace, reflection, and collective action.'}
             </p>
           </div>
         </div>
@@ -871,7 +855,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                         onError={() =>
                           setFailedImages((prev) => ({ ...prev, [action.photo]: true }))
                         }
-                        className="w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 motion-reduce:transition-none"
+                        className={`w-full h-full object-cover ${getHeroFocalImageClasses(action.focal_position)} group-hover:scale-[1.04] transition-transform duration-500 motion-reduce:transition-none`}
                        loading="lazy" decoding="async" />
                     ) : (
                       <div className="w-full h-full bg-[#165B68] flex items-center justify-center">
@@ -926,12 +910,12 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
             <div className="space-y-1.5 max-w-2xl">
               <p className="text-xs font-extrabold tracking-[0.18em] uppercase text-[#1E8A9E]">
-                Voices From Partnerships · Highlights
+                {isId ? 'Suara dari Kemitraan · Sorotan' : 'Voices From Partnerships · Highlights'}
               </p>
               <h2 className="font-sans text-3xl sm:text-4xl font-extrabold leading-[1.08] tracking-tight text-[#1A242B] [text-wrap:balance]">
-                Different Traditions.{' '}
+                {isId ? 'Berbeda Tradisi. ' : 'Different Traditions. '}
                 <span className="font-serif italic font-normal text-[#165B68]">
-                  Shared Commitment.
+                  {isId ? 'Komitmen yang Sama.' : 'Shared Commitment.'}
                 </span>
               </h2>
             </div>
@@ -941,7 +925,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
               onClick={() => onOpenDrawer('stories')}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#165B68] hover:bg-[#104853] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start md:self-auto"
             >
-              <span>Explore All Stories</span>
+              <span>{t('common.exploreAllStories')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -972,7 +956,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                         onError={() =>
                           setFailedImages((prev) => ({ ...prev, [story.photo]: true }))
                         }
-                        className="w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-300 motion-reduce:transition-none"
+                        className={`w-full h-full object-cover ${getHeroFocalImageClasses(story.focal_position)} group-hover:scale-[1.04] transition-transform duration-300 motion-reduce:transition-none`}
                        loading="lazy" decoding="async" />
                     ) : (
                       <div className="w-full h-full bg-[#165B68] flex items-center justify-center">
@@ -995,7 +979,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                 </div>
 
                 <div className="pt-3 mt-3 px-1 border-t border-stone-200/80 flex items-center justify-between text-xs font-bold text-[#165B68]">
-                  <span>Read Story</span>
+                  <span>{t('common.readStory')}</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </div>
               </article>
@@ -1017,17 +1001,17 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
 
         <div className="relative z-10 max-w-4xl mx-auto px-6 sm:px-10 text-center space-y-5">
           <p className="text-xs font-extrabold tracking-[0.2em] uppercase text-[#FDE047]">
-            Sustained Local Partnerships
+            {isId ? 'Kemitraan Lokal Berkelanjutan' : 'Sustained Local Partnerships'}
           </p>
 
           <h2 className="font-sans text-3xl sm:text-4xl lg:text-[46px] font-extrabold leading-[1.08] tracking-tight text-white [text-wrap:balance]">
-            Ready to Start a Partnership Conversation?
+            {isId ? 'Siap Memulai Percakapan Kemitraan?' : 'Ready to Start a Partnership Conversation?'}
           </h2>
 
           <p className="font-serif italic text-base sm:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed">
-            Whether your faith-based organization is exploring safeguarding and capacity building,
-            interfaith peacebuilding, or locally led community action, we welcome walking alongside
-            you.
+            {isId
+              ? 'Baik organisasi berbasis iman Anda sedang menjajaki safeguarding dan penguatan kapasitas, bina damai lintas iman, maupun aksi komunitas yang dipimpin warga lokal, kami dengan senang hati berjalan berdampingan dengan Anda.'
+              : 'Whether your faith-based organization is exploring safeguarding and capacity building, interfaith peacebuilding, or locally led community action, we welcome walking alongside you.'}
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
@@ -1036,7 +1020,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
               onClick={() => onOpenDrawer('partner')}
               className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] font-extrabold text-sm sm:text-base transition-colors cursor-pointer shadow-lg whitespace-nowrap shrink-0"
             >
-              <span>Partner with Us</span>
+              <span>{isId ? 'Bermitra dengan Kami' : 'Partner with Us'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
@@ -1045,7 +1029,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
               onClick={() => onOpenDrawer('contact')}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/40 hover:border-[#FDE047] bg-white/5 hover:bg-white/10 text-white font-bold text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>Contact WIJNA</span>
+              <span>{isId ? 'Hubungi WIJNA' : 'Contact WIJNA'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1081,7 +1065,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                 src={selectedHighlightStory.photo}
                 alt={selectedHighlightStory.photoAlt}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-center"
+                className={`w-full h-full object-cover ${getHeroFocalImageClasses(selectedHighlightStory.focal_position)}`}
                loading="lazy" decoding="async" />
               <div className="absolute inset-0 bg-linear-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
               <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-[0.16em] text-[#FDE047]">
@@ -1120,7 +1104,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
               {/* Key Partnership Insights */}
               <div className="space-y-3 pt-2">
                 <h3 className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#177E8E]">
-                  Key Partnership Learnings
+                  {t('fbp.modalLearningsTitle')}
                 </h3>
                 <ul className="space-y-2.5 list-none p-0 m-0">
                   {selectedHighlightStory.keyInsights.map((insight, idx) => (
@@ -1144,7 +1128,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                   }}
                   className="px-6 py-2.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
                 >
-                  Partner with WIJNA →
+                  {t('fbp.modalPartnerCta')} →
                 </button>
 
                 <button
@@ -1155,7 +1139,7 @@ export const FaithBasedPartnerPage: React.FC<FaithBasedPartnerPageProps> = ({
                   }}
                   className="text-xs font-extrabold uppercase tracking-wider text-[#165B68] hover:text-[#177E8E] transition-colors cursor-pointer"
                 >
-                  Explore Stories of Change →
+                  {isId ? 'Jelajahi Kisah Perubahan →' : 'Explore Stories of Change →'}
                 </button>
               </div>
             </div>

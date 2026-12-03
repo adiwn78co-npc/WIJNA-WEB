@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   NavigationMenuItem,
   MenuDestinationType,
@@ -7,6 +7,8 @@ import {
   NavFontWeight,
 } from '../../types/cms';
 import { useCms } from '../../context/CmsContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { BilingualField } from './BilingualField';
 import {
   NAV_FONT_FAMILIES,
   NAV_FONT_SIZES,
@@ -33,11 +35,14 @@ import {
   Smartphone,
   Monitor,
   CornerDownRight,
+  SlidersHorizontal,
+  Save,
 } from 'lucide-react';
 import { WebsiteIdentitySection } from './WebsiteIdentitySection';
 
 interface MenuFormState {
   title: string;
+  titleId: string;
   isSubmenu: boolean;
   parent_id: string | null;
   destination_type: MenuDestinationType;
@@ -63,7 +68,9 @@ export const NavigationBarManager: React.FC = () => {
     deleteNavigationMenu,
     reorderNavigationMenus,
     bulkUpdateNavigationTypography,
+    updateHeaderCta,
   } = useCms();
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
 
   // Search & filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,6 +78,51 @@ export const NavigationBarManager: React.FC = () => {
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [previewOpenDropdownId, setPreviewOpenDropdownId] = useState<string | null>(null);
   const [stagedIdentityLogoUrl, setStagedIdentityLogoUrl] = useState<string | null>(null);
+
+  // Top-Right Header CTA Button settings state (unified Give Peace a Chance / Contact)
+  const [showHeaderCtaPanel, setShowHeaderCtaPanel] = useState(true);
+  const [ctaText, setCtaText] = useState(
+    content?.headerConfig?.partnerButtonText || 'Give Peace a Chance'
+  );
+  const [ctaTextId, setCtaTextId] = useState(() =>
+    getCmsIdField('header', 'global', 'partnerButtonText')
+  );
+  const [ctaDestType, setCtaDestType] = useState<'internal_page' | 'custom_url'>(
+    content?.headerConfig?.partnerButtonDestinationType === 'custom_url'
+      ? 'custom_url'
+      : 'internal_page'
+  );
+  const [ctaTargetPage, setCtaTargetPage] = useState(
+    content?.headerConfig?.partnerButtonTarget === 'partner'
+      ? 'give-peace-a-chance'
+      : String(content?.headerConfig?.partnerButtonTarget || 'give-peace-a-chance')
+  );
+  const [ctaCustomUrl, setCtaCustomUrl] = useState(
+    content?.headerConfig?.partnerButtonCustomUrl || ''
+  );
+  const [ctaOpenInNewTab, setCtaOpenInNewTab] = useState(
+    Boolean(content?.headerConfig?.partnerButtonOpenInNewTab)
+  );
+  const [ctaShowButton, setCtaShowButton] = useState(
+    content?.headerConfig?.showPartnerButton !== false
+  );
+  const [isSavingHeaderCta, setIsSavingHeaderCta] = useState(false);
+
+  useEffect(() => {
+    const hc = content?.headerConfig;
+    if (!hc) return;
+    setCtaText(hc.partnerButtonText || 'Give Peace a Chance');
+    setCtaTextId(getCmsIdField('header', 'global', 'partnerButtonText'));
+    setCtaDestType(hc.partnerButtonDestinationType === 'custom_url' ? 'custom_url' : 'internal_page');
+    setCtaTargetPage(
+      hc.partnerButtonTarget === 'partner'
+        ? 'give-peace-a-chance'
+        : String(hc.partnerButtonTarget || 'give-peace-a-chance')
+    );
+    setCtaCustomUrl(hc.partnerButtonCustomUrl || '');
+    setCtaOpenInNewTab(Boolean(hc.partnerButtonOpenInNewTab));
+    setCtaShowButton(hc.showPartnerButton !== false);
+  }, [content?.headerConfig, getCmsIdField]);
 
   // Bulk typography drawer/bar state
   const [showBulkTypography, setShowBulkTypography] = useState(false);
@@ -84,6 +136,7 @@ export const NavigationBarManager: React.FC = () => {
   const [editingItem, setEditingItem] = useState<NavigationMenuItem | null>(null);
   const [formState, setFormState] = useState<MenuFormState>({
     title: '',
+    titleId: '',
     isSubmenu: false,
     parent_id: null,
     destination_type: 'internal_page',
@@ -202,6 +255,7 @@ export const NavigationBarManager: React.FC = () => {
     setEditingItem(null);
     setFormState({
       title: '',
+      titleId: '',
       isSubmenu: Boolean(presetParentId),
       parent_id: presetParentId,
       destination_type: 'internal_page',
@@ -222,6 +276,7 @@ export const NavigationBarManager: React.FC = () => {
     setEditingItem(item);
     setFormState({
       title: item.title,
+      titleId: getCmsIdField('navigation', item.id, 'title'),
       isSubmenu: item.parent_id !== null,
       parent_id: item.parent_id,
       destination_type: item.destination_type,
@@ -277,18 +332,32 @@ export const NavigationBarManager: React.FC = () => {
       ? await updateNavigationMenu(editingItem.id, payload)
       : await createNavigationMenu(payload);
 
-    setIsSubmitting(false);
-
     if (result.success) {
+      const savedId =
+        editingItem?.id ||
+        (result as { item?: NavigationMenuItem }).item?.id ||
+        '';
+      if (savedId) {
+        await patchCmsTranslations([
+          {
+            section: 'navigation',
+            recordId: savedId,
+            en: { title: cleanTitle },
+            id: { title: formState.titleId.trim() },
+          },
+        ]);
+      }
+      setIsSubmitting(false);
       setIsModalOpen(false);
       setEditingItem(null);
       showToast(
         'success',
         editingItem
-          ? `Menu "${cleanTitle}" berhasil diperbarui dan diterapkan ke website publik.`
-          : `Menu "${cleanTitle}" berhasil ditambahkan ke Navigation Bar.`
+          ? `Menu "${cleanTitle}" (EN & ID) berhasil diperbarui dan diterapkan ke website publik.`
+          : `Menu "${cleanTitle}" (EN & ID) berhasil ditambahkan ke Navigation Bar.`
       );
     } else {
+      setIsSubmitting(false);
       showToast('error', result.error || 'Gagal menyimpan perubahan menu.');
     }
   };
@@ -384,6 +453,47 @@ export const NavigationBarManager: React.FC = () => {
     }
   };
 
+  // Save Top-Right Header CTA Button settings
+  const handleSaveHeaderCta = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanText = ctaText.trim();
+    if (!cleanText) {
+      showToast('error', 'Teks tombol pojok atas wajib diisi.');
+      return;
+    }
+    if (ctaDestType === 'custom_url' && !ctaCustomUrl.trim()) {
+      showToast('error', 'Masukkan alamat URL tujuan untuk tombol pojok atas.');
+      return;
+    }
+    setIsSavingHeaderCta(true);
+    const res = await updateHeaderCta({
+      partnerButtonText: cleanText,
+      partnerButtonDestinationType: ctaDestType,
+      partnerButtonTarget: ctaDestType === 'internal_page' ? ctaTargetPage : 'give-peace-a-chance',
+      partnerButtonCustomUrl: ctaDestType === 'custom_url' ? ctaCustomUrl.trim() : '',
+      partnerButtonOpenInNewTab: ctaDestType === 'custom_url' ? ctaOpenInNewTab : false,
+      showPartnerButton: ctaShowButton,
+    });
+    if (res.success) {
+      await patchCmsTranslations([
+        {
+          section: 'header',
+          recordId: 'global',
+          en: { partnerButtonText: cleanText },
+          id: { partnerButtonText: ctaTextId.trim() },
+        },
+      ]);
+      setIsSavingHeaderCta(false);
+      showToast(
+        'success',
+        `Pengaturan tombol pojok atas "${cleanText}" (EN & ID) berhasil disimpan dan diterapkan ke website publik.`
+      );
+    } else {
+      setIsSavingHeaderCta(false);
+      showToast('error', res.error || 'Gagal menyimpan pengaturan tombol pojok atas.');
+    }
+  };
+
   // Eligible parent menus when editing/creating a submenu (cannot pick self)
   const eligibleParentMenus = useMemo(
     () => mainMenus.filter((m) => !editingItem || m.id !== editingItem.id),
@@ -422,6 +532,20 @@ export const NavigationBarManager: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            id="btn-toggle-header-cta-settings"
+            onClick={() => setShowHeaderCtaPanel((prev) => !prev)}
+            className={`px-3.5 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+              showHeaderCtaPanel
+                ? 'border-[#165B68] bg-[#165B68]/10 text-[#165B68]'
+                : 'border-stone-300 bg-white hover:bg-stone-50 text-[#221F1F]'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Pengaturan Tombol Pojok Atas</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setShowBulkTypography((prev) => !prev)}
@@ -470,6 +594,152 @@ export const NavigationBarManager: React.FC = () => {
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
+      )}
+
+      {/* Top-Right Corner Unified CTA Button Settings (Give Peace a Chance / Contact) */}
+      {showHeaderCtaPanel && (
+        <form
+          onSubmit={handleSaveHeaderCta}
+          id="header-cta-settings-panel"
+          className="p-5 rounded-xl border border-stone-200 bg-white space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100">
+            <div>
+              <h3 className="text-sm font-bold text-[#221F1F]">
+                Pengaturan Tombol Pojok Kanan Atas (CTA Header)
+              </h3>
+              <p className="text-xs text-stone-600 mt-0.5">
+                Menu Contact dan tombol aksi pojok kanan atas kini disatukan menjadi satu tombol
+                utama di pojok kanan atas Navigation Bar.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {ctaShowButton && (
+                <span className="px-4 py-1.5 rounded-full bg-[#F8B416] text-[#221F1F] text-xs font-bold whitespace-nowrap">
+                  {ctaText.trim() || 'Give Peace a Chance'}
+                </span>
+              )}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={ctaShowButton}
+                onClick={() => setCtaShowButton((prev) => !prev)}
+                className="inline-flex items-center gap-2 cursor-pointer"
+              >
+                <span
+                  className={`w-8 h-4.5 rounded-full transition-colors relative inline-flex items-center px-0.5 ${
+                    ctaShowButton ? 'bg-[#165B68]' : 'bg-stone-300'
+                  }`}
+                >
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full bg-white transition-transform ${
+                      ctaShowButton ? 'translate-x-3.5' : 'translate-x-0'
+                    }`}
+                  />
+                </span>
+                <span className="text-xs font-semibold text-stone-700">
+                  {ctaShowButton ? 'Tampil' : 'Sembunyi'}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <BilingualField
+            label="Teks Tombol Pojok Atas (Header CTA Button)"
+            valueId={ctaTextId}
+            valueEn={ctaText}
+            onChangeId={setCtaTextId}
+            onChangeEn={setCtaText}
+            placeholderId="Contoh: Beri Ruang Perdamaian"
+            placeholderEn="Give Peace a Chance"
+            requiredEn
+            compact
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+            <div>
+              <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                Tipe Tujuan
+              </label>
+              <select
+                value={ctaDestType}
+                onChange={(e) =>
+                  setCtaDestType(e.target.value as 'internal_page' | 'custom_url')
+                }
+                className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F] outline-none focus:border-[#27A5BD]"
+              >
+                <option value="internal_page">Halaman Internal Website</option>
+                <option value="custom_url">Custom Link / URL Eksternal</option>
+              </select>
+            </div>
+
+            {ctaDestType === 'internal_page' ? (
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Halaman Tujuan
+                </label>
+                <select
+                  value={ctaTargetPage}
+                  onChange={(e) => setCtaTargetPage(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F] outline-none focus:border-[#27A5BD]"
+                >
+                  <optgroup label="Halaman Utama Website">
+                    {corePages.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                  {storyPages.length > 0 && (
+                    <optgroup label="Halaman Cerita & Artikel">
+                      {storyPages.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Custom URL Tujuan
+                </label>
+                <input
+                  type="text"
+                  value={ctaCustomUrl}
+                  onChange={(e) => setCtaCustomUrl(e.target.value)}
+                  placeholder="https://... atau mailto:office@wijna.org"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-[#221F1F] outline-none focus:border-[#27A5BD]"
+                />
+                <label className="inline-flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={ctaOpenInNewTab}
+                    onChange={(e) => setCtaOpenInNewTab(e.target.checked)}
+                    className="rounded border-stone-300 text-[#165B68]"
+                  />
+                  <span>Buka di tab baru</span>
+                </label>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <button
+              type="submit"
+              disabled={isSavingHeaderCta}
+              className="px-4 py-2 rounded-lg bg-[#165B68] hover:bg-[#124954] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>
+                {isSavingHeaderCta ? 'Menyimpan...' : 'Simpan Pengaturan Tombol Pojok Atas'}
+              </span>
+            </button>
+          </div>
+        </form>
       )}
 
       {/* Website Identity Management (Global Website Logo & Multi-Size Favicon) */}
@@ -718,9 +988,11 @@ export const NavigationBarManager: React.FC = () => {
                 })}
               </div>
 
-              <span className="px-4 py-2 rounded-full bg-[#F8B416] text-[#221F1F] text-xs font-bold whitespace-nowrap shrink-0">
-                Give Peace a Chance
-              </span>
+              {ctaShowButton && (
+                <span className="px-4 py-2 rounded-full bg-[#F8B416] text-[#221F1F] text-xs font-bold whitespace-nowrap shrink-0">
+                  {ctaText.trim() || 'Give Peace a Chance'}
+                </span>
+              )}
             </div>
           </div>
         ) : (
@@ -1191,23 +1463,20 @@ export const NavigationBarManager: React.FC = () => {
                   01. Informasi & Posisi Menu
                 </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                      Nama / Judul Menu <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={80}
-                      value={formState.title}
-                      onChange={(e) => setFormState({ ...formState, title: e.target.value })}
-                      placeholder="Contoh: About Us, Our History, Programs..."
-                      className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm text-[#221F1F] outline-none focus:border-[#27A5BD]"
-                    />
-                  </div>
+                <div className="space-y-4">
+                  <BilingualField
+                    label="Nama / Judul Menu (Menu Title)"
+                    valueId={formState.titleId}
+                    valueEn={formState.title}
+                    onChangeId={(val) => setFormState({ ...formState, titleId: val })}
+                    onChangeEn={(val) => setFormState({ ...formState, title: val })}
+                    placeholderId="Contoh: Tentang Kami, Kisah Kami, Program..."
+                    placeholderEn="Example: About Us, Our Stories, Programs..."
+                    requiredEn
+                    compact
+                  />
 
-                  <div>
+                  <div className="max-w-[180px]">
                     <label className="block text-xs font-semibold text-stone-700 mb-1.5">
                       Urutan Posisi
                     </label>

@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { StoryArticle, ALL_STORY_ARTICLES, getStoryBySlugOrId } from '../data/allStoryArticles';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { ActiveDrawer } from '../types';
 import { StoryRecord } from '../types/cms';
 import { SymmetricalPattern } from './SymmetricalPattern';
 import { EditorialLink } from './EditorialLink';
 import { getHeroFocalImageClasses } from '../utils/heroFocal';
 import { StoryInlineFigure } from './StoryInlineFigure';
+import { StoryPullQuoteCard } from './StoryPullQuoteCard';
+import { renderHighlightedText, stripHighlightMarkers } from '../utils/storyTextFormat';
 import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
 
 interface StoryPageProps {
@@ -22,7 +24,7 @@ function mapStoryRecordToArticle(rec: StoryRecord): StoryArticle & { focalPositi
     .map((p) => p.trim())
     .filter(Boolean);
   const paragraphs = rawParagraphs.length > 0 ? rawParagraphs : [rec.short_summary];
-  const wordCount = rec.full_content.trim().split(/\s+/).filter(Boolean).length;
+  const wordCount = stripHighlightMarkers(rec.full_content).trim().split(/\s+/).filter(Boolean).length;
   const readTimeMinutes = Math.max(2, Math.round(wordCount / 180));
   const tags = [rec.category, rec.theme, rec.story_type, rec.location]
     .map((t) => String(t || '').trim())
@@ -73,11 +75,26 @@ function mapStoryRecordToArticle(rec: StoryRecord): StoryArticle & { focalPositi
             credit: g.credit || 'Photo: WIJNA Field Archive',
           }))
       : [],
+    topQuotes: Array.isArray(rec.pull_quotes)
+      ? [...rec.pull_quotes]
+          .filter((q) => q && String(q.quote || '').trim() && Math.round(Number(q.after_paragraph) || 0) <= 0)
+          .sort((a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0))
+          .map((q, idx) => ({
+            id: q.id || `${rec.id}-top-quote-${idx + 1}`,
+            quote: String(q.quote).trim(),
+          }))
+      : [],
     sections: (() => {
       const validInline = Array.isArray(rec.inline_images)
         ? rec.inline_images.filter((img) => img && String(img.image_url || '').trim())
         : [];
-      if (validInline.length === 0) {
+      const validAnchoredQuotes = Array.isArray(rec.pull_quotes)
+        ? [...rec.pull_quotes]
+            .filter((q) => q && String(q.quote || '').trim() && Math.round(Number(q.after_paragraph) || 0) >= 1)
+            .sort((a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0))
+        : [];
+
+      if (validInline.length === 0 && validAnchoredQuotes.length === 0) {
         return [
           {
             id: `${rec.id}-body`,
@@ -106,6 +123,20 @@ function mapStoryRecordToArticle(rec: StoryRecord): StoryArticle & { focalPositi
         byPara.set(clampedPara, list);
       });
 
+      const quotesByPara = new Map<number, Array<{ id: string; quote: string }>>();
+      validAnchoredQuotes.forEach((q, idx) => {
+        const clampedPara = Math.max(
+          1,
+          Math.min(paragraphs.length, Math.round(Number(q.after_paragraph) || 1))
+        );
+        const list = quotesByPara.get(clampedPara) || [];
+        list.push({
+          id: q.id || `${rec.id}-quote-${idx + 1}`,
+          quote: String(q.quote).trim(),
+        });
+        quotesByPara.set(clampedPara, list);
+      });
+
       const builtSections: StoryArticle['sections'] = [];
       let pendingParagraphs: string[] = [];
 
@@ -113,11 +144,16 @@ function mapStoryRecordToArticle(rec: StoryRecord): StoryArticle & { focalPositi
         const paraNum = idx + 1;
         pendingParagraphs.push(para);
         const anchoredImages = byPara.get(paraNum);
-        if (anchoredImages && anchoredImages.length > 0) {
+        const anchoredQuotes = quotesByPara.get(paraNum);
+        if (
+          (anchoredImages && anchoredImages.length > 0) ||
+          (anchoredQuotes && anchoredQuotes.length > 0)
+        ) {
           builtSections.push({
             id: `${rec.id}-sec-${paraNum}`,
             paragraphs: pendingParagraphs,
             inlineImages: anchoredImages,
+            editorialQuotes: anchoredQuotes,
           });
           pendingParagraphs = [];
         }
@@ -153,7 +189,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
   onSelectStory,
   onOpenDrawer,
 }) => {
-  const { pages, featuredStoriesBundle } = useCms();
+  const { pages, featuredStoriesBundle, t, language } = useLocalizedCms();
   const [copiedToast, setCopiedToast] = useState(false);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [failedSlideUrls, setFailedSlideUrls] = useState<Record<string, boolean>>({});
@@ -491,14 +527,16 @@ export const StoryPage: React.FC<StoryPageProps> = ({
           {/* Breadcrumbs */}
           <nav className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-[0.16em] text-white/75 mb-6">
             <button onClick={onBackToStories} className="hover:text-[#FDE047] cursor-pointer">
-              Stories
+              {language === 'id' ? 'Cerita' : 'Stories'}
             </button>
             <span>/</span>
             <span className="text-[#FDE047]">{currentStory.category}</span>
             <span>·</span>
             <span>{currentStory.location}</span>
             <span>·</span>
-            <span className="tabular-nums">{currentStory.readTimeMinutes} min read</span>
+            <span className="tabular-nums">
+              {currentStory.readTimeMinutes} {t('common.minRead')}
+            </span>
           </nav>
 
           {/* Bold Geometric Sans Headline */}
@@ -526,7 +564,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
 
             <div className="flex items-center gap-2">
               <span className="text-xs text-white/70 font-bold uppercase tracking-wider hidden sm:inline">
-                Share:
+                {t('common.share')}:
               </span>
               <a
                 href={`https://api.whatsapp.com/send?text=${shareTitle}%20${currentUrl}`}
@@ -549,7 +587,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
                 onClick={handleCopyLink}
                 className="px-3.5 py-1.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] transition-colors cursor-pointer text-xs font-bold whitespace-nowrap shrink-0"
               >
-                {copiedToast ? 'Copied!' : 'Copy Link'}
+                {copiedToast ? t('common.linkCopied') : t('common.copyLink')}
               </button>
             </div>
           </div>
@@ -590,14 +628,14 @@ export const StoryPage: React.FC<StoryPageProps> = ({
         {hasMultipleSlides && (
           <>
             <div className="pointer-events-none absolute top-4 right-4 sm:top-6 sm:right-8 z-20 bg-[#1A242B]/80 backdrop-blur-xs text-white px-3 py-1.5 text-xs font-extrabold tracking-[0.16em] uppercase tabular-nums border border-white/15">
-              FOTO {String(safeSlideIndex + 1).padStart(2, '0')} /{' '}
+              {t('stories.photoLabel')} {String(safeSlideIndex + 1).padStart(2, '0')} /{' '}
               {String(totalSlides).padStart(2, '0')}
             </div>
 
             <button
               type="button"
               onClick={goToPrevSlide}
-              aria-label="Foto sebelumnya"
+              aria-label={t('stories.prevPhoto')}
               className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#1A242B]/75 hover:bg-[#165B68] text-white border border-white/25 backdrop-blur-xs flex items-center justify-center transition-colors shadow-lg cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -606,7 +644,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
             <button
               type="button"
               onClick={goToNextSlide}
-              aria-label="Foto berikutnya"
+              aria-label={t('stories.nextPhoto')}
               className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] flex items-center justify-center transition-colors shadow-lg cursor-pointer"
             >
               <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -622,7 +660,10 @@ export const StoryPage: React.FC<StoryPageProps> = ({
             <div className="space-y-1 min-w-0">
               {hasMultipleSlides && (
                 <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#177E8E] tabular-nums">
-                  Slide {safeSlideIndex + 1} dari {totalSlides}
+                  {t('stories.slideOf', {
+                    current: safeSlideIndex + 1,
+                    total: totalSlides,
+                  })}
                 </div>
               )}
               {activeSlide.caption && (
@@ -642,7 +683,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
                 <div
                   className="flex items-center gap-1.5"
                   role="tablist"
-                  aria-label="Pilih foto slideshow"
+                  aria-label={t('stories.photoLabel')}
                 >
                   {heroSlides.map((sl, idx) => {
                     const isCurr = idx === safeSlideIndex;
@@ -652,7 +693,10 @@ export const StoryPage: React.FC<StoryPageProps> = ({
                         type="button"
                         role="tab"
                         aria-selected={isCurr}
-                        aria-label={`Tampilkan foto ${idx + 1} dari ${totalSlides}`}
+                        aria-label={t('stories.slideOf', {
+                          current: idx + 1,
+                          total: totalSlides,
+                        })}
                         onClick={() => setActiveSlideIndex(idx)}
                         className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${
                           isCurr ? 'w-7 bg-[#165B68]' : 'w-2 bg-stone-300 hover:bg-stone-500'
@@ -666,7 +710,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
                   <button
                     type="button"
                     onClick={goToPrevSlide}
-                    aria-label="Foto sebelumnya"
+                    aria-label={t('stories.prevPhoto')}
                     className="w-8 h-8 rounded-full border border-stone-300 bg-white hover:bg-stone-100 text-[#1A242B] flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -674,7 +718,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
                   <button
                     type="button"
                     onClick={goToNextSlide}
-                    aria-label="Foto berikutnya"
+                    aria-label={t('stories.nextPhoto')}
                     className="w-8 h-8 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -690,6 +734,14 @@ export const StoryPage: React.FC<StoryPageProps> = ({
       <article className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pt-10 sm:pt-12 pb-24">
         {/* Centered Editorial Reading Column with Breakout Inline Photo Figures */}
         <div className="space-y-8">
+          {currentStory.topQuotes && currentStory.topQuotes.length > 0 && (
+            <div className="max-w-2xl mx-auto">
+              {currentStory.topQuotes.map((q) => (
+                <StoryPullQuoteCard key={q.id} quote={q.quote} />
+              ))}
+            </div>
+          )}
+
           {currentStory.sections.map((section, secIdx) => {
             const sectionFigures = [
               ...(section.inlineImages || []),
@@ -721,7 +773,15 @@ export const StoryPage: React.FC<StoryPageProps> = ({
                 {section.paragraphs.length > 0 && (
                   <div className="max-w-2xl mx-auto space-y-5 text-[#221F1F] text-base sm:text-lg leading-[1.8] font-normal">
                     {section.paragraphs.map((para, pIdx) => (
-                      <p key={pIdx}>{para}</p>
+                      <p key={pIdx}>{renderHighlightedText(para)}</p>
+                    ))}
+                  </div>
+                )}
+
+                {section.editorialQuotes && section.editorialQuotes.length > 0 && (
+                  <div className="max-w-2xl mx-auto">
+                    {section.editorialQuotes.map((q) => (
+                      <StoryPullQuoteCard key={q.id} quote={q.quote} />
                     ))}
                   </div>
                 )}
@@ -822,7 +882,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
           {currentStory.tags && currentStory.tags.length > 0 && (
             <div className="max-w-2xl mx-auto pt-8 border-t border-stone-200">
               <span className="text-xs font-extrabold uppercase tracking-[0.16em] text-stone-500 block mb-2.5">
-                Topics &amp; Themes
+                {language === 'id' ? 'Topik & Tema' : 'Topics & Themes'}
               </span>
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#177E8E]">
                 {currentStory.tags.map((tag, idx) => (
@@ -853,7 +913,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
               </span>
               <div className="min-w-0">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#177E8E] block mb-1">
-                  Previous Story
+                  {t('stories.previousStory')}
                 </span>
                 <h5 className="font-sans text-base text-[#1A242B] font-extrabold line-clamp-1">
                   {prevStory.title}
@@ -868,7 +928,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
             >
               <div className="text-right min-w-0">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#177E8E] block mb-1">
-                  Next Story
+                  {t('stories.nextStory')}
                 </span>
                 <h5 className="font-sans text-base text-[#1A242B] font-extrabold line-clamp-1">
                   {nextStory.title}
@@ -886,10 +946,10 @@ export const StoryPage: React.FC<StoryPageProps> = ({
           <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
               <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#177E8E] block mb-1.5">
-                MORE VOICES &amp; DISPATCHES
+                {t('stories.eyebrow')}
               </span>
               <h3 className="font-sans text-2xl sm:text-3xl text-[#1A242B] font-extrabold tracking-tight">
-                Explore More Stories
+                {t('stories.exploreMore')}
               </h3>
             </div>
 
@@ -900,7 +960,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
               theme="dark"
               className="text-[#1A242B] hover:text-[#177E8E] font-bold"
             >
-              View All Field Stories
+              {t('common.exploreAll')}
             </EditorialLink>
           </div>
 
@@ -949,7 +1009,7 @@ export const StoryPage: React.FC<StoryPageProps> = ({
                     theme="dark"
                     className="text-[#1A242B] font-bold group-hover:text-[#177E8E]"
                   >
-                    Read Story
+                    {t('common.readStory')}
                   </EditorialLink>
                 </div>
               </article>
@@ -968,14 +1028,13 @@ export const StoryPage: React.FC<StoryPageProps> = ({
 
           <div className="relative z-10 max-w-2xl space-y-4">
             <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#FDE047] block">
-              GRASSROOTS SOLIDARITY &amp; ACCOMPANIMENT
+              {t('stories.ctaEyebrow')}
             </span>
             <h3 className="font-sans text-2xl sm:text-4xl font-extrabold leading-[1.1] tracking-tight text-balance">
-              Help Us Envision and Build a More Resilient, Peaceful Future
+              {t('stories.ctaTitle')}
             </h3>
             <p className="text-white/85 text-sm sm:text-base font-normal leading-relaxed">
-              Every story begins with a relationship of trust. Join us in walking alongside
-              Indonesian rural communities, youth peacebuilders, and customary custodians.
+              {t('stories.ctaDesc')}
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
@@ -983,14 +1042,14 @@ export const StoryPage: React.FC<StoryPageProps> = ({
                 onClick={() => onOpenDrawer('partner')}
                 className="px-7 py-3.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                Partner With Us →
+                {t('common.partnerWithUs')} →
               </button>
               <button
                 type="button"
                 onClick={() => onOpenDrawer('exchange')}
                 className="px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                Explore Exchange Program
+                {t('volunteers.exploreGsl')}
               </button>
             </div>
           </div>

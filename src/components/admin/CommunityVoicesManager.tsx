@@ -20,7 +20,6 @@ import {
   Smartphone,
   Search,
   Lock,
-  MessageSquareHeart,
   Crosshair,
   X,
 } from 'lucide-react';
@@ -47,7 +46,10 @@ import {
   splitVoicesHeadlineLines,
   renderVoicesDescriptionWithCfmHighlight,
 } from '../CommunityTestimoniesCarousel';
+import { ImageProportionGuide } from './ImageProportionGuide';
 import { SymmetricalPattern } from '../SymmetricalPattern';
+import { useLanguage } from '../../context/LanguageContext';
+import { BilingualField } from './BilingualField';
 
 type ManagerViewTab = 'section' | 'editor';
 type StatusFilter = 'all' | CommunityVoiceStatus;
@@ -125,6 +127,8 @@ export const CommunityVoicesManager: React.FC = () => {
     saveCommunityVoicesSection,
   } = useCms();
 
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
+
   const [activeTab, setActiveTab] = useState<ManagerViewTab>('section');
 
   // Section Settings state
@@ -137,6 +141,11 @@ export const CommunityVoicesManager: React.FC = () => {
   const [sectionDescription, setSectionDescription] = useState<string>(
     communityVoicesBundle.section.section_description
   );
+  const [sectionIdDraft, setSectionIdDraft] = useState({
+    section_label: '',
+    section_title: '',
+    section_description: '',
+  });
   const [sectionActive, setSectionActive] = useState<boolean>(
     communityVoicesBundle.section.is_active
   );
@@ -156,6 +165,12 @@ export const CommunityVoicesManager: React.FC = () => {
   const [formState, setFormState] = useState<
     Omit<CommunityVoiceRecord, 'id' | 'created_at' | 'updated_at'>
   >(() => createBlankVoiceDraft());
+  const [voiceIdDraft, setVoiceIdDraft] = useState({
+    quote: '',
+    role_description: '',
+    location: '',
+    project_name: '',
+  });
   const [editorPreviewViewport, setEditorPreviewViewport] =
     useState<PreviewViewport>('desktop');
   const [isMediaModalOpen, setIsMediaModalOpen] = useState<boolean>(false);
@@ -177,12 +192,17 @@ export const CommunityVoicesManager: React.FC = () => {
     setSectionLabel(communityVoicesBundle.section.section_label);
     setSectionTitle(communityVoicesBundle.section.section_title);
     setSectionDescription(communityVoicesBundle.section.section_description);
+    setSectionIdDraft({
+      section_label: getCmsIdField('voices', 'section', 'section_label'),
+      section_title: getCmsIdField('voices', 'section', 'section_title'),
+      section_description: getCmsIdField('voices', 'section', 'section_description'),
+    });
     setSectionActive(communityVoicesBundle.section.is_active);
     const sorted = [...communityVoicesBundle.voices].sort(
       (a, b) => (a.display_order || 0) - (b.display_order || 0)
     );
     setOrderedVoices(sorted);
-  }, [communityVoicesBundle]);
+  }, [communityVoicesBundle, getCmsIdField]);
 
   // Metrics
   const counts = useMemo(() => {
@@ -282,6 +302,12 @@ export const CommunityVoicesManager: React.FC = () => {
       ...createBlankVoiceDraft(),
       display_order: orderedVoices.length + 1,
     });
+    setVoiceIdDraft({
+      quote: '',
+      role_description: '',
+      location: '',
+      project_name: 'Mekanisme Umpan Balik Komunitas (CFM)',
+    });
     setActiveTab('editor');
   };
 
@@ -322,6 +348,12 @@ export const CommunityVoicesManager: React.FC = () => {
         !voice.allow_photo_display || Boolean(voice.use_anonymous_photo),
       status: voice.status,
       display_order: voice.display_order,
+    });
+    setVoiceIdDraft({
+      quote: getCmsIdField('voices', voice.id, 'quote'),
+      role_description: getCmsIdField('voices', voice.id, 'role_description'),
+      location: getCmsIdField('voices', voice.id, 'location'),
+      project_name: getCmsIdField('voices', voice.id, 'project_name'),
     });
     setActiveTab('editor');
   };
@@ -364,15 +396,32 @@ export const CommunityVoicesManager: React.FC = () => {
       },
       orderedVoiceIds: orderedVoices.map((v) => v.id),
     });
-    setIsSubmitting(false);
 
     if (result.success) {
+      await patchCmsTranslations([
+        {
+          section: 'voices',
+          recordId: 'section',
+          en: {
+            section_label: sectionLabel.trim(),
+            section_title: sectionTitle.trim(),
+            section_description: sectionDescription.trim(),
+          },
+          id: {
+            section_label: sectionIdDraft.section_label.trim(),
+            section_title: sectionIdDraft.section_title.trim(),
+            section_description: sectionIdDraft.section_description.trim(),
+          },
+        },
+      ]);
+      setIsSubmitting(false);
       setBanner({
         type: 'success',
         message:
-          'Pengaturan section Community Feedback & urutan tampilan slider berhasil disimpan dan dipublikasikan ke website.',
+          'Pengaturan section Community Feedback (Bahasa Indonesia & English) & urutan tampilan slider berhasil disimpan.',
       });
     } else {
+      setIsSubmitting(false);
       setBanner({
         type: 'error',
         message: result.error || 'Gagal menyimpan pengaturan section.',
@@ -629,21 +678,40 @@ export const CommunityVoicesManager: React.FC = () => {
     const res = editingId
       ? await updateCommunityVoiceRecord(editingId, payload)
       : await createCommunityVoiceRecord(payload);
-    setIsSubmitting(false);
 
     if (res.success && res.voice) {
+      await patchCmsTranslations([
+        {
+          section: 'voices',
+          recordId: res.voice.id,
+          en: {
+            quote: formState.quote.trim(),
+            role_description: formState.role_description.trim(),
+            location: formState.location.trim(),
+            project_name: formState.project_name.trim(),
+          },
+          id: {
+            quote: voiceIdDraft.quote.trim(),
+            role_description: voiceIdDraft.role_description.trim(),
+            location: voiceIdDraft.location.trim(),
+            project_name: voiceIdDraft.project_name.trim(),
+          },
+        },
+      ]);
+      setIsSubmitting(false);
       setEditingId(res.voice.id);
       setBanner({
         type: 'success',
         message:
           targetStatus === 'published'
-            ? `Community Voice "${res.voice.display_name || 'Komunitas Anonim'}" telah terverifikasi Consent dan berhasil dipublikasikan ke slider utama.`
+            ? `Community Voice "${res.voice.display_name || 'Komunitas Anonim'}" (Bahasa Indonesia & English) berhasil dipublikasikan.`
             : targetStatus === 'archived'
               ? 'Community Voice berhasil disimpan ke Arsip.'
-              : 'Community Voice berhasil disimpan sebagai Draft.',
+              : 'Community Voice (Bahasa Indonesia & English) berhasil disimpan sebagai Draft.',
       });
       setActiveTab('section');
     } else {
+      setIsSubmitting(false);
       setBanner({
         type: 'error',
         message: res.error || 'Gagal menyimpan data Community Voice.',
@@ -831,71 +899,50 @@ export const CommunityVoicesManager: React.FC = () => {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div>
-                <label
-                  htmlFor="cf-section-label"
-                  className="block text-xs font-bold text-[#221F1F] mb-1.5"
-                >
-                  Section Label (Eyebrow)
-                </label>
-                <input
-                  id="cf-section-label"
-                  type="text"
-                  maxLength={80}
-                  value={sectionLabel}
-                  onChange={(e) => setSectionLabel(e.target.value)}
-                  placeholder="COMMUNITY FEEDBACK & BENEFICIARY VOICES"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
-                />
-                <p className="text-[11px] text-stone-500 mt-1 tabular-nums">
-                  {sectionLabel.length}/80 karakter
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="cf-section-title"
-                  className="block text-xs font-bold text-[#221F1F] mb-1.5"
-                >
-                  Section Title (Gunakan Enter untuk 2 baris judul)
-                </label>
-                <textarea
-                  id="cf-section-title"
-                  rows={2}
-                  maxLength={180}
-                  value={sectionTitle}
-                  onChange={(e) => setSectionTitle(e.target.value)}
-                  placeholder={'The Voices\nThat Shape Our Work'}
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm font-semibold text-[#221F1F] focus:outline-none focus:border-[#165B68] resize-none"
-                />
-                <p className="text-[11px] text-stone-500 mt-1 tabular-nums">
-                  {sectionTitle.length}/180 karakter · Contoh 2 baris: Baris 1 &quot;The Voices&quot;,
-                  Baris 2 &quot;That Shape Our Work&quot;
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="cf-section-desc"
-                className="block text-xs font-bold text-[#221F1F] mb-1.5"
-              >
-                Section Description
-              </label>
-              <textarea
-                id="cf-section-desc"
-                rows={3}
-                maxLength={600}
-                value={sectionDescription}
-                onChange={(e) => setSectionDescription(e.target.value)}
-                placeholder="Through our Community Feedback Mechanism (CFM), we listen to community voices and use their feedback to make our work more responsive and accountable."
-                className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
+            <div className="space-y-4">
+              <BilingualField
+                label="Section Label (Eyebrow)"
+                requiredEn
+                valueId={sectionIdDraft.section_label}
+                valueEn={sectionLabel}
+                onChangeId={(val) =>
+                  setSectionIdDraft((prev) => ({ ...prev, section_label: val }))
+                }
+                onChangeEn={setSectionLabel}
+                placeholderId="UMPAN BALIK KOMUNITAS & SUARA PENERIMA MANFAAT"
+                placeholderEn="COMMUNITY FEEDBACK & BENEFICIARY VOICES"
               />
-              <p className="text-[11px] text-stone-500 mt-1 tabular-nums">
-                {sectionDescription.length}/600 karakter · Frasa &quot;Community Feedback Mechanism
-                (CFM)&quot; otomatis ditampilkan tebal sesuai identitas section.
-              </p>
+
+              <BilingualField
+                label="Section Title"
+                requiredEn
+                multiline
+                rows={2}
+                valueId={sectionIdDraft.section_title}
+                valueEn={sectionTitle}
+                onChangeId={(val) =>
+                  setSectionIdDraft((prev) => ({ ...prev, section_title: val }))
+                }
+                onChangeEn={setSectionTitle}
+                placeholderId={'Suara Komunitas\nYang Membentuk Kerja Kami'}
+                placeholderEn={'The Voices\nThat Shape Our Work'}
+                helperText="Gunakan Enter untuk memisahkan 2 baris judul"
+              />
+
+              <BilingualField
+                label="Section Description"
+                requiredEn
+                multiline
+                rows={3}
+                valueId={sectionIdDraft.section_description}
+                valueEn={sectionDescription}
+                onChangeId={(val) =>
+                  setSectionIdDraft((prev) => ({ ...prev, section_description: val }))
+                }
+                onChangeEn={setSectionDescription}
+                placeholderId="Melalui Mekanisme Umpan Balik Komunitas (CFM), kami mendengarkan suara komunitas untuk menjadikan kerja kami lebih responsif dan akuntabel."
+                placeholderEn="Through our Community Feedback Mechanism (CFM), we listen to community voices and use their feedback to make our work more responsive and accountable."
+              />
             </div>
 
             <div className="pt-2 flex items-center justify-between gap-4 border-t border-stone-100">
@@ -1007,8 +1054,7 @@ export const CommunityVoicesManager: React.FC = () => {
                         </div>
 
                         <div className="relative z-10">
-                          <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.15em] uppercase text-[#FDE047] mb-1">
-                            <MessageSquareHeart className="w-3 h-3 shrink-0" />
+                          <div className="inline-flex items-center text-[10px] font-extrabold tracking-[0.15em] uppercase text-[#FDE047] mb-1">
                             <span>{sectionLabel}</span>
                           </div>
                           <h3
@@ -1168,8 +1214,7 @@ export const CommunityVoicesManager: React.FC = () => {
 
                     <div className="relative z-10 w-full h-full px-8 py-7 flex flex-col justify-between pointer-events-none">
                       <div>
-                        <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.16em] uppercase text-[#FDE047] mb-1.5">
-                          <MessageSquareHeart className="w-3.5 h-3.5" />
+                        <div className="inline-flex items-center text-[11px] font-extrabold tracking-[0.16em] uppercase text-[#FDE047] mb-1.5">
                           <span>{sectionLabel}</span>
                         </div>
                         <h3
@@ -1565,14 +1610,8 @@ export const CommunityVoicesManager: React.FC = () => {
             </div>
 
             {/* Quote + show_quote */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="voice-quote-input"
-                  className="text-xs font-bold text-[#221F1F]"
-                >
-                  Kutipan / Feedback Komunitas (Quote) *
-                </label>
+            <div className="space-y-2">
+              <div className="flex items-center justify-end">
                 <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1585,32 +1624,24 @@ export const CommunityVoicesManager: React.FC = () => {
                   <span>Tampilkan Kutipan di Slider</span>
                 </label>
               </div>
-              <textarea
-                id="voice-quote-input"
+              <BilingualField
+                label="Kutipan / Feedback Komunitas (Quote)"
+                requiredEn
+                multiline
                 rows={4}
-                maxLength={1200}
-                value={formState.quote}
-                onChange={(e) =>
-                  setFormState((prev) => ({ ...prev, quote: e.target.value }))
-                }
-                placeholder="Tuliskan pengalaman, masukan, atau umpan balik nyata dari warga komunitas..."
-                className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
+                valueId={voiceIdDraft.quote}
+                valueEn={formState.quote}
+                onChangeId={(val) => setVoiceIdDraft((prev) => ({ ...prev, quote: val }))}
+                onChangeEn={(val) => setFormState((prev) => ({ ...prev, quote: val }))}
+                placeholderId="Tuliskan pengalaman, masukan, atau umpan balik warga dalam Bahasa Indonesia..."
+                placeholderEn="Write the community quote or feedback in English..."
               />
-              <p className="text-[11px] text-stone-500 tabular-nums">
-                {formState.quote.length}/1200 karakter
-              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-4">
               {/* Role + show_role */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="voice-role-input"
-                    className="text-xs font-bold text-[#221F1F]"
-                  >
-                    Peran / Hubungan dengan Komunitas
-                  </label>
+                <div className="flex items-center justify-end">
                   <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1623,28 +1654,25 @@ export const CommunityVoicesManager: React.FC = () => {
                     <span>Tampilkan Peran</span>
                   </label>
                 </div>
-                <input
-                  id="voice-role-input"
-                  type="text"
-                  maxLength={180}
-                  value={formState.role_description}
-                  onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, role_description: e.target.value }))
+                <BilingualField
+                  label="Peran / Hubungan dengan Komunitas"
+                  compact
+                  valueId={voiceIdDraft.role_description}
+                  valueEn={formState.role_description}
+                  onChangeId={(val) =>
+                    setVoiceIdDraft((prev) => ({ ...prev, role_description: val }))
                   }
-                  placeholder="Contoh: Penerima Manfaat · Kelompok Tenun"
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
+                  onChangeEn={(val) =>
+                    setFormState((prev) => ({ ...prev, role_description: val }))
+                  }
+                  placeholderId="Contoh: Penerima Manfaat · Kelompok Tenun"
+                  placeholderEn="e.g. Beneficiary · Weaving Cooperative"
                 />
               </div>
 
               {/* Location + show_location */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="voice-location-input"
-                    className="text-xs font-bold text-[#221F1F]"
-                  >
-                    Lokasi Komunitas
-                  </label>
+                <div className="flex items-center justify-end">
                   <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1657,28 +1685,21 @@ export const CommunityVoicesManager: React.FC = () => {
                     <span>Tampilkan Lokasi</span>
                   </label>
                 </div>
-                <input
-                  id="voice-location-input"
-                  type="text"
-                  maxLength={140}
-                  value={formState.location}
-                  onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, location: e.target.value }))
-                  }
-                  placeholder="Contoh: Ambon, Maluku"
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
+                <BilingualField
+                  label="Lokasi Komunitas"
+                  compact
+                  valueId={voiceIdDraft.location}
+                  valueEn={formState.location}
+                  onChangeId={(val) => setVoiceIdDraft((prev) => ({ ...prev, location: val }))}
+                  onChangeEn={(val) => setFormState((prev) => ({ ...prev, location: val }))}
+                  placeholderId="Contoh: Ambon, Maluku"
+                  placeholderEn="e.g. Ambon, Maluku"
                 />
               </div>
 
               {/* Associated Project + show_project */}
-              <div className="space-y-1.5 md:col-span-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="voice-project-input"
-                    className="text-xs font-bold text-[#221F1F]"
-                  >
-                    Nama Program / Saluran Umpan Balik Terkait
-                  </label>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-end">
                   <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1691,16 +1712,19 @@ export const CommunityVoicesManager: React.FC = () => {
                     <span>Tampilkan Program / Saluran</span>
                   </label>
                 </div>
-                <input
-                  id="voice-project-input"
-                  type="text"
-                  maxLength={180}
-                  value={formState.project_name}
-                  onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, project_name: e.target.value }))
+                <BilingualField
+                  label="Nama Program / Saluran Umpan Balik Terkait"
+                  compact
+                  valueId={voiceIdDraft.project_name}
+                  valueEn={formState.project_name}
+                  onChangeId={(val) =>
+                    setVoiceIdDraft((prev) => ({ ...prev, project_name: val }))
                   }
-                  placeholder="Contoh: Community Feedback Forum / Posko Umpan Balik Warga"
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm text-[#221F1F] focus:outline-none focus:border-[#165B68]"
+                  onChangeEn={(val) =>
+                    setFormState((prev) => ({ ...prev, project_name: val }))
+                  }
+                  placeholderId="Contoh: Forum Umpan Balik Komunitas (CFM)"
+                  placeholderEn="e.g. Community Feedback Mechanism (CFM)"
                 />
               </div>
             </div>
@@ -2111,36 +2135,16 @@ export const CommunityVoicesManager: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Interactive 57%-ratio Focal Point Canvas */}
               <div className="lg:col-span-7 space-y-2">
-                <div
-                  ref={focalContainerRef}
-                  onClick={handleFocalCanvasClick}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      setFormState((prev) => ({ ...prev, focal_position: 'center' }));
-                    }
-                  }}
-                  aria-label="Klik pada gambar untuk menentukan titik fokus"
-                  className="relative w-full aspect-[16/10] rounded-xl overflow-hidden border border-stone-300 bg-stone-900 cursor-crosshair select-none"
-                >
-                  <img
-                    src={editorEffectiveImageUrl}
-                    alt={formState.image_alt}
-                    className={`w-full h-full ${getHeroFocalImageClasses(
-                      formState.focal_position
-                    )} pointer-events-none`}
-                    referrerPolicy="no-referrer"
-                   loading="lazy" decoding="async" />
-                  <div className="absolute inset-0 pointer-events-none testimony-photo-scrim" />
-                  <div
-                    className={`${getHeroFocalPinClasses(
-                      formState.focal_position
-                    )} w-7 h-7 rounded-full bg-[#FDE047] border-2 border-[#221F1F] shadow-md flex items-center justify-center pointer-events-none`}
-                  >
-                    <Crosshair className="w-3.5 h-3.5 text-[#221F1F]" />
-                  </div>
-                </div>
+                <ImageProportionGuide
+                  src={editorEffectiveImageUrl}
+                  alt={formState.image_alt || 'Community voice photo'}
+                  aspectClass="aspect-[16/10]"
+                  focalPosition={formState.focal_position}
+                  onFocalChange={(next) =>
+                    setFormState((prev) => ({ ...prev, focal_position: next }))
+                  }
+                  allowDeviceSwitch
+                />
                 <p className="text-[11px] text-stone-500">
                    Menggunakan <code className="font-mono">object-fit: cover</code> dan{' '}
                   <code className="font-mono">object-position</code> sesuai rasio panel kanan

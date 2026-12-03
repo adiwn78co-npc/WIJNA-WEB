@@ -1,19 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, FileText, Loader2, Mail, Send, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2, Mail, Send, ShieldCheck, X } from 'lucide-react';
 import { ActiveDrawer } from '../types';
 import { SymmetricalPattern } from './SymmetricalPattern';
 import { EditorialLink } from './EditorialLink';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { PolicyCategoryId, PolicyDocumentRecord } from '../types/siteContent';
-
-import safeguardingCoverImg from '../assets/images/policy_safeguarding_community_1796104913185.webp';
-import governanceEthicsCoverImg from '../assets/images/policy_ethics_governance_1796104914770.webp';
-import dataStorytellingCoverImg from '../assets/images/policy_data_storytelling_1796104915379.webp';
-import environmentCoverImg from '../assets/images/policy_environment_nature_1796104916183.webp';
-import pseahWorkshopCoverImg from '../assets/images/fbp_capacity_safeguarding_1796100889516.webp';
-import communityFeedbackCoverImg from '../assets/images/wijna_local_partnership_1795341858747.webp';
-import antiFraudCoverImg from '../assets/images/pillar_project_quality_1794491973790.webp';
-import volunteerSafetyCoverImg from '../assets/images/gsl_friendship_golden_hour_1795425486324.webp';
 
 interface OurPolicyPageProps {
   onBackToHome: () => void;
@@ -22,29 +13,15 @@ interface OurPolicyPageProps {
 
 type PolicyCategory = 'all' | PolicyCategoryId;
 
-const POLICY_ASSET_MAP: Record<string, string> = {
-  'asset:policy-safeguarding': safeguardingCoverImg,
-  'asset:policy-pseah': pseahWorkshopCoverImg,
-  'asset:policy-governance': governanceEthicsCoverImg,
-  'asset:policy-antifraud': antiFraudCoverImg,
-  'asset:policy-cfm': communityFeedbackCoverImg,
-  'asset:policy-data': dataStorytellingCoverImg,
-  'asset:policy-environment': environmentCoverImg,
-  'asset:policy-volunteer': volunteerSafetyCoverImg,
-};
-
-const resolvePolicyCover = (src: string): string => POLICY_ASSET_MAP[src] || src;
-
 export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
   onBackToHome,
   onOpenDrawer,
 }) => {
-  const { siteContent } = useCms();
+  const { siteContent, t, language } = useLocalizedCms();
   const policiesBundle = siteContent.policies;
 
   const [selectedCategory, setSelectedCategory] = useState<PolicyCategory>('all');
   const [selectedPolicy, setSelectedPolicy] = useState<PolicyDocumentRecord | null>(null);
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [requestName, setRequestName] = useState('');
   const [requestOrg, setRequestOrg] = useState('');
   const [requestEmail, setRequestEmail] = useState('');
@@ -56,11 +33,7 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
     () =>
       [...(policiesBundle.policies || [])]
         .filter((p) => p.is_active !== false)
-        .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
-        .map((p) => ({
-          ...p,
-          coverImage: resolvePolicyCover(p.coverImage),
-        })),
+        .sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
     [policiesBundle.policies]
   );
 
@@ -186,10 +159,10 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
             <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none shrink-0">
               {(
                 [
-                  { id: 'all', label: 'All Policies' },
-                  { id: 'safeguarding', label: 'Safeguarding & Protection' },
-                  { id: 'governance', label: 'Governance & Ethics' },
-                  { id: 'operations', label: 'Operations & Data' },
+                  { id: 'all', label: t('policy.allPolicies') },
+                  { id: 'safeguarding', label: t('policy.safeguarding') },
+                  { id: 'governance', label: t('policy.governance') },
+                  { id: 'operations', label: t('policy.operations') },
                 ] as const
               ).map((tab) => {
                 const isSelected = selectedCategory === tab.id;
@@ -211,82 +184,58 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
             </div>
           </div>
 
-          {/* 4-Column Sharp Rectangular Policy Cover Grid (Exact Match to Publications Page) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          {/* 4-Column Sharp Editorial Policy Document Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {filteredPolicies.map((policy) => (
               <article
                 key={policy.id}
                 onClick={() => handleOpenPolicyModal(policy)}
-                className="bg-white border border-stone-200 hover:border-[#177E8E] transition-colors flex flex-col justify-between group cursor-pointer"
+                className="bg-white border border-stone-200 hover:border-[#177E8E] transition-colors flex flex-col justify-between group cursor-pointer h-full"
               >
-                <div>
-                  {/* Sharp Rectangular Cover Container */}
-                  <div className="aspect-[3/4] bg-stone-200 overflow-hidden relative border-b border-stone-200">
-                    {!failedImages[policy.coverImage] ? (
-                      <img
-                        src={policy.coverImage}
-                        alt={policy.coverAlt}
-                        referrerPolicy="no-referrer"
-                        onError={() =>
-                          setFailedImages((prev) => ({ ...prev, [policy.coverImage]: true }))
-                        }
-                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none"
-                       loading="lazy" decoding="async" />
-                    ) : (
-                      <div className="w-full h-full bg-[#165B68] flex flex-col items-center justify-center p-6 text-center text-white">
-                        <FileText className="w-10 h-10 text-[#FDE047] mb-3" />
-                        <span className="text-xs font-extrabold uppercase tracking-wider">
-                          {policy.code}
-                        </span>
-                      </div>
-                    )}
+                <div className="flex flex-col flex-1">
+                  {/* Top Accent Bar */}
+                  <div
+                    className="h-1.5 w-full shrink-0"
+                    style={{ backgroundColor: policy.coverAccent }}
+                    aria-hidden="true"
+                  />
 
-                    {/* Left Book-Spine Accent */}
-                    <div
-                      className="absolute left-0 top-0 bottom-0 w-1.5 z-10"
-                      style={{ backgroundColor: policy.coverAccent }}
-                    />
-
-                    {/* Top Category & Year Tag */}
-                    <div className="absolute top-3 left-3.5 right-3 flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-1 bg-[#165B68] text-[#FDE047] text-[10px] font-extrabold uppercase tracking-wider">
+                  {/* Metadata & Full Title Content */}
+                  <div className="p-5 sm:p-6 flex flex-col flex-1">
+                    <div className="flex items-start justify-between gap-2 mb-3.5">
+                      <span className="px-2.5 py-1 bg-[#165B68] text-[#FDE047] text-[10px] font-extrabold uppercase tracking-wider leading-tight">
                         {policy.policyTypeLabel}
                       </span>
-                      <span className="px-2 py-1 bg-black/70 text-white text-[10px] font-bold uppercase shrink-0">
+                      <span className="px-2 py-1 bg-stone-100 text-stone-700 text-[10px] font-bold uppercase leading-tight shrink-0">
                         {policy.year}
                       </span>
                     </div>
 
-                    {/* Hover Overlay with Request via Email */}
-                    <div className="absolute inset-0 bg-[#165B68]/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4">
-                      <span className="px-4 py-2 bg-[#F8B416] text-[#221F1F] rounded-full text-xs font-bold flex items-center gap-1.5">
-                        <Mail className="w-3.5 h-3.5" />
-                        <span>Request via Email</span>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-bold uppercase tracking-wider text-[#177E8E] mb-2.5">
+                      <span className="whitespace-nowrap">{policy.code}</span>
+                      <span aria-hidden="true" className="text-stone-300">·</span>
+                      <span className="whitespace-nowrap">
+                        {policy.pageCount} {t('policy.pages')}
                       </span>
-                    </div>
-                  </div>
-
-                  {/* Metadata Content */}
-                  <div className="p-5 space-y-2">
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#177E8E]">
-                      {policy.year} · {policy.pageCount} pages · {policy.fileSize}
+                      <span aria-hidden="true" className="text-stone-300">·</span>
+                      <span className="whitespace-nowrap">{policy.fileSize}</span>
                     </div>
 
-                    <h3 className="font-sans text-lg text-[#1A242B] font-extrabold leading-snug tracking-tight group-hover:text-[#177E8E] transition-colors line-clamp-2">
+                    <h3 className="font-sans text-[17px] text-[#1A242B] font-extrabold leading-snug tracking-tight group-hover:text-[#177E8E] transition-colors mb-3">
                       {policy.title}
                     </h3>
 
-                    <p className="text-xs text-stone-600 font-normal leading-relaxed line-clamp-3 pt-1">
+                    <p className="text-xs text-stone-600 font-normal leading-relaxed">
                       {policy.abstract}
                     </p>
                   </div>
                 </div>
 
                 {/* Request Policy via Email Footer CTA */}
-                <div className="px-5 py-4 mt-2 border-t border-stone-200 flex items-center justify-between text-xs">
+                <div className="px-5 sm:px-6 py-4 border-t border-stone-200 flex items-center justify-between text-xs shrink-0">
                   <span className="font-bold text-[#1A242B] group-hover:text-[#177E8E] transition-colors inline-flex items-center gap-1.5">
                     <Mail className="w-3.5 h-3.5 text-[#177E8E]" />
-                    <span>Request via Email</span>
+                    <span>{t('policy.requestViaEmail')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
@@ -302,9 +251,7 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
         <div className="pt-8 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 text-sm text-stone-600">
             <ShieldCheck className="w-5 h-5 text-[#165B68] shrink-0" />
-            <span>
-              Have a question about our policies or need to raise a confidential concern?
-            </span>
+            <span>{t('policy.bottomTitle')}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
@@ -313,7 +260,9 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
               onClick={() => onOpenDrawer('contact')}
               className="px-6 py-2.5 bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
             >
-              Contact Policy &amp; Safeguarding Team →
+              {language === 'id'
+                ? 'Hubungi Tim Kebijakan & Perlindungan →'
+                : 'Contact Policy & Safeguarding Team →'}
             </button>
 
             <EditorialLink
@@ -322,7 +271,7 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
               theme="dark"
               className="text-[#1A242B] hover:text-[#177E8E] font-bold"
             >
-              ← Back to Home
+              ← {t('common.backToHome')}
             </EditorialLink>
           </div>
         </div>
@@ -366,14 +315,15 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
               </h2>
 
               <p className="text-sm font-bold text-[#165B68]">
-                {selectedPolicy.pageCount} pages PDF · {selectedPolicy.fileSize} · Bilingual Edition (ID / EN)
+                {selectedPolicy.pageCount} {t('policy.pages')} PDF · {selectedPolicy.fileSize} ·{' '}
+                {language === 'id' ? 'Edisi Dwibahasa (ID / EN)' : 'Bilingual Edition (ID / EN)'}
               </p>
             </div>
 
             {/* Policy Purpose & Scope */}
             <div className="p-5 bg-stone-50 border border-stone-200 border-t-2 border-t-[#165B68] space-y-2">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1A242B]">
-                Policy Purpose &amp; Scope
+                {t('policy.purposeTitle')}
               </h4>
               <p className="text-sm text-stone-700 font-normal leading-relaxed">
                 {selectedPolicy.purposeSummary}
@@ -383,7 +333,7 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
             {/* Core Commitments */}
             <div className="space-y-3">
               <h4 className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#177E8E]">
-                Core Institutional Commitments
+                {t('policy.commitmentsTitle')}
               </h4>
               <ul className="space-y-2.5 list-none p-0 m-0">
                 {selectedPolicy.coreCommitments.map((item, idx) => (
@@ -402,13 +352,13 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-stone-600 pt-4 border-t border-stone-200">
               <div>
                 <span className="font-extrabold text-[#1A242B] uppercase tracking-wider block mb-1">
-                  Applicability
+                  {t('policy.applicabilityTitle')}
                 </span>
                 <p className="font-normal leading-relaxed">{selectedPolicy.applicability}</p>
               </div>
               <div>
                 <span className="font-extrabold text-[#1A242B] uppercase tracking-wider block mb-1">
-                  Governance &amp; Review Cycle
+                  {t('policy.reviewCycleTitle')}
                 </span>
                 <p className="font-normal leading-relaxed">{selectedPolicy.reviewCycle}</p>
               </div>
@@ -420,12 +370,11 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
                 <div className="p-6 bg-[#165B68] text-white text-center space-y-2">
                   <CheckCircle2 className="w-8 h-8 text-[#F8B416] mx-auto" />
                   <h4 className="font-sans text-base sm:text-lg font-extrabold">
-                    Policy Document Request Received
+                    {t('policy.requestSuccessTitle')}
                   </h4>
                   <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-lg mx-auto">
-                    The complete copy of <strong>{selectedPolicy.documentTitle}</strong> (
-                    {selectedPolicy.pageCount} pages PDF) has been queued for delivery to{' '}
-                    <span className="font-bold underline text-[#FDE047]">{emailSentTo}</span>.
+                    {t('policy.requestSuccessDesc', { title: selectedPolicy.documentTitle })}{' '}
+                    <span className="font-bold underline text-[#FDE047]">{emailSentTo}</span>
                   </p>
                 </div>
               ) : (
@@ -436,37 +385,36 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
                   <div>
                     <h4 className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#177E8E] flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5" />
-                      <span>Request Full Policy Document via Email</span>
+                      <span>{t('policy.requestFormTitle')}</span>
                     </h4>
                     <p className="text-xs text-stone-600 mt-1">
-                      Enter your email address to receive the complete policy document (
-                      {selectedPolicy.pageCount} pages, {selectedPolicy.fileSize}) directly in your
-                      inbox.
+                      {t('policy.requestFormSubtitle')} ({selectedPolicy.pageCount}{' '}
+                      {t('policy.pages')}, {selectedPolicy.fileSize})
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1A242B] mb-1">
-                        Your Name (Optional)
+                        {t('policy.nameLabel')}
                       </label>
                       <input
                         type="text"
                         value={requestName}
                         onChange={(e) => setRequestName(e.target.value)}
-                        placeholder="Full Name"
+                        placeholder={t('policy.namePlaceholder')}
                         className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-stone-300 bg-white focus:outline-none focus:border-[#177E8E]"
                       />
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1A242B] mb-1">
-                        Organization / Institution (Optional)
+                        {t('policy.orgLabel')}
                       </label>
                       <input
                         type="text"
                         value={requestOrg}
                         onChange={(e) => setRequestOrg(e.target.value)}
-                        placeholder="Organization or Community"
+                        placeholder={t('policy.orgPlaceholder')}
                         className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-stone-300 bg-white focus:outline-none focus:border-[#177E8E]"
                       />
                     </div>
@@ -484,14 +432,14 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
                     <div className="flex-1">
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1A242B] mb-1">
-                        Email Address *
+                        {t('policy.emailLabel')} *
                       </label>
                       <input
                         type="email"
                         required
                         value={requestEmail}
                         onChange={(e) => setRequestEmail(e.target.value)}
-                        placeholder="name@organization.org"
+                        placeholder={t('policy.emailPlaceholder')}
                         className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-stone-300 bg-white focus:outline-none focus:border-[#177E8E]"
                       />
                     </div>
@@ -505,7 +453,9 @@ export const OurPolicyPage: React.FC<OurPolicyPageProps> = ({
                       ) : (
                         <Send className="w-3.5 h-3.5" />
                       )}
-                      <span>{isSubmittingRequest ? 'Sending...' : 'Send Policy'}</span>
+                      <span>
+                        {isSubmittingRequest ? t('common.sending') : t('policy.submitRequest')}
+                      </span>
                     </button>
                   </div>
                 </form>

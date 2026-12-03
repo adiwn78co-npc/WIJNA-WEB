@@ -1,0 +1,164 @@
+[
+  {
+    "id": "proj-peacebuilding",
+    "title": "Community Peacebuilding Initiative",
+    "slug": "community-peacebuilding-initiative",
+    "code": "CPI-2026",
+    "description": "Facilitating customary peace covenants (Pela Gandong), restorative justice, and youth peace circles across historically polarized island communities.",
+    "location": "Ambon, Seram (Maluku) & Keerom (Papua)",
+    "status": "active",
+    "focusPillars": [
+      "Peace Circles",
+      "Customary Justice",
+      "Interfaith Youth"
+    ],
+    "partnerName": "Maluku Inter-Faith Coalition & Customary Elders Council",
+    "beneficiaries": "3,800+ community members across 14 villages",
+    "duration": "2022 – Ongoing",
+    "sdgs": [
+      {
+        "code": "SDG 16",
+        "name": "Peace, Justice & Strong Institutions"
+      },
+      {
+        "code": "SDG 10",
+        "name": "Reduced Inequalities"
+      }
+    ]
+  },
+  {
+    "id": "proj-agroecology",
+    "title": "Customary Agroecology & Sigi Basin Restoration",
+    "slug": "customary-agroecology-sigi-restoration",
+    "code": "AGRO-2026",
+    "description": "Revitalizing native heirloom seeds, living soil biology, and community emergency grain reserves without synthetic chemical inputs.",
+    "location": "Sigi Valley, Central Sulawesi",
+    "status": "active",
+    "focusPillars": [
+      "Heirloom Seed Banking",
+      "Bio-fertilizer Stewardship",
+      "Women Collective Granaries"
+    ],
+    "partnerName": "Kelompok Tani Perempuan Sigi & Central Sulawesi Agroecology Network",
+    "beneficiaries": "420 smallholder farming families",
+    "duration": "2019 – Ongoing",
+    "sdgs": [
+      {
+        "code": "SDG 2",
+        "name": "Zero Hunger"
+      },
+      {
+        "code": "SDG 12",
+        "name": "Responsible Consumption & Production"
+      }
+    ]
+  },
+  {
+    "id": "proj-sasi-marine",
+    "title": "Customary Sasi Laut & Marine Commons Stewardship",
+    "slug": "customary-sasi-laut-marine-commons",
+    "code": "SASI-2026",
+    "description": "Re-activating traditional seasonal fishing bans and communal marine sanctuaries to restore coral reefs and reef fish biomass.",
+    "location": "East Flores, Nusa Tenggara Timur & Seram Sea, Maluku",
+    "status": "active",
+    "focusPillars": [
+      "Customary Sasi Governance",
+      "Mangrove Replanting",
+      "Youth Reef Patrols"
+    ],
+    "partnerName": "Lembaga Adat Nelayan Tradisional Flores Timur",
+    "beneficiaries": "1,200 artisanal fishers",
+    "duration": "2021 – Ongoing",
+    "sdgs": [
+      {
+        "code": "SDG 14",
+        "name": "Life Below Water"
+      },
+      {
+        "code": "SDG 13",
+        "name": "Climate Action"
+      }
+    ]
+  },
+  {
+    "id": "proj-volcano-early-warning",
+    "title": "Youth Volcano Early Warning & Community Disaster Resilience",
+    "slug": "youth-volcano-early-warning-disaster-resilience",
+    "code": "DIS-2026",
+    "description": "Empowering village youth with community-managed radio networks, evacuation routes, and rapid trauma-healing circles.",
+    "location": "Mount Marapi (West Sumatra) & Mount Lewotobi (Flores)",
+    "status": "active",
+    "focusPillars": [
+      "Community VHF Radio",
+      "Customary Safe Havens",
+      "Psychosocial First Aid"
+    ],
+    "partnerName": "Jaringan Relawan Siaga Bencana Nagari Marapi",
+    "beneficiaries": "6,500 slope residents",
+    "duration": "2023 – Ongoing",
+    "sdgs": [
+      {
+        "code": "SDG 11",
+        "name": "Sustainable Cities & Communities"
+      },
+      {
+        "code": "SDG 17",
+        "name": "Partnerships for the Goals"
+      }
+    ]
+  },
+  {
+    "id": "proj-volunteer-exchange",
+    "title": "Global Shared Learning & Reciprocal Solidarity",
+    "slug": "global-shared-learning-volunteer-exchange",
+    "code": "GSL-2026",
+    "description": "Welcoming international volunteers into long-term immersion placements with Indonesian community hosts to build reciprocal cultural understanding.",
+    "location": "Flores, Sulawesi, Maluku, and Java",
+    "status": "active",
+    "focusPillars": [
+      "Cross-Cultural Accompaniment",
+      "Participatory Learning",
+      "Language & Reciprocity"
+    ],
+    "partnerName": "Eirene Peace Corps, MCC & Indonesian Host Communities",
+    "beneficiaries": "180+ international alumni & 22 host villages",
+    "duration": "2012 – Ongoing",
+    "sdgs": [
+      {
+        "code": "SDG 17",
+        "name": "Partnerships for the Goals"
+      },
+      {
+        "code": "SDG 4",
+        "name": "Quality Education"
+      }
+    ]
+  },
+  {
+    "id": "proj-weaving-culture",
+    "title": "Women Cultural Heritage & Natural Dyes Stewardship",
+    "slug": "women-cultural-heritage-natural-dyes",
+    "code": "WEAV-2026",
+    "description": "Preserving botanical dye forests and customary handweaving motifs that embody cosmological wisdom and ancestral narratives.",
+    "location": "Sikka & Lio, East Nusa Tenggara",
+    "status": "active",
+    "focusPillars": [
+      "Natural Botanical Dyes",
+      "Fair Trade Weaving Guilds",
+      "Oral Lore Preservation"
+    ],
+    "partnerName": "Sanggar Tenun Ikat Tradisional Lepo Lorun",
+    "beneficiaries": "350 indigenous master weavers",
+    "duration": "2020 – Ongoing",
+    "sdgs": [
+      {
+        "code": "SDG 5",
+        "name": "Gender Equality"
+      },
+      {
+        "code": "SDG 8",
+        "name": "Decent Work & Economic Growth"
+      }
+    ]
+  }
+]

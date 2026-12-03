@@ -19,6 +19,7 @@ export interface NgoPartnerRecord {
   highlights: string[];
   description: string;
   logo_url?: string;
+  logo_alt?: string;
   website_url?: string;
   display_order: number;
   is_active: boolean;
@@ -41,6 +42,7 @@ export interface GrantPartnerRecord {
   accentColor: string;
   logoVariant: GrantLogoVariant;
   logo_url?: string;
+  logo_alt?: string;
   display_order: number;
   is_active: boolean;
 }
@@ -95,6 +97,7 @@ export interface PolicyDocumentRecord {
   coverImage: string;
   coverAlt: string;
   coverAccent: string;
+  focal_position?: string;
   documentUrl?: string;
   display_order: number;
   is_active: boolean;
@@ -146,7 +149,9 @@ export interface PublicationCmsRecord {
   year: string;
   datePublished: string;
   coverImage: string;
+  coverAlt?: string;
   coverAccent: string;
+  focal_position?: string;
   abstract: string;
   executiveSummary: string;
   keyFindings: string[];
@@ -192,6 +197,8 @@ export interface GslProgramRecord {
   description: string;
   learnMoreUrl: string;
   learnMoreLabel: string;
+  imageUrl?: string;
+  focal_position?: string;
   imageAlt: string;
 }
 
@@ -204,6 +211,7 @@ export interface GslExperienceChapterRecord {
   photoAlt: string;
   photoCaption: string;
   photoLocation: string;
+  focal_position?: string;
   summary: string;
 }
 
@@ -215,6 +223,7 @@ export interface GslSelectionCommitteeMemberRecord {
   focusNote: string;
   imageUrl: string;
   imageAlt: string;
+  focal_position?: string;
 }
 
 export interface FaithHeroSlideRecord {
@@ -223,6 +232,7 @@ export interface FaithHeroSlideRecord {
   description: string;
   photo: string;
   photoAlt: string;
+  focal_position?: string;
   primaryCtaLabel: string;
   primaryScrollTarget: string;
   secondaryCtaLabel: string;
@@ -239,6 +249,7 @@ export interface FaithWhyPillarRecord {
   photoAlt: string;
   photoCaption: string;
   photoLocation: string;
+  focal_position?: string;
 }
 
 export interface FaithCollaborationRecord {
@@ -251,6 +262,7 @@ export interface FaithCollaborationRecord {
   photoAlt: string;
   photoCaption: string;
   photoLocation: string;
+  focal_position?: string;
 }
 
 export interface FaithActionRecord {
@@ -264,6 +276,7 @@ export interface FaithActionRecord {
   photoAlt: string;
   photoCaption: string;
   photoLocation: string;
+  focal_position?: string;
 }
 
 export interface FaithHighlightStoryRecord {
@@ -276,6 +289,7 @@ export interface FaithHighlightStoryRecord {
   ctaLabel: string;
   photo: string;
   photoAlt: string;
+  focal_position?: string;
   quote: {
     text: string;
     author: string;

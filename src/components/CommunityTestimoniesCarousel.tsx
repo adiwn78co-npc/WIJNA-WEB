@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { ArrowLeft, ArrowRight, MessageSquareHeart } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SymmetricalPattern } from './SymmetricalPattern';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { getHeroFocalImageClasses } from '../utils/heroFocal';
 import { CommunityVoiceRecord } from '../types/cms';
 
@@ -25,7 +25,110 @@ export interface TestimonyItem {
 }
 
 // Additional 5 testimonies (total 10 max) specifically for the Give Peace a Chance header slider
-const EXTRA_GIVE_PEACE_TESTIMONIES: TestimonyItem[] = [
+const EXTRA_GIVE_PEACE_TESTIMONIES_EN: TestimonyItem[] = [
+  {
+    id: 'testimony-06',
+    quote:
+      'Our ancestral forest gardens and family grain reserves are now protected through participatory mapping. Young people in our village are proud again to care for heirloom seeds.',
+    name: 'Mama Agustina W.',
+    role: 'Customary Forest Garden Guardian',
+    location: 'Keerom, Papua',
+    feedbackSource: 'Community Learning Circle',
+    avatarUrl:
+      'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=400&q=75',
+    activityImageUrl:
+      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=78',
+    activityCaption: 'Customary forest garden preservation & local seed sovereignty in Papua',
+    focalPosition: 'center',
+    showQuote: true,
+    showName: true,
+    showRole: true,
+    showLocation: true,
+    showProject: true,
+  },
+  {
+    id: 'testimony-07',
+    quote:
+      'Through our community radio network and village evacuation drills, residents on the volcano slopes now have emergency communication channels run directly by Nagari youth.',
+    name: 'Andi Pratama',
+    role: 'Nagari Disaster Preparedness Volunteer',
+    location: 'Tanah Datar, West Sumatra',
+    feedbackSource: 'Community Radio Network',
+    avatarUrl:
+      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=75',
+    activityImageUrl:
+      'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?auto=format&fit=crop&w=1200&q=78',
+    activityCaption: 'Youth- and community-led disaster preparedness in West Sumatra',
+    focalPosition: 'center',
+    showQuote: true,
+    showName: true,
+    showRole: true,
+    showLocation: true,
+    showProject: true,
+  },
+  {
+    id: 'testimony-08',
+    quote:
+      'Every thread of naturally dyed cloth we weave together across faith communities is a living reminder that peace is nurtured through shared hands and everyday trust.',
+    name: 'Ibu Elsye & Ibu Rahma',
+    role: 'Tenun Gandong Master Weavers',
+    location: 'Seram Island, Maluku',
+    feedbackSource: 'Women’s Peace Forum',
+    avatarUrl:
+      'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?auto=format&fit=crop&w=400&q=75',
+    activityImageUrl:
+      'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=1200&q=78',
+    activityCaption: 'Interfaith weaving circle & natural botanical dyes in Maluku',
+    focalPosition: 'center',
+    showQuote: true,
+    showName: true,
+    showRole: true,
+    showLocation: true,
+    showProject: true,
+  },
+  {
+    id: 'testimony-09',
+    quote:
+      'Replanting mangrove forests with fishers and coastal youth not only slows shoreline erosion—it brings back breeding grounds for crabs and reef fish.',
+    name: 'Bapak Mateus L.',
+    role: 'Customary Elder & Coastal Conservation Group',
+    location: 'Lembata, East Nusa Tenggara',
+    feedbackSource: 'Customary Coastal Deliberation',
+    avatarUrl:
+      'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=75',
+    activityImageUrl:
+      'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=78',
+    activityCaption: 'Coastal ecosystem & mangrove restoration alongside residents in Lembata',
+    focalPosition: 'center',
+    showQuote: true,
+    showName: true,
+    showRole: true,
+    showLocation: true,
+    showProject: true,
+  },
+  {
+    id: 'testimony-10',
+    quote:
+      'Living and learning directly with village host families taught us that true solidarity is born from the humility to listen and walk side by side.',
+    name: 'Clara & Rina',
+    role: 'Global Service Learning Participants',
+    location: 'Yogyakarta & Central Java',
+    feedbackSource: 'Exchange Learning Reflection',
+    avatarUrl:
+      'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=75',
+    activityImageUrl:
+      'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1200&q=78',
+    activityCaption: 'Cross-cultural learning & community solidarity in rural villages',
+    focalPosition: 'center',
+    showQuote: true,
+    showName: true,
+    showRole: true,
+    showLocation: true,
+    showProject: true,
+  },
+];
+
+const EXTRA_GIVE_PEACE_TESTIMONIES_ID: TestimonyItem[] = [
   {
     id: 'testimony-06',
     quote:
@@ -199,20 +302,25 @@ export function renderVoicesDescriptionWithCfmHighlight(rawDescription: string):
     rawDescription ||
       'Through our Community Feedback Mechanism (CFM), we listen to community voices and use their feedback to make our work more responsive and accountable.'
   );
-  const marker = 'Community Feedback Mechanism (CFM)';
-  const idx = text.indexOf(marker);
-  if (idx === -1) {
-    return text;
+  const markers = [
+    'Community Feedback Mechanism (CFM)',
+    'Mekanisme Umpan Balik Komunitas (CFM)',
+  ];
+  for (const marker of markers) {
+    const idx = text.indexOf(marker);
+    if (idx !== -1) {
+      const before = text.slice(0, idx);
+      const after = text.slice(idx + marker.length);
+      return (
+        <>
+          {before}
+          <strong className="font-bold text-white">{marker}</strong>
+          {after}
+        </>
+      );
+    }
   }
-  const before = text.slice(0, idx);
-  const after = text.slice(idx + marker.length);
-  return (
-    <>
-      {before}
-      <strong className="font-bold text-white">{marker}</strong>
-      {after}
-    </>
-  );
+  return text;
 }
 
 interface CommunityTestimoniesCarouselProps {
@@ -223,7 +331,7 @@ interface CommunityTestimoniesCarouselProps {
 export const CommunityTestimoniesCarousel: React.FC<CommunityTestimoniesCarouselProps> = ({
   isGivePeaceHeader = false,
 }) => {
-  const { communityVoicesBundle } = useCms();
+  const { communityVoicesBundle, language, t } = useLocalizedCms();
   const sectionConfig = communityVoicesBundle?.section;
 
   const publishedSlideItems = useMemo(() => {
@@ -238,8 +346,12 @@ export const CommunityTestimoniesCarousel: React.FC<CommunityTestimoniesCarousel
 
   const items = useMemo(() => {
     if (isGivePeaceHeader) {
+      const extraPool =
+        language === 'id'
+          ? EXTRA_GIVE_PEACE_TESTIMONIES_ID
+          : EXTRA_GIVE_PEACE_TESTIMONIES_EN;
       const combined = [...publishedSlideItems];
-      for (const extra of EXTRA_GIVE_PEACE_TESTIMONIES) {
+      for (const extra of extraPool) {
         if (combined.length >= 10) break;
         if (!combined.some((existing) => existing.id === extra.id)) {
           combined.push(extra);
@@ -248,7 +360,7 @@ export const CommunityTestimoniesCarousel: React.FC<CommunityTestimoniesCarousel
       return combined.slice(0, 10);
     }
     return publishedSlideItems;
-  }, [publishedSlideItems, isGivePeaceHeader]);
+  }, [publishedSlideItems, isGivePeaceHeader, language]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const total = Math.max(1, items.length);
@@ -331,11 +443,10 @@ export const CommunityTestimoniesCarousel: React.FC<CommunityTestimoniesCarousel
 
                 {/* Pinned Top Header */}
                 <div className="relative z-10 shrink-0">
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.16em] uppercase text-[#FDE047] mb-1.5">
-                    <MessageSquareHeart className="w-3.5 h-3.5 shrink-0" />
+                  <div className="inline-flex items-center text-[11px] font-extrabold tracking-[0.16em] uppercase text-[#FDE047] mb-1.5">
                     <span>
                       {isGivePeaceHeader
-                        ? 'VOICES FROM THE COMMUNITIES WE WALK WITH'
+                        ? t('voices.givePeaceEyebrow')
                         : eyebrowLabel}
                     </span>
                   </div>
@@ -345,10 +456,10 @@ export const CommunityTestimoniesCarousel: React.FC<CommunityTestimoniesCarousel
                       <h1
                         className={`font-sans text-3xl sm:text-4xl font-extrabold leading-[1.03] tracking-tight ${slideTheme.headlineColor}`}
                       >
-                        Give Peace a Chance.
+                        {t('voices.givePeaceHeading')}
                       </h1>
                       <p className="text-white text-xs sm:text-sm font-bold mt-1">
-                        A little act of solidarity can make a world of difference.
+                        {t('voices.givePeaceSubtitle')}
                       </p>
                     </>
                   ) : (
@@ -517,11 +628,10 @@ export const CommunityTestimoniesCarousel: React.FC<CommunityTestimoniesCarousel
               <div className="relative z-20 w-full h-full max-w-[1400px] mx-auto px-14 py-9 xl:py-11 flex flex-col justify-between pointer-events-none">
                 {/* ZONE 1 (PINNED TOP): Eyebrow + Headline + Subtitle */}
                 <div className="shrink-0">
-                  <div className="inline-flex items-center gap-2 text-xs font-extrabold tracking-[0.18em] uppercase text-[#FDE047] mb-2">
-                    <MessageSquareHeart className="w-4 h-4" />
+                  <div className="inline-flex items-center text-xs font-extrabold tracking-[0.18em] uppercase text-[#FDE047] mb-2">
                     <span>
                       {isGivePeaceHeader
-                        ? 'VOICES FROM THE COMMUNITIES WE WALK WITH'
+                        ? t('voices.givePeaceEyebrow')
                         : eyebrowLabel}
                     </span>
                   </div>
@@ -531,10 +641,10 @@ export const CommunityTestimoniesCarousel: React.FC<CommunityTestimoniesCarousel
                       <h1
                         className={`font-sans text-[54px] xl:text-[68px] font-extrabold leading-[1.0] tracking-[-0.02em] ${slideTheme.headlineColor} hero-headline-shadow`}
                       >
-                        Give Peace a Chance.
+                        {t('voices.givePeaceHeading')}
                       </h1>
                       <p className="font-sans text-lg xl:text-[22px] font-bold text-white mt-2 hero-headline-shadow">
-                        A little act of solidarity can make a world of difference.
+                        {t('voices.givePeaceSubtitle')}
                       </p>
                     </div>
                   ) : (

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { SymmetricalPattern } from './SymmetricalPattern';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { GrantPartnerRecord } from '../types/siteContent';
 
 const PartnerLogoMark: React.FC<{ variant: GrantPartnerRecord['logoVariant']; color: string }> = ({
@@ -95,7 +95,7 @@ const PartnerLogoMark: React.FC<{ variant: GrantPartnerRecord['logoVariant']; co
 };
 
 export const GrantPartnersMarquee: React.FC = () => {
-  const { siteContent } = useCms();
+  const { siteContent, t } = useLocalizedCms();
   const [isPaused, setIsPaused] = useState(false);
 
   const grantPartners = useMemo(
@@ -163,12 +163,12 @@ export const GrantPartnersMarquee: React.FC = () => {
           {isPaused ? (
             <>
               <Play className="w-3.5 h-3.5 text-[#165B68]" />
-              <span>Resume</span>
+              <span>{t('partners.resume')}</span>
             </>
           ) : (
             <>
               <Pause className="w-3.5 h-3.5 text-[#165B68]" />
-              <span>Pause</span>
+              <span>{t('partners.pause')}</span>
             </>
           )}
         </button>
@@ -208,7 +208,7 @@ export const GrantPartnersMarquee: React.FC = () => {
                 {partner.logo_url && partner.logo_url.trim() ? (
                   <img
                     src={partner.logo_url}
-                    alt={partner.supporter}
+                    alt={partner.logo_alt || partner.supporter}
                     referrerPolicy="no-referrer"
                     className="w-11 h-11 object-contain shrink-0 bg-stone-50 p-1"
                     loading="lazy"
@@ -227,26 +227,26 @@ export const GrantPartnersMarquee: React.FC = () => {
                 </div>
               </div>
 
-              {/* Structured 3-Row Grant Details (Pendukung · Anggaran · Periode) */}
+              {/* Structured 3-Row Grant Details */}
               <dl className="text-xs sm:text-[13px] m-0 divide-y divide-stone-200/70">
-                <div className="grid grid-cols-[88px_12px_1fr] items-baseline px-4 py-2 bg-[#EAF6F9]/85">
-                  <dt className="font-semibold text-stone-700">Pendukung</dt>
+                <div className="grid grid-cols-[96px_12px_1fr] items-baseline px-4 py-2 bg-[#EAF6F9]/85">
+                  <dt className="font-semibold text-stone-700">{t('partners.supporter')}</dt>
                   <span className="text-stone-500 font-bold" aria-hidden="true">
                     :
                   </span>
                   <dd className="font-bold text-[#1A242B] truncate">{partner.supporter}</dd>
                 </div>
 
-                <div className="grid grid-cols-[88px_12px_1fr] items-baseline px-4 py-2 bg-[#FEFCE8]">
-                  <dt className="font-semibold text-stone-700">Anggaran</dt>
+                <div className="grid grid-cols-[96px_12px_1fr] items-baseline px-4 py-2 bg-[#FEFCE8]">
+                  <dt className="font-semibold text-stone-700">{t('partners.budget')}</dt>
                   <span className="text-stone-500 font-bold" aria-hidden="true">
                     :
                   </span>
                   <dd className="font-extrabold text-[#165B68] tabular-nums">{partner.budget}</dd>
                 </div>
 
-                <div className="grid grid-cols-[88px_12px_1fr] items-baseline px-4 py-2 bg-[#EAF6F9]/85">
-                  <dt className="font-semibold text-stone-700">Periode</dt>
+                <div className="grid grid-cols-[96px_12px_1fr] items-baseline px-4 py-2 bg-[#EAF6F9]/85">
+                  <dt className="font-semibold text-stone-700">{t('partners.period')}</dt>
                   <span className="text-stone-500 font-bold" aria-hidden="true">
                     :
                   </span>

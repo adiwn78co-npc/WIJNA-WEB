@@ -2,12 +2,15 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { EditorialLink } from './EditorialLink';
 import { ActiveDrawer } from '../types';
 import { NavigationMenuItem } from '../types/cms';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { getNavTypographyClasses } from '../utils/navTypography';
 import {
   ChevronRight,
   ChevronDown,
   ExternalLink,
+  Menu,
+  X,
 } from 'lucide-react';
 
 interface TransparentHeaderProps {
@@ -57,7 +60,7 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
   onOpenPartners,
   onBackToHome,
 }) => {
-  const { content, navigationMenus, websiteIdentity } = useCms();
+  const { content, navigationMenus, websiteIdentity, t } = useLocalizedCms();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [mobileExpandedIds, setMobileExpandedIds] = useState<Record<string, boolean>>({});
@@ -74,7 +77,12 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
   // Build sorted active parent-child tree from database state
   const menuTree: MenuTreeNode[] = useMemo(() => {
     const activeItems = (navigationMenus || []).filter(
-      (item) => item.is_active && item.id !== 'nav-about-work' && item.page_id !== 'our-work'
+      (item) =>
+        item.is_active &&
+        item.id !== 'nav-about-work' &&
+        item.page_id !== 'our-work' &&
+        item.id !== 'nav-contact' &&
+        item.page_id !== 'contact'
     );
     const mainMenus = activeItems
       .filter((item) => item.parent_id === null)
@@ -247,6 +255,7 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
       case 'contact':
         onOpenDrawer('contact');
         break;
+      case 'partner':
       case 'give-peace-a-chance':
         onOpenDrawer('partner');
         break;
@@ -275,15 +284,33 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
     }));
   };
 
+  const ctaText = headerConfig?.partnerButtonText?.trim() || 'Give Peace a Chance';
+  const ctaVisible = headerConfig?.showPartnerButton !== false;
+  const ctaDestinationType = headerConfig?.partnerButtonDestinationType || 'internal_page';
+  const ctaTarget = String(headerConfig?.partnerButtonTarget || 'give-peace-a-chance');
+  const ctaCustomUrl = headerConfig?.partnerButtonCustomUrl || '';
+  const ctaOpenInNewTab = Boolean(headerConfig?.partnerButtonOpenInNewTab);
+  const isCtaActive =
+    ctaDestinationType === 'internal_page' &&
+    (ctaTarget === 'partner' || ctaTarget === 'give-peace-a-chance' || ctaTarget === 'contact'
+      ? activeView === 'partner' || activeView === 'contact'
+      : isInternalPageMatch(ctaTarget));
+
+  const handleCtaActivate = () => {
+    setOpenDropdownId(null);
+    setMobileMenuOpen(false);
+    navigateInternalPage(ctaTarget);
+  };
+
   return (
     <>
       <header
         id="main-header"
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 bg-white text-[#221F1F] border-b border-stone-200 ${
-          isScrolled ? 'h-14 sm:h-16' : 'h-18 sm:h-20'
+        className={`fixed top-0 left-0 right-0 w-full max-w-[100vw] box-border z-50 transition-all duration-200 bg-white text-[#221F1F] border-b border-stone-200 ${
+          isScrolled ? 'h-16 sm:h-16' : 'h-[68px] sm:h-20'
         } flex items-center`}
       >
-        <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 flex items-center justify-between gap-6">
+        <div className="w-full max-w-[1380px] mx-auto px-3 min-[375px]:px-4 sm:px-6 lg:px-6 xl:px-10 flex items-center justify-between gap-3 lg:gap-6 xl:gap-8 min-w-0">
           {/* Zone 1: Brand / Logo (Locked Container & Proportion via object-contain) */}
           <a
             href="#/"
@@ -295,7 +322,7 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            className="group flex items-center gap-2.5 select-none outline-none whitespace-nowrap shrink-0"
+            className="group flex items-center gap-2 sm:gap-2.5 select-none outline-none whitespace-nowrap min-w-0 shrink"
             aria-label="WIJNA Homepage"
           >
             {activeLogoUrl && !logoLoadFailed ? (
@@ -306,23 +333,27 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
                 onError={() => setLogoLoadFailed(true)}
                 className={`${
                   isScrolled
-                    ? 'h-9 sm:h-10 max-w-[176px] sm:max-w-[210px]'
-                    : 'h-10 sm:h-12 max-w-[196px] sm:max-w-[240px]'
+                    ? 'h-8 sm:h-10 max-w-[100px] min-[375px]:max-w-[116px] min-[420px]:max-w-[132px] sm:max-w-[168px] lg:max-w-[156px] xl:max-w-[196px]'
+                    : 'h-9 sm:h-11 max-w-[104px] min-[375px]:max-w-[120px] min-[420px]:max-w-[138px] sm:max-w-[180px] lg:max-w-[168px] xl:max-w-[214px]'
                 } w-auto object-contain select-none transition-all duration-200`}
               />
             ) : (
               <>
                 <span
                   className={`${
-                    isScrolled ? 'w-9 h-9 text-sm' : 'w-10 h-10 sm:w-11 sm:h-11 text-base'
-                  } rounded-full bg-[#27A5BD] flex items-center justify-center text-white font-bold tracking-tighter group-hover:bg-[#1E8A9E] transition-all duration-200`}
+                    isScrolled
+                      ? 'w-7 h-7 sm:w-9 sm:h-9 text-xs sm:text-sm'
+                      : 'w-8 h-8 sm:w-10 sm:h-10 lg:w-11 lg:h-11 text-sm sm:text-base'
+                  } rounded-full bg-[#27A5BD] flex items-center justify-center text-white font-bold tracking-tighter group-hover:bg-[#1E8A9E] transition-all duration-200 shrink-0`}
                 >
                   {headerConfig?.logoMark || 'W'}
                 </span>
                 <span
                   className={`font-sans ${
-                    isScrolled ? 'text-xl sm:text-[22px]' : 'text-2xl sm:text-[26px]'
-                  } font-extrabold tracking-tight text-[#221F1F] group-hover:text-[#27A5BD] transition-all duration-200`}
+                    isScrolled
+                      ? 'text-lg sm:text-xl lg:text-[22px]'
+                      : 'text-xl sm:text-2xl lg:text-[26px]'
+                  } font-extrabold tracking-tight text-[#221F1F] group-hover:text-[#27A5BD] transition-all duration-200 truncate`}
                 >
                   {headerConfig?.logoText || 'WIJNA'}
                 </span>
@@ -335,7 +366,7 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
             ref={navRef}
             id="desktop-nav-tabs"
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1 lg:gap-1.5"
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 min-w-0"
           >
             {menuTree.map((node) => {
               const active = isMainNodeActive(node);
@@ -357,7 +388,7 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
                     onMouseLeave={() => setOpenDropdownId(null)}
                   >
                     <div
-                      className={`px-3.5 py-2 rounded-lg transition-colors duration-150 flex items-center gap-1 whitespace-nowrap shrink-0 ${itemStateClasses}`}
+                      className={`px-2 xl:px-2.5 py-2 rounded-lg transition-colors duration-150 flex items-center gap-1 whitespace-nowrap shrink-0 ${itemStateClasses}`}
                     >
                       {node.destination_type === 'custom_url' ? (
                         <a
@@ -475,7 +506,7 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
                     target={node.open_in_new_tab ? '_blank' : '_self'}
                     rel={node.open_in_new_tab ? 'noopener noreferrer' : undefined}
                     onClick={() => setOpenDropdownId(null)}
-                    className={`px-3.5 py-2 rounded-lg transition-colors duration-150 cursor-pointer flex items-center gap-1.5 outline-none whitespace-nowrap shrink-0 ${typoClasses} ${itemStateClasses}`}
+                    className={`px-2 xl:px-2.5 py-2 rounded-lg transition-colors duration-150 cursor-pointer flex items-center gap-1.5 outline-none whitespace-nowrap shrink-0 ${typoClasses} ${itemStateClasses}`}
                   >
                     <span>{node.title}</span>
                   </a>
@@ -488,7 +519,7 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
                   type="button"
                   id={`nav-tab-${node.id}`}
                   onClick={() => handleMenuActivation(node, false)}
-                  className={`px-3.5 py-2 rounded-lg transition-colors duration-150 cursor-pointer flex items-center outline-none whitespace-nowrap shrink-0 ${typoClasses} ${itemStateClasses}`}
+                  className={`px-2 xl:px-2.5 py-2 rounded-lg transition-colors duration-150 cursor-pointer flex items-center outline-none whitespace-nowrap shrink-0 ${typoClasses} ${itemStateClasses}`}
                 >
                   <span>{node.title}</span>
                 </button>
@@ -496,37 +527,88 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Header Action: Flat Warm Marigold Pill CTA */}
-          <div className="hidden sm:flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              id="nav-partner-cta"
-              onClick={() => onOpenDrawer((headerConfig?.partnerButtonTarget as ActiveDrawer) || 'partner')}
-              className={`${
-                isScrolled ? 'px-4 py-2 text-xs sm:text-[13px]' : 'px-5 py-2.5 text-sm'
-              } rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] font-bold tracking-tight transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0`}
-            >
-              Give Peace a Chance
-            </button>
+          {/* Zone 3: Single Flag Language Toggle + Top-Right Unified Action CTA */}
+          <div className="hidden lg:flex items-center gap-3.5 xl:gap-4 pl-4 xl:pl-6 shrink-0">
+            <LanguageSwitcher variant="header-desktop" />
+            {ctaVisible &&
+              (ctaDestinationType === 'custom_url' ? (
+                <a
+                  id="nav-partner-cta"
+                  href={normalizeCustomHref(ctaCustomUrl)}
+                  target={ctaOpenInNewTab ? '_blank' : '_self'}
+                  rel={ctaOpenInNewTab ? 'noopener noreferrer' : undefined}
+                  className={`${
+                    isScrolled ? 'px-3.5 xl:px-4 py-2 text-xs xl:text-[13px]' : 'px-3.5 xl:px-5 py-2 xl:py-2.5 text-xs xl:text-sm'
+                  } rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] font-bold tracking-tight transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5`}
+                >
+                  <span>{ctaText}</span>
+                  {ctaOpenInNewTab && <ExternalLink className="w-3.5 h-3.5 opacity-75" />}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  id="nav-partner-cta"
+                  onClick={handleCtaActivate}
+                  className={`${
+                    isScrolled ? 'px-3.5 xl:px-4 py-2 text-xs xl:text-[13px]' : 'px-3.5 xl:px-5 py-2 xl:py-2.5 text-xs xl:text-sm'
+                  } rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] font-bold tracking-tight transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
+                    isCtaActive ? 'ring-2 ring-offset-2 ring-[#165B68]' : ''
+                  }`}
+                >
+                  {ctaText}
+                </button>
+              ))}
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <div className="flex md:hidden items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => onOpenDrawer((headerConfig?.partnerButtonTarget as ActiveDrawer) || 'partner')}
-              className="px-3.5 py-1.5 rounded-full bg-[#F8B416] text-[#221F1F] text-xs font-bold whitespace-nowrap"
-            >
-              Give Peace a Chance
-            </button>
+          {/* Mobile & Tablet Action Cluster (Comfortable Tap Targets & Zero Overflow) */}
+          <div className="flex lg:hidden items-center gap-2 sm:gap-3 shrink-0 min-w-0">
+            <LanguageSwitcher variant="header-mobile-compact" />
+
+            {ctaVisible &&
+              (ctaDestinationType === 'custom_url' ? (
+                <a
+                  href={normalizeCustomHref(ctaCustomUrl)}
+                  target={ctaOpenInNewTab ? '_blank' : '_self'}
+                  rel={ctaOpenInNewTab ? 'noopener noreferrer' : undefined}
+                  className="max-w-[138px] min-[390px]:max-w-[168px] sm:max-w-none truncate px-2.5 min-[375px]:px-3 sm:px-5 py-2.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] text-[11px] min-[390px]:text-xs sm:text-sm font-bold leading-none whitespace-nowrap shrink-0 transition-colors"
+                >
+                  {ctaText}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCtaActivate}
+                  className={`max-w-[138px] min-[390px]:max-w-[168px] sm:max-w-none truncate px-2.5 min-[375px]:px-3 sm:px-5 py-2.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] text-[11px] min-[390px]:text-xs sm:text-sm font-bold leading-none whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    isCtaActive ? 'ring-2 ring-offset-1 ring-[#165B68]' : ''
+                  }`}
+                >
+                  {ctaText}
+                </button>
+              ))}
 
             <button
               type="button"
               id="mobile-menu-toggle"
+              aria-label={mobileMenuOpen ? t('header.close') : t('header.menu')}
+              aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-bold uppercase tracking-wider text-[#221F1F] bg-white hover:bg-stone-100 transition-colors whitespace-nowrap"
+              className="h-9 sm:h-10 min-w-9 sm:min-w-10 px-2 min-[480px]:px-3.5 rounded-xl border border-stone-300 text-[#221F1F] bg-white hover:bg-stone-100 transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {mobileMenuOpen ? 'Close ✕' : 'Menu ☰'}
+              {mobileMenuOpen ? (
+                <>
+                  <X className="w-5 h-5 shrink-0" />
+                  <span className="hidden min-[480px]:inline text-xs font-bold uppercase tracking-wider">
+                    {t('header.close')}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Menu className="w-5 h-5 shrink-0" />
+                  <span className="hidden min-[480px]:inline text-xs font-bold uppercase tracking-wider">
+                    {t('header.menu')}
+                  </span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -536,21 +618,25 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
       {mobileMenuOpen && (
         <div
           id="mobile-nav-overlay"
-          className="md:hidden fixed inset-0 top-20 bg-[#221F1F] text-white z-50 flex flex-col justify-between p-6 sm:p-8 border-t border-stone-800 overflow-y-auto"
+          className={`lg:hidden fixed inset-0 ${
+            isScrolled ? 'top-16 sm:top-16' : 'top-[68px] sm:top-20'
+          } bg-[#221F1F] text-white z-50 flex flex-col justify-between p-6 sm:p-8 border-t border-stone-800 overflow-y-auto`}
         >
           <div className="flex flex-col gap-4 pt-2">
             <div className="flex items-center justify-between pb-3 border-b border-stone-800">
               <span className="text-xs tracking-[0.2em] uppercase text-[#27A5BD] font-bold">
-                Navigation
+                {t('header.navigation')}
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-xs text-stone-400 hover:text-white p-1"
               >
-                ✕ Close
+                ✕ {t('header.close')}
               </button>
             </div>
+
+            <LanguageSwitcher variant="drawer-full" />
 
             <div className="space-y-2">
               {menuTree.map((node) => {
@@ -705,19 +791,31 @@ export const TransparentHeader: React.FC<TransparentHeaderProps> = ({
           </div>
 
           <div className="pt-6 border-t border-stone-800 flex flex-col gap-4 pb-6 mt-6">
-            <EditorialLink
-              id="mobile-nav-partner"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenDrawer((headerConfig?.partnerButtonTarget as ActiveDrawer) || 'partner');
-              }}
-              arrow={true}
-              theme="light"
-              size="lg"
-              className="text-[#F8B416] font-bold"
-            >
-              Give Peace a Chance
-            </EditorialLink>
+            {ctaVisible &&
+              (ctaDestinationType === 'custom_url' ? (
+                <a
+                  id="mobile-nav-partner"
+                  href={normalizeCustomHref(ctaCustomUrl)}
+                  target={ctaOpenInNewTab ? '_blank' : '_self'}
+                  rel={ctaOpenInNewTab ? 'noopener noreferrer' : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex items-center gap-2 text-lg text-[#F8B416] font-bold hover:opacity-90"
+                >
+                  <span>{ctaText}</span>
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              ) : (
+                <EditorialLink
+                  id="mobile-nav-partner"
+                  onClick={handleCtaActivate}
+                  arrow={true}
+                  theme="light"
+                  size="lg"
+                  className="text-[#F8B416] font-bold"
+                >
+                  {ctaText}
+                </EditorialLink>
+              ))}
 
             <p className="text-[11px] text-stone-500 font-light">
               Wahana Wijnamurti Indonesia • Jakarta & Nusantara

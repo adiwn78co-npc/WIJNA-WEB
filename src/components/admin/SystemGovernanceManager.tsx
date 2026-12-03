@@ -13,11 +13,28 @@ import {
   AlertCircle,
   Search,
   Shield,
+  Database,
+  RefreshCw,
 } from 'lucide-react';
 import { useCms } from '../../context/CmsContext';
 import { AdminRole } from '../../types/cms';
 
 type GovernanceTab = 'users' | 'audit' | 'revisions' | 'cloud-backup';
+
+interface StorageStatusInfo {
+  mode: 'mysql' | 'local-json';
+  mysqlConfigured: boolean;
+  mysqlConnected: boolean;
+  mysqlHost: string | null;
+  mysqlDatabase: string | null;
+  lastError: string | null;
+  cachedKeysCount: number;
+  dataDir: string;
+  uploadsDir: string;
+  nodeVersion: string;
+  environment: string;
+  memoryMb: number;
+}
 
 export const SystemGovernanceManager: React.FC = () => {
   const {
@@ -63,11 +80,31 @@ export const SystemGovernanceManager: React.FC = () => {
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [storageStatus, setStorageStatus] = useState<StorageStatusInfo | null>(null);
+  const [loadingStorageStatus, setLoadingStorageStatus] = useState(false);
+
+  const loadStorageStatus = async () => {
+    if (!user?.token) return;
+    setLoadingStorageStatus(true);
+    try {
+      const res = await fetch('/api/system/storage-status', {
+        headers: { Authorization: `Bearer ${user.token}` },
+      });
+      if (res.ok) {
+        setStorageStatus(await res.json());
+      }
+    } catch {
+      // Non-fatal
+    } finally {
+      setLoadingStorageStatus(false);
+    }
+  };
 
   useEffect(() => {
     fetchAdminUsers();
     fetchAuditLogs();
     fetchRevisions();
+    void loadStorageStatus();
   }, [fetchAdminUsers, fetchAuditLogs, fetchRevisions]);
 
   const filteredLogs = useMemo(() => {
@@ -566,51 +603,122 @@ export const SystemGovernanceManager: React.FC = () => {
 
       {/* TAB 4: CLOUD SYNC & BACKUP */}
       {activeTab === 'cloud-backup' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          {/* Production Database & Persistent Storage Status */}
           <div className="p-6 rounded-xl border border-stone-200 bg-white space-y-4">
-            <div className="flex items-center gap-2.5">
-              {isFirebaseCloudConnected ? (
-                <CloudCheck className="w-5 h-5 text-emerald-600" />
-              ) : (
-                <Cloud className="w-5 h-5 text-[#165B68]" />
-              )}
-              <h2 className="text-sm font-extrabold text-[#221F1F]">
-                Firebase Cloud Firestore Mirror
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Database className="w-5 h-5 text-[#165B68]" />
+                <div>
+                  <h2 className="text-sm font-extrabold text-[#221F1F]">
+                    Production Database &amp; Persistent Storage
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    Live backend storage diagnostics (Hostinger MySQL / Persistent Local Store)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={loadStorageStatus}
+                disabled={loadingStorageStatus}
+                className="px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-xs font-bold text-[#221F1F] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingStorageStatus ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
             </div>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Every save writes immediately to persistent server storage and replicates to Firebase Cloud Firestore when signed in with an authorized Google account. Use the button below to push a full snapshot of all CMS modules to Firestore.
-            </p>
-            <button
-              type="button"
-              onClick={handleCloudSync}
-              disabled={isSyncing}
-              className="px-4 py-2.5 rounded-lg bg-[#165B68] hover:bg-[#114651] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <Cloud className="w-4 h-4" />
-              <span>{isSyncing ? 'Syncing All Modules...' : 'Push Full Snapshot to Firestore'}</span>
-            </button>
+
+            {storageStatus ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+                  <span className="block text-[10px] font-bold uppercase text-stone-400">
+                    Active Storage Mode
+                  </span>
+                  <span className="font-extrabold text-[#165B68] mt-0.5 block">
+                    {storageStatus.mode === 'mysql' ? 'MySQL Production DB' : 'Local Persistent JSON'}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+                  <span className="block text-[10px] font-bold uppercase text-stone-400">
+                    MySQL Database
+                  </span>
+                  <span className="font-bold text-[#221F1F] mt-0.5 block truncate">
+                    {storageStatus.mysqlConnected
+                      ? `${storageStatus.mysqlDatabase} (${storageStatus.mysqlHost})`
+                      : storageStatus.mysqlConfigured
+                        ? `${storageStatus.mysqlDatabase || 'Configured'} (local JSON fallback)`
+                        : 'Not configured (.env)'}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+                  <span className="block text-[10px] font-bold uppercase text-stone-400">
+                    Runtime &amp; Datasets
+                  </span>
+                  <span className="font-bold text-[#221F1F] mt-0.5 block">
+                    Node {storageStatus.nodeVersion} · {storageStatus.cachedKeysCount} datasets
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+                  <span className="block text-[10px] font-bold uppercase text-stone-400">
+                    Environment &amp; RAM
+                  </span>
+                  <span className="font-bold text-[#221F1F] mt-0.5 block">
+                    {storageStatus.environment} · {storageStatus.memoryMb} MB RSS
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-stone-500">Loading storage diagnostics...</p>
+            )}
           </div>
 
-          <div className="p-6 rounded-xl border border-stone-200 bg-white space-y-4">
-            <div className="flex items-center gap-2.5">
-              <Download className="w-5 h-5 text-[#165B68]" />
-              <h2 className="text-sm font-extrabold text-[#221F1F]">
-                Full Database Backup Archive
-              </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="p-6 rounded-xl border border-stone-200 bg-white space-y-4">
+              <div className="flex items-center gap-2.5">
+                {isFirebaseCloudConnected ? (
+                  <CloudCheck className="w-5 h-5 text-emerald-600" />
+                ) : (
+                  <Cloud className="w-5 h-5 text-[#165B68]" />
+                )}
+                <h2 className="text-sm font-extrabold text-[#221F1F]">
+                  Firebase Cloud Firestore Mirror
+                </h2>
+              </div>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Every save writes immediately to persistent server storage (MySQL / disk) and replicates to Firebase Cloud Firestore when signed in with an authorized Google account.
+              </p>
+              <button
+                type="button"
+                onClick={handleCloudSync}
+                disabled={isSyncing}
+                className="px-4 py-2.5 rounded-lg bg-[#165B68] hover:bg-[#114651] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Cloud className="w-4 h-4" />
+                <span>{isSyncing ? 'Syncing All Modules...' : 'Push Full Snapshot to Firestore'}</span>
+              </button>
             </div>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Export a consolidated JSON archive containing navigation, hero slides, stories, team, volunteers, partners, policies, institutional publications, programs, media registry, inquiries, and audit history.
-            </p>
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={isExporting}
-              className="px-4 py-2.5 rounded-lg border border-stone-300 hover:bg-stone-50 text-[#221F1F] text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <Download className="w-4 h-4" />
-              <span>{isExporting ? 'Generating Archive...' : 'Download Full JSON Backup'}</span>
-            </button>
+
+            <div className="p-6 rounded-xl border border-stone-200 bg-white space-y-4">
+              <div className="flex items-center gap-2.5">
+                <Download className="w-5 h-5 text-[#165B68]" />
+                <h2 className="text-sm font-extrabold text-[#221F1F]">
+                  Full Database Backup Archive
+                </h2>
+              </div>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Export a consolidated JSON archive containing navigation, hero slides, stories, team, volunteers, partners, policies, institutional publications, programs, media registry, inquiries, and audit history.
+              </p>
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={isExporting}
+                className="px-4 py-2.5 rounded-lg border border-stone-300 hover:bg-stone-50 text-[#221F1F] text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-4 h-4" />
+                <span>{isExporting ? 'Generating Archive...' : 'Download Full JSON Backup'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

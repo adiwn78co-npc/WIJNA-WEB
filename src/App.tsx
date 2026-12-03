@@ -4,6 +4,7 @@ import { StoryCarousel } from './components/StoryCarousel';
 import { TransparentHeader } from './components/TransparentHeader';
 import { Footer } from './components/Footer';
 import { CmsProvider, useCms } from './context/CmsContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { CorePillarsStrip } from './components/CorePillarsStrip';
 
 // Code-split below-the-fold homepage sections to shrink initial JS payload
@@ -62,6 +63,9 @@ const PartnersPage = lazy(() =>
 const AdminPanel = lazy(() =>
   import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
 );
+const MaintenancePage = lazy(() =>
+  import('./components/MaintenancePage').then((m) => ({ default: m.MaintenancePage }))
+);
 
 type AppView =
   | 'home'
@@ -111,9 +115,25 @@ function getStorySlug(
 }
 
 function MainWebsite() {
-  const { content, volunteersBundle, selectedCmsStory, setSelectedCmsStory } = useCms();
+  const {
+    content,
+    volunteersBundle,
+    selectedCmsStory,
+    setSelectedCmsStory,
+    maintenanceConfig,
+    user,
+  } = useCms();
 
-  const [currentView, setCurrentView] = useState<AppView>('home');
+  const [currentView, setCurrentView] = useState<AppView>(() => {
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash.toLowerCase();
+      const p = window.location.pathname.toLowerCase();
+      if (h === '#/admin' || h.startsWith('#/admin/') || p === '/admin' || p.startsWith('/admin/')) {
+        return 'admin';
+      }
+    }
+    return 'home';
+  });
   const [activeStorySlug, setActiveStorySlug] = useState<string>('envisioning-better-future');
   const [activeVolunteerSlug, setActiveVolunteerSlug] = useState<string>('');
 
@@ -147,6 +167,13 @@ function MainWebsite() {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash;
+      const pathname = window.location.pathname.toLowerCase();
+
+      if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+        setActiveDrawer(null);
+        setCurrentView('admin');
+        return;
+      }
 
       if (
         hash.startsWith('#/volunteers/') ||
@@ -438,6 +465,13 @@ function MainWebsite() {
     Boolean(selectedVolunteerStory) ||
     Boolean(selectedCmsStory);
 
+  const handleOpenAdmin = () => {
+    handleCloseModal();
+    setCurrentView('admin');
+    window.location.hash = '#/admin';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
   if (currentView === 'admin' && !hasEditorialSection) {
     return (
       <Suspense fallback={<div className="min-h-screen bg-white" />}>
@@ -446,8 +480,34 @@ function MainWebsite() {
     );
   }
 
+  // Maintenance Mode Gate: redirect public visitors to MaintenancePage;
+  // logged-in administrators continue to view & manage the website normally.
+  if (maintenanceConfig.enabled && !user) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#FBF9F5]" />}>
+        <MaintenancePage config={maintenanceConfig} onOpenAdmin={handleOpenAdmin} />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="relative min-h-screen flex flex-col bg-white text-[#221F1F] selection:bg-[#27A5BD] selection:text-white">
+      {/* Subtle Admin-Only Banner when Maintenance Mode is Active */}
+      {maintenanceConfig.enabled && user && (
+        <div className="bg-[#165B68] text-white text-xs px-4 py-2 flex flex-wrap items-center justify-center gap-3 z-50">
+          <span className="font-semibold">
+            Maintenance Mode aktif untuk pengunjung publik (HTTP 503). Anda melihat website sebagai Admin.
+          </span>
+          <button
+            type="button"
+            onClick={handleOpenAdmin}
+            className="px-2.5 py-1 rounded bg-[#F8B416] hover:bg-[#E5A209] text-[#1A242B] font-extrabold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Kelola di Admin Panel
+          </button>
+        </div>
+      )}
+
       {/* Persistent Flat Top Header Bar across EVERY Public Page */}
       <TransparentHeader
         isScrolled={isScrolled}
@@ -613,7 +673,9 @@ function MainWebsite() {
 export default function App() {
   return (
     <CmsProvider>
-      <MainWebsite />
+      <LanguageProvider>
+        <MainWebsite />
+      </LanguageProvider>
     </CmsProvider>
   );
 }

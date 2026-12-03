@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Globe2, Handshake, X } from 'lucide-react';
 import { ActiveDrawer } from '../types';
 import { SymmetricalPattern } from './SymmetricalPattern';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { NgoPartnerRecord, PartnerCategoryId as CmsPartnerCategoryId } from '../types/siteContent';
 
 interface PartnersPageProps {
@@ -329,7 +329,7 @@ const PartnerLogoMark: React.FC<{ id: string; name?: string; logoUrl?: string }>
 export const PartnersPage: React.FC<PartnersPageProps> = ({
   onBackToHome,
 }) => {
-  const { siteContent } = useCms();
+  const { siteContent, t } = useLocalizedCms();
   const partnersBundle = siteContent.partners;
 
   const [selectedCategory, setSelectedCategory] = useState<PartnerFilterId>('all');
@@ -338,8 +338,8 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const categoryOptions: PartnerCategoryOption[] = useMemo(
-    () => [{ id: 'all', label: 'All Categories' }, ...(partnersBundle.categories || [])],
-    [partnersBundle.categories]
+    () => [{ id: 'all', label: t('partners.allCategories') }, ...(partnersBundle.categories || [])],
+    [partnersBundle.categories, t]
   );
 
   const activePartners = useMemo(
@@ -401,7 +401,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
             className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80 hover:text-[#FDE047] transition-colors mb-6 cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Homepage</span>
+            <span>{t('common.backToHome')}</span>
           </button>
 
           <div className="text-xs font-bold tracking-widest uppercase text-[#FDE047] mb-3">
@@ -457,7 +457,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
             onClick={() => setDropdownOpen((prev) => !prev)}
             className="w-full px-5 sm:px-6 py-4 bg-white/95 backdrop-blur-[2px] border border-stone-200 hover:border-[#165B68] rounded-md flex items-center justify-between gap-4 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#165B68]"
           >
-            <span className="text-sm text-stone-500 font-medium">Category</span>
+            <span className="text-sm text-stone-500 font-medium">{t('partners.category')}</span>
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-[#1A242B]">
               <span>{activeCategoryOption.label}</span>
               <ChevronDown
@@ -597,7 +597,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
                 </div>
                 <p className="relative z-10 inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#165B68] mb-1">
                   <Handshake className="w-3.5 h-3.5" />
-                  <span>Partner in · Bidang Kemitraan</span>
+                  <span>{t('partners.partnerIn')}</span>
                 </p>
                 <p className="relative z-10 text-sm sm:text-[15px] font-bold text-[#1A242B] leading-snug">
                   {selectedPartner.partnerIn}
@@ -610,7 +610,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({
 
               <div className="space-y-2">
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-stone-500">
-                  Key Areas of Collaboration
+                  {t('partners.keyAreas')}
                 </p>
                 <ul className="space-y-1.5">
                   {selectedPartner.highlights.map((item, idx) => (

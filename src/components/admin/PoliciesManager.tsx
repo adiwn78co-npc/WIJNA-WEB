@@ -3,7 +3,6 @@ import {
   Save,
   Plus,
   Trash2,
-  Upload,
   CheckCircle2,
   AlertCircle,
   Eye,
@@ -20,22 +19,18 @@ import {
   PolicyCategoryId,
 } from '../../types/siteContent';
 
-const POLICY_CATEGORIES: { id: PolicyCategoryId; label: string }[] = [
-  { id: 'safeguarding', label: 'Safeguarding & Protection' },
-  { id: 'governance', label: 'Governance & Integrity' },
-  { id: 'operations', label: 'Operations & Ethics' },
+import { useLanguage } from '../../context/LanguageContext';
+import { BilingualField } from './BilingualField';
+
+const POLICY_CATEGORIES: { id: PolicyCategoryId; label: string; labelId: string }[] = [
+  { id: 'safeguarding', label: 'Safeguarding & Protection', labelId: 'Perlindungan & Pengamanan' },
+  { id: 'governance', label: 'Governance & Integrity', labelId: 'Tata Kelola & Integritas' },
+  { id: 'operations', label: 'Operations & Ethics', labelId: 'Operasional & Etika' },
 ];
 
-const readFileAsDataUrl = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('Failed to read image file.'));
-    reader.readAsDataURL(file);
-  });
-
 export const PoliciesManager: React.FC = () => {
-  const { siteContent, updatePoliciesBundle, uploadSiteContentImage } = useCms();
+  const { siteContent, updatePoliciesBundle } = useCms();
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<'documents' | 'settings'>('documents');
   const [draft, setDraft] = useState<PoliciesCmsBundle>(siteContent.policies);
@@ -43,35 +38,234 @@ export const PoliciesManager: React.FC = () => {
     siteContent.policies.policies[0]?.id || ''
   );
   const [isSaving, setIsSaving] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
 
+  const [settingsIdDraft, setSettingsIdDraft] = useState(() => ({
+    hero_eyebrow: getCmsIdField('policies', 'settings', 'hero_eyebrow'),
+    hero_title: getCmsIdField('policies', 'settings', 'hero_title'),
+    hero_description: getCmsIdField('policies', 'settings', 'hero_description'),
+    library_eyebrow: getCmsIdField('policies', 'settings', 'library_eyebrow'),
+    library_title: getCmsIdField('policies', 'settings', 'library_title'),
+    library_description: getCmsIdField('policies', 'settings', 'library_description'),
+    request_recipient_note: getCmsIdField('policies', 'settings', 'request_recipient_note'),
+  }));
+
+  const [statIdMap, setStatIdMap] = useState<
+    Record<string, { value: string; label: string; sublabel: string }>
+  >(() => {
+    const m: Record<string, { value: string; label: string; sublabel: string }> = {};
+    for (const st of siteContent.policies.stats) {
+      m[st.id] = {
+        value: getCmsIdField('policies', st.id, 'value'),
+        label: getCmsIdField('policies', st.id, 'label'),
+        sublabel: getCmsIdField('policies', st.id, 'sublabel'),
+      };
+    }
+    return m;
+  });
+
+  const [policyIdMap, setPolicyIdMap] = useState<
+    Record<
+      string,
+      {
+        policyTypeLabel: string;
+        title: string;
+        documentTitle: string;
+        abstract: string;
+        purposeSummary: string;
+        coreCommitments: string;
+        applicability: string;
+        reviewCycle: string;
+      }
+    >
+  >(() => {
+    const m: Record<
+      string,
+      {
+        policyTypeLabel: string;
+        title: string;
+        documentTitle: string;
+        abstract: string;
+        purposeSummary: string;
+        coreCommitments: string;
+        applicability: string;
+        reviewCycle: string;
+      }
+    > = {};
+    for (const p of siteContent.policies.policies) {
+      m[p.id] = {
+        policyTypeLabel: getCmsIdField('policies', p.id, 'policyTypeLabel'),
+        title: getCmsIdField('policies', p.id, 'title'),
+        documentTitle: getCmsIdField('policies', p.id, 'documentTitle'),
+        abstract: getCmsIdField('policies', p.id, 'abstract'),
+        purposeSummary: getCmsIdField('policies', p.id, 'purposeSummary'),
+        coreCommitments: getCmsIdField('policies', p.id, 'coreCommitments'),
+        applicability: getCmsIdField('policies', p.id, 'applicability'),
+        reviewCycle: getCmsIdField('policies', p.id, 'reviewCycle'),
+      };
+    }
+    return m;
+  });
+
   useEffect(() => {
     setDraft(siteContent.policies);
+    setSettingsIdDraft({
+      hero_eyebrow: getCmsIdField('policies', 'settings', 'hero_eyebrow'),
+      hero_title: getCmsIdField('policies', 'settings', 'hero_title'),
+      hero_description: getCmsIdField('policies', 'settings', 'hero_description'),
+      library_eyebrow: getCmsIdField('policies', 'settings', 'library_eyebrow'),
+      library_title: getCmsIdField('policies', 'settings', 'library_title'),
+      library_description: getCmsIdField('policies', 'settings', 'library_description'),
+      request_recipient_note: getCmsIdField('policies', 'settings', 'request_recipient_note'),
+    });
+    const sm: Record<string, { value: string; label: string; sublabel: string }> = {};
+    for (const st of siteContent.policies.stats) {
+      sm[st.id] = {
+        value: getCmsIdField('policies', st.id, 'value'),
+        label: getCmsIdField('policies', st.id, 'label'),
+        sublabel: getCmsIdField('policies', st.id, 'sublabel'),
+      };
+    }
+    setStatIdMap(sm);
+    const pm: Record<
+      string,
+      {
+        policyTypeLabel: string;
+        title: string;
+        documentTitle: string;
+        abstract: string;
+        purposeSummary: string;
+        coreCommitments: string;
+        applicability: string;
+        reviewCycle: string;
+      }
+    > = {};
+    for (const p of siteContent.policies.policies) {
+      pm[p.id] = {
+        policyTypeLabel: getCmsIdField('policies', p.id, 'policyTypeLabel'),
+        title: getCmsIdField('policies', p.id, 'title'),
+        documentTitle: getCmsIdField('policies', p.id, 'documentTitle'),
+        abstract: getCmsIdField('policies', p.id, 'abstract'),
+        purposeSummary: getCmsIdField('policies', p.id, 'purposeSummary'),
+        coreCommitments: getCmsIdField('policies', p.id, 'coreCommitments'),
+        applicability: getCmsIdField('policies', p.id, 'applicability'),
+        reviewCycle: getCmsIdField('policies', p.id, 'reviewCycle'),
+      };
+    }
+    setPolicyIdMap(pm);
     if (
       siteContent.policies.policies.length > 0 &&
       !siteContent.policies.policies.some((p) => p.id === selectedId)
     ) {
       setSelectedId(siteContent.policies.policies[0].id);
     }
-  }, [siteContent.policies, selectedId]);
+  }, [siteContent.policies, selectedId, getCmsIdField]);
 
   const selectedPolicy = draft.policies.find((p) => p.id === selectedId) || null;
+
+  const updatePolicyId = (
+    id: string,
+    patch: Partial<{
+      policyTypeLabel: string;
+      title: string;
+      documentTitle: string;
+      abstract: string;
+      purposeSummary: string;
+      coreCommitments: string;
+      applicability: string;
+      reviewCycle: string;
+    }>
+  ) => {
+    setPolicyIdMap((prev) => ({
+      ...prev,
+      [id]: {
+        policyTypeLabel: prev[id]?.policyTypeLabel ?? '',
+        title: prev[id]?.title ?? '',
+        documentTitle: prev[id]?.documentTitle ?? '',
+        abstract: prev[id]?.abstract ?? '',
+        purposeSummary: prev[id]?.purposeSummary ?? '',
+        coreCommitments: prev[id]?.coreCommitments ?? '',
+        applicability: prev[id]?.applicability ?? '',
+        reviewCycle: prev[id]?.reviewCycle ?? '',
+        ...patch,
+      },
+    }));
+  };
 
   const handleSave = async () => {
     setIsSaving(true);
     setFeedback(null);
     const res = await updatePoliciesBundle(draft);
-    setIsSaving(false);
     if (res.success) {
+      await patchCmsTranslations([
+        {
+          section: 'policies',
+          recordId: 'settings',
+          en: {
+            hero_eyebrow: draft.settings.hero_eyebrow,
+            hero_title: draft.settings.hero_title,
+            hero_description: draft.settings.hero_description,
+            library_eyebrow: draft.settings.library_eyebrow,
+            library_title: draft.settings.library_title,
+            library_description: draft.settings.library_description,
+            request_recipient_note: draft.settings.request_recipient_note || '',
+          },
+          id: { ...settingsIdDraft },
+        },
+        ...draft.stats.map((st) => ({
+          section: 'policies',
+          recordId: st.id,
+          en: {
+            value: st.value,
+            label: st.label,
+            sublabel: st.sublabel,
+          },
+          id: {
+            value: statIdMap[st.id]?.value ?? '',
+            label: statIdMap[st.id]?.label ?? '',
+            sublabel: statIdMap[st.id]?.sublabel ?? '',
+          },
+        })),
+        ...draft.policies.map((p) => {
+          const catFallbackId =
+            POLICY_CATEGORIES.find((c) => c.id === p.category)?.labelId || '';
+          const entryId = policyIdMap[p.id];
+          return {
+            section: 'policies',
+            recordId: p.id,
+            en: {
+              policyTypeLabel: p.policyTypeLabel,
+              title: p.title,
+              documentTitle: p.documentTitle,
+              abstract: p.abstract,
+              purposeSummary: p.purposeSummary,
+              coreCommitments: (p.coreCommitments || []).join('\n'),
+              applicability: p.applicability,
+              reviewCycle: p.reviewCycle,
+            },
+            id: {
+              policyTypeLabel: entryId?.policyTypeLabel || catFallbackId,
+              title: entryId?.title ?? '',
+              documentTitle: entryId?.documentTitle ?? '',
+              abstract: entryId?.abstract ?? '',
+              purposeSummary: entryId?.purposeSummary ?? '',
+              coreCommitments: entryId?.coreCommitments ?? '',
+              applicability: entryId?.applicability ?? '',
+              reviewCycle: entryId?.reviewCycle ?? '',
+            },
+          };
+        }),
+      ]);
+      setIsSaving(false);
       setFeedback({
         type: 'success',
-        text: 'Institutional policies, commitments, and page metrics saved and published.',
+        text: 'Institutional policies, commitments, and page metrics (EN & ID) saved and published.',
       });
     } else {
+      setIsSaving(false);
       setFeedback({ type: 'error', text: res.error || 'Failed to save policies.' });
     }
   };
@@ -98,9 +292,10 @@ export const PoliciesManager: React.FC = () => {
       ],
       applicability: 'All WIJNA personnel, board members, volunteers, and implementing partners.',
       reviewCycle: 'Reviewed every 2 years by the Executive Board',
-      coverImage: 'asset:policy-child-protection',
+      coverImage: 'asset:policy-safeguarding',
       coverAlt: 'Institutional policy cover photograph',
       coverAccent: '#165B68',
+      focal_position: 'center',
       display_order: nextNum,
       is_active: true,
     };
@@ -108,6 +303,7 @@ export const PoliciesManager: React.FC = () => {
       ...prev,
       policies: [...prev.policies, newDoc],
     }));
+    updatePolicyId(newId, { policyTypeLabel: 'Tata Kelola & Integritas' });
     setSelectedId(newId);
     setConfirmDeleteId(null);
   };
@@ -145,33 +341,6 @@ export const PoliciesManager: React.FC = () => {
     setConfirmDeleteId(null);
   };
 
-  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !selectedPolicy) return;
-    setIsUploading(true);
-    setFeedback(null);
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      const res = await uploadSiteContentImage(
-        file.name,
-        dataUrl,
-        'Publications & Documents',
-        selectedPolicy.coverAlt || selectedPolicy.title
-      );
-      if (res.success && res.url) {
-        updateSelectedPolicy({ coverImage: res.url });
-        setFeedback({ type: 'success', text: 'Policy cover image uploaded and optimized.' });
-      } else {
-        setFeedback({ type: 'error', text: res.error || 'Image upload failed.' });
-      }
-    } catch {
-      setFeedback({ type: 'error', text: 'Could not read image file.' });
-    } finally {
-      setIsUploading(false);
-      e.target.value = '';
-    }
-  };
-
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-stone-200">
@@ -180,7 +349,7 @@ export const PoliciesManager: React.FC = () => {
             Our Policy &amp; Safeguarding Library
           </h1>
           <p className="text-xs text-stone-500 mt-1">
-            Manage WIJNA institutional policies, core commitments, cover photography, and governance statistics.
+            Manage WIJNA institutional policies, core commitments, document metadata, and governance statistics.
           </p>
         </div>
 
@@ -380,9 +549,9 @@ export const PoliciesManager: React.FC = () => {
                       value={selectedPolicy.category}
                       onChange={(e) => {
                         const cat = e.target.value as PolicyCategoryId;
-                        const label =
-                          POLICY_CATEGORIES.find((c) => c.id === cat)?.label || cat;
-                        updateSelectedPolicy({ category: cat, policyTypeLabel: label });
+                        const opt = POLICY_CATEGORIES.find((c) => c.id === cat);
+                        updateSelectedPolicy({ category: cat, policyTypeLabel: opt?.label || cat });
+                        if (opt) updatePolicyId(selectedPolicy.id, { policyTypeLabel: opt.labelId });
                       }}
                       className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm bg-white focus:outline-none focus:border-[#165B68]"
                     >
@@ -395,28 +564,23 @@ export const PoliciesManager: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">Short Title</label>
-                    <input
-                      type="text"
-                      value={selectedPolicy.title}
-                      onChange={(e) => updateSelectedPolicy({ title: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Full Formal Document Title
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedPolicy.documentTitle}
-                      onChange={(e) => updateSelectedPolicy({ documentTitle: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
-                    />
-                  </div>
-                </div>
+                <BilingualField
+                  label="Short Title"
+                  compact
+                  valueId={policyIdMap[selectedPolicy.id]?.title ?? ''}
+                  valueEn={selectedPolicy.title}
+                  onChangeId={(val) => updatePolicyId(selectedPolicy.id, { title: val })}
+                  onChangeEn={(val) => updateSelectedPolicy({ title: val })}
+                />
+
+                <BilingualField
+                  label="Full Formal Document Title"
+                  compact
+                  valueId={policyIdMap[selectedPolicy.id]?.documentTitle ?? ''}
+                  valueEn={selectedPolicy.documentTitle}
+                  onChangeId={(val) => updatePolicyId(selectedPolicy.id, { documentTitle: val })}
+                  onChangeEn={(val) => updateSelectedPolicy({ documentTitle: val })}
+                />
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
@@ -459,119 +623,79 @@ export const PoliciesManager: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Card Abstract
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={selectedPolicy.abstract}
-                    onChange={(e) => updateSelectedPolicy({ abstract: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
+                <BilingualField
+                  label="Card Abstract"
+                  multiline
+                  rows={2}
+                  compact
+                  valueId={policyIdMap[selectedPolicy.id]?.abstract ?? ''}
+                  valueEn={selectedPolicy.abstract}
+                  onChangeId={(val) => updatePolicyId(selectedPolicy.id, { abstract: val })}
+                  onChangeEn={(val) => updateSelectedPolicy({ abstract: val })}
+                />
+
+                <BilingualField
+                  label="Purpose & Institutional Scope"
+                  multiline
+                  rows={3}
+                  compact
+                  valueId={policyIdMap[selectedPolicy.id]?.purposeSummary ?? ''}
+                  valueEn={selectedPolicy.purposeSummary}
+                  onChangeId={(val) => updatePolicyId(selectedPolicy.id, { purposeSummary: val })}
+                  onChangeEn={(val) => updateSelectedPolicy({ purposeSummary: val })}
+                />
+
+                <BilingualField
+                  label="Core Commitments"
+                  helperText="Satu komitmen per baris / One commitment per line"
+                  multiline
+                  rows={4}
+                  compact
+                  valueId={policyIdMap[selectedPolicy.id]?.coreCommitments ?? ''}
+                  valueEn={(selectedPolicy.coreCommitments || []).join('\n')}
+                  onChangeId={(val) => updatePolicyId(selectedPolicy.id, { coreCommitments: val })}
+                  onChangeEn={(val) =>
+                    updateSelectedPolicy({
+                      coreCommitments: val
+                        .split('\n')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                />
+
+                <BilingualField
+                  label="Applicability"
+                  compact
+                  valueId={policyIdMap[selectedPolicy.id]?.applicability ?? ''}
+                  valueEn={selectedPolicy.applicability}
+                  onChangeId={(val) => updatePolicyId(selectedPolicy.id, { applicability: val })}
+                  onChangeEn={(val) => updateSelectedPolicy({ applicability: val })}
+                />
+
+                <BilingualField
+                  label="Review Cycle"
+                  compact
+                  valueId={policyIdMap[selectedPolicy.id]?.reviewCycle ?? ''}
+                  valueEn={selectedPolicy.reviewCycle}
+                  onChangeId={(val) => updatePolicyId(selectedPolicy.id, { reviewCycle: val })}
+                  onChangeEn={(val) => updateSelectedPolicy({ reviewCycle: val })}
+                />
+
+                <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200">
+                  <span className="text-xs text-stone-700 font-bold">Card Accent Color:</span>
+                  <input
+                    type="color"
+                    value={selectedPolicy.coverAccent}
+                    onChange={(e) => updateSelectedPolicy({ coverAccent: e.target.value })}
+                    className="w-8 h-8 rounded border border-stone-200 cursor-pointer"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Purpose &amp; Institutional Scope
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={selectedPolicy.purposeSummary}
-                    onChange={(e) => updateSelectedPolicy({ purposeSummary: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
+                  <input
+                    type="text"
+                    value={selectedPolicy.coverAccent}
+                    onChange={(e) => updateSelectedPolicy({ coverAccent: e.target.value })}
+                    className="w-32 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-mono"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Core Commitments (One per line)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={(selectedPolicy.coreCommitments || []).join('\n')}
-                    onChange={(e) =>
-                      updateSelectedPolicy({
-                        coreCommitments: e.target.value
-                          .split('\n')
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Applicability
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedPolicy.applicability}
-                      onChange={(e) => updateSelectedPolicy({ applicability: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Review Cycle
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedPolicy.reviewCycle}
-                      onChange={(e) => updateSelectedPolicy({ reviewCycle: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold text-[#221F1F]">Policy Cover Image</p>
-                      <p className="text-[11px] text-stone-500">
-                        Upload a new cover photo or retain the existing asset token.
-                      </p>
-                    </div>
-                    <label className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs font-bold text-[#221F1F] inline-flex items-center gap-1.5 cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{isUploading ? 'Uploading...' : 'Upload Cover'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleCoverUpload}
-                        className="hidden"
-                        disabled={isUploading}
-                      />
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      value={selectedPolicy.coverImage}
-                      onChange={(e) => updateSelectedPolicy({ coverImage: e.target.value })}
-                      className="px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-xs"
-                      placeholder="/uploads/... or asset:policy-..."
-                    />
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-stone-600 font-semibold">Accent:</span>
-                      <input
-                        type="color"
-                        value={selectedPolicy.coverAccent}
-                        onChange={(e) => updateSelectedPolicy({ coverAccent: e.target.value })}
-                        className="w-8 h-8 rounded border border-stone-200 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={selectedPolicy.coverAccent}
-                        onChange={(e) => updateSelectedPolicy({ coverAccent: e.target.value })}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs"
-                      />
-                    </div>
-                  </div>
                 </div>
               </div>
             ) : (
@@ -589,124 +713,153 @@ export const PoliciesManager: React.FC = () => {
             <h2 className="text-sm font-extrabold text-[#221F1F] uppercase tracking-wider">
               Page Headings &amp; Request Copy
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">Hero Eyebrow</label>
-                <input
-                  type="text"
-                  value={draft.settings.hero_eyebrow}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      settings: { ...prev.settings, hero_eyebrow: e.target.value },
-                    }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">Hero Title</label>
-                <input
-                  type="text"
-                  value={draft.settings.hero_title}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      settings: { ...prev.settings, hero_title: e.target.value },
-                    }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Hero Description</label>
-              <textarea
-                rows={3}
-                value={draft.settings.hero_description}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, hero_description: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">Library Eyebrow</label>
-                <input
-                  type="text"
-                  value={draft.settings.library_eyebrow}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      settings: { ...prev.settings, library_eyebrow: e.target.value },
-                    }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">Library Title</label>
-                <input
-                  type="text"
-                  value={draft.settings.library_title}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      settings: { ...prev.settings, library_title: e.target.value },
-                    }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Library Description
-              </label>
-              <textarea
-                rows={2}
-                value={draft.settings.library_description}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    settings: { ...prev.settings, library_description: e.target.value },
-                  }))
-                }
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-              />
-            </div>
+            <BilingualField
+              label="Hero Eyebrow"
+              compact
+              valueId={settingsIdDraft.hero_eyebrow}
+              valueEn={draft.settings.hero_eyebrow}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_eyebrow: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, hero_eyebrow: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Hero Title"
+              compact
+              valueId={settingsIdDraft.hero_title}
+              valueEn={draft.settings.hero_title}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_title: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, hero_title: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Hero Description"
+              multiline
+              rows={3}
+              compact
+              valueId={settingsIdDraft.hero_description}
+              valueEn={draft.settings.hero_description}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, hero_description: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, hero_description: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Library Eyebrow"
+              compact
+              valueId={settingsIdDraft.library_eyebrow}
+              valueEn={draft.settings.library_eyebrow}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, library_eyebrow: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, library_eyebrow: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Library Title"
+              compact
+              valueId={settingsIdDraft.library_title}
+              valueEn={draft.settings.library_title}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, library_title: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, library_title: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Library Description"
+              multiline
+              rows={2}
+              compact
+              valueId={settingsIdDraft.library_description}
+              valueEn={draft.settings.library_description}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, library_description: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, library_description: val },
+                }))
+              }
+            />
+            <BilingualField
+              label="Request Recipient Note"
+              compact
+              valueId={settingsIdDraft.request_recipient_note}
+              valueEn={draft.settings.request_recipient_note || ''}
+              onChangeId={(val) =>
+                setSettingsIdDraft((prev) => ({ ...prev, request_recipient_note: val }))
+              }
+              onChangeEn={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, request_recipient_note: val },
+                }))
+              }
+            />
           </div>
 
           <div className="p-6 rounded-xl border border-stone-200 bg-white space-y-4">
             <h2 className="text-sm font-extrabold text-[#221F1F] uppercase tracking-wider">
               Governance Commitment Stats (4 Counters)
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-4">
               {draft.stats.map((stat, idx) => (
                 <div
                   key={stat.id}
                   className="p-4 rounded-xl border border-stone-200 bg-stone-50/50 space-y-3"
                 >
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="col-span-2">
-                      <label className="block text-[11px] font-bold text-stone-600 mb-1">Value</label>
-                      <input
-                        type="text"
-                        value={stat.value}
-                        onChange={(e) => {
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                    <div className="md:col-span-9">
+                      <BilingualField
+                        label="Value (Angka / Nilai Metrik)"
+                        compact
+                        valueId={statIdMap[stat.id]?.value ?? ''}
+                        valueEn={stat.value}
+                        onChangeId={(val) =>
+                          setStatIdMap((prev) => ({
+                            ...prev,
+                            [stat.id]: {
+                              label: prev[stat.id]?.label ?? '',
+                              sublabel: prev[stat.id]?.sublabel ?? '',
+                              value: val,
+                            },
+                          }))
+                        }
+                        onChangeEn={(val) => {
                           const next = [...draft.stats];
-                          next[idx] = { ...next[idx], value: e.target.value };
+                          next[idx] = { ...next[idx], value: val };
                           setDraft((prev) => ({ ...prev, stats: next }));
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-sm font-bold"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-stone-600 mb-1">Suffix</label>
+                    <div className="md:col-span-3">
+                      <label className="block text-xs font-bold text-stone-700 mb-1">Suffix</label>
                       <input
                         type="text"
                         value={stat.suffix}
@@ -715,38 +868,52 @@ export const PoliciesManager: React.FC = () => {
                           next[idx] = { ...next[idx], suffix: e.target.value };
                           setDraft((prev) => ({ ...prev, stats: next }));
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-sm"
+                        className="w-full px-2.5 py-2 rounded-lg border border-stone-200 bg-white text-sm"
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Label</label>
-                    <input
-                      type="text"
-                      value={stat.label}
-                      onChange={(e) => {
-                        const next = [...draft.stats];
-                        next[idx] = { ...next[idx], label: e.target.value };
-                        setDraft((prev) => ({ ...prev, stats: next }));
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-stone-600 mb-1">
-                      Sub-label
-                    </label>
-                    <input
-                      type="text"
-                      value={stat.sublabel}
-                      onChange={(e) => {
-                        const next = [...draft.stats];
-                        next[idx] = { ...next[idx], sublabel: e.target.value };
-                        setDraft((prev) => ({ ...prev, stats: next }));
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs"
-                    />
-                  </div>
+                  <BilingualField
+                    label="Label"
+                    compact
+                    valueId={statIdMap[stat.id]?.label ?? ''}
+                    valueEn={stat.label}
+                    onChangeId={(val) =>
+                      setStatIdMap((prev) => ({
+                        ...prev,
+                        [stat.id]: {
+                          value: prev[stat.id]?.value ?? '',
+                          sublabel: prev[stat.id]?.sublabel ?? '',
+                          label: val,
+                        },
+                      }))
+                    }
+                    onChangeEn={(val) => {
+                      const next = [...draft.stats];
+                      next[idx] = { ...next[idx], label: val };
+                      setDraft((prev) => ({ ...prev, stats: next }));
+                    }}
+                  />
+                  <BilingualField
+                    label="Sub-label"
+                    compact
+                    valueId={statIdMap[stat.id]?.sublabel ?? ''}
+                    valueEn={stat.sublabel}
+                    onChangeId={(val) =>
+                      setStatIdMap((prev) => ({
+                        ...prev,
+                        [stat.id]: {
+                          value: prev[stat.id]?.value ?? '',
+                          label: prev[stat.id]?.label ?? '',
+                          sublabel: val,
+                        },
+                      }))
+                    }
+                    onChangeEn={(val) => {
+                      const next = [...draft.stats];
+                      next[idx] = { ...next[idx], sublabel: val };
+                      setDraft((prev) => ({ ...prev, stats: next }));
+                    }}
+                  />
                 </div>
               ))}
             </div>

@@ -10,7 +10,7 @@ import {
 } from '../types/cms';
 import { EditorialLink } from './EditorialLink';
 import { SymmetricalPattern } from './SymmetricalPattern';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { getHeroFocalImageClasses } from '../utils/heroFocal';
 
 interface InternationalVolunteersSectionViewProps {
@@ -892,7 +892,7 @@ export const InternationalVolunteers: React.FC<InternationalVolunteersProps> = (
   onOpenStoriesDirectory,
   onBackToHome,
 }) => {
-  const { volunteersBundle, availablePages } = useCms();
+  const { volunteersBundle, availablePages } = useLocalizedCms();
 
   return (
     <InternationalVolunteersSectionView

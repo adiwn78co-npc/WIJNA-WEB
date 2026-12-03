@@ -1,7 +1,7 @@
 import React, { useState, useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { SymmetricalPattern } from './SymmetricalPattern';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import peaceDialogueImg from '../assets/images/wijna_peace_dialogue_1795341858429.webp';
 import livelihoodRecoveryImg from '../assets/images/wijna_livelihood_recovery_1795341858820.webp';
 import localPartnershipImg from '../assets/images/wijna_local_partnership_1795341858747.webp';
@@ -167,7 +167,7 @@ interface VisionMissionShowcaseProps {
 export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
   showPageHeader = true,
 }) => {
-  const { siteContent } = useCms();
+  const { siteContent, language, t } = useLocalizedCms();
   const { visionStatement, missionStatements, whatWeDoItems } = siteContent.institutionalWork;
 
   const baseId = useId();
@@ -222,7 +222,7 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
             YAYASAN WAHANA WIJNAMURTI INDONESIA
           </p>
           <h2 className="font-sans text-3xl sm:text-4xl lg:text-[44px] text-[#1A242B] font-extrabold leading-[1.08] tracking-tight [text-wrap:balance]">
-            Vision &amp; Mission
+            {language === 'id' ? 'Visi & Misi' : 'Vision & Mission'}
           </h2>
         </header>
       )}
@@ -231,7 +231,7 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
       {/* 01 · OUR VISION — Singular Focal Anchor on Deep WIJNA Teal        */}
       {/* ================================================================= */}
       <section
-        aria-label="Our Vision"
+        aria-label={t('drawer.about.visionLabel')}
         className="relative bg-[#165B68] text-white px-7 py-10 sm:px-12 sm:py-14 lg:px-14 lg:py-16 overflow-hidden"
       >
         <div
@@ -245,10 +245,10 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
           <div className="lg:col-span-3 space-y-3 pt-1">
             <span className="block w-8 h-[2px] bg-[#F8B416]" aria-hidden="true" />
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#FDE047]">
-              Our Vision
+              {t('drawer.about.visionLabel')}
             </p>
             <p className="text-xs font-medium text-white/65 tracking-wide">
-              Vision Statement
+              {language === 'id' ? 'Pernyataan Visi' : 'Vision Statement'}
             </p>
           </div>
 
@@ -259,7 +259,11 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
 
             <div className="pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs text-white/75 tracking-wider uppercase font-semibold">
               <span>Yayasan Wahana Wijnamurti Indonesia</span>
-              <span className="text-[#FDE047]/90">Accompaniment · Peace · Resilience</span>
+              <span className="text-[#FDE047]/90">
+                {language === 'id'
+                  ? 'Pendampingan · Perdamaian · Ketangguhan'
+                  : 'Accompaniment · Peace · Resilience'}
+              </span>
             </div>
           </div>
         </div>
@@ -268,20 +272,21 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
       {/* ================================================================= */}
       {/* 02 · OUR MISSION — 4 Mission Pillars (Minimalist Accordion)       */}
       {/* ================================================================= */}
-      <section aria-label="Our Mission" className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <section aria-label={t('drawer.about.missionLabel')} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         <div className="lg:col-span-4 lg:sticky lg:top-28 space-y-4">
           <div className="space-y-2">
             <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#177E8E]">
-              Our Mission
+              {t('drawer.about.missionLabel')}
             </p>
             <h3 className="font-sans text-2xl sm:text-[28px] text-[#1A242B] font-extrabold leading-[1.15] tracking-tight [text-wrap:balance]">
-              Four Pillars Guiding Our Work
+              {t('vision.missionHeading')}
             </h3>
           </div>
 
           <div className="pt-2 flex items-center gap-4 text-xs">
             <span className="font-semibold text-stone-400 tabular-nums uppercase tracking-wider">
-              {String(missionStatements.length).padStart(2, '0')} Mission Pillars
+              {String(missionStatements.length).padStart(2, '0')}{' '}
+              {language === 'id' ? 'Pilar Misi' : 'Mission Pillars'}
             </span>
             <span className="text-stone-300" aria-hidden="true">
               ·
@@ -291,7 +296,7 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
               onClick={toggleAllMissions}
               className="font-bold text-[#177E8E] hover:text-[#165B68] transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:underline"
             >
-              {allMissionsOpen ? 'Collapse all' : 'Expand all'}
+              {allMissionsOpen ? t('vision.collapseAll') : t('vision.expandAll')}
             </button>
           </div>
         </div>
@@ -310,7 +315,7 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
       {/* 03 · MISSION IN CONTEXT + FULL-BLEED MOVING PHOTO COLLAGE (RIGHT) */}
       {/* ================================================================= */}
       <section
-        aria-label="Tentang Misi Kami"
+        aria-label={t('vision.aboutMissionTag')}
         className="relative overflow-hidden border-t border-b border-stone-200/90 bg-gradient-to-br from-[#F9F8F4] via-[#FAF9F5] to-[#F2F6F7]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
@@ -329,20 +334,20 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
                 <span className="block w-8 h-[2px] bg-[#F8B416]" aria-hidden="true" />
                 <div className="space-y-1.5">
                   <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#177E8E]">
-                    Our Mission
+                    {t('drawer.about.missionLabel')}
                   </p>
                   <h3 className="font-sans text-2xl sm:text-[28px] text-[#1A242B] font-extrabold leading-[1.18] tracking-tight">
-                    Tentang Misi Kami
+                    {language === 'id' ? 'Tentang Misi Kami' : 'About Our Mission'}
                   </h3>
                 </div>
               </div>
 
               <div className="space-y-4 max-w-[58ch]">
                 <p className="text-[16px] sm:text-[16.5px] text-[#1A242B]/90 leading-[1.8] font-medium">
-                  Di banyak komunitas, perubahan iklim, sengketa sumber daya, dan bencana datang bersamaan dan saling memperberat. Dampaknya paling dirasakan oleh mereka yang paling sedikit memiliki suara, termasuk perempuan dan kelompok rentan.
+                  {t('vision.aboutMissionP1')}
                 </p>
                 <p className="text-[15px] sm:text-[15.5px] text-stone-600 leading-[1.85] font-normal">
-                  WIJNA hadir untuk bekerja di titik temu persoalan tersebut. Kami mendampingi komunitas menjaga perdamaian dan alam tempat mereka hidup, mendukung pemulihan setelah krisis, dan menguatkan organisasi lokal agar mampu memimpin agendanya sendiri. Kami percaya pengetahuan dan kearifan masyarakat adalah titik awal setiap solusi. Peran kami adalah memastikan pengetahuan itu didengar, dihargai, dan didukung oleh mitra yang tepat.
+                  {t('vision.aboutMissionP2')}
                 </p>
               </div>
             </div>
@@ -437,20 +442,21 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
       {/* ================================================================= */}
       {/* 04 · WHAT WE DO — 6 Core Practice Areas (Minimalist Accordion)    */}
       {/* ================================================================= */}
-      <section aria-label="What We Do" className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <section aria-label={t('vision.whatWeDoTag')} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         <div className="lg:col-span-4 lg:sticky lg:top-28 space-y-4">
           <div className="space-y-2">
             <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#177E8E]">
-              Core Practices
+              {language === 'id' ? 'Praktik Inti' : 'Core Practices'}
             </p>
             <h3 className="font-sans text-2xl sm:text-[28px] text-[#1A242B] font-extrabold leading-[1.15] tracking-tight">
-              What We Do
+              {language === 'id' ? 'Apa yang Kami Lakukan' : 'What We Do'}
             </h3>
           </div>
 
           <div className="pt-2 flex items-center gap-4 text-xs">
             <span className="font-semibold text-stone-400 tabular-nums uppercase tracking-wider">
-              {String(whatWeDoItems.length).padStart(2, '0')} Practice Areas
+              {String(whatWeDoItems.length).padStart(2, '0')}{' '}
+              {language === 'id' ? 'Bidang Praktik' : 'Practice Areas'}
             </span>
             <span className="text-stone-300" aria-hidden="true">
               ·
@@ -460,7 +466,7 @@ export const VisionMissionShowcase: React.FC<VisionMissionShowcaseProps> = ({
               onClick={toggleAllPractices}
               className="font-bold text-[#177E8E] hover:text-[#165B68] transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:underline"
             >
-              {allPracticesOpen ? 'Collapse all' : 'Expand all'}
+              {allPracticesOpen ? t('vision.collapseAll') : t('vision.expandAll')}
             </button>
           </div>
         </div>

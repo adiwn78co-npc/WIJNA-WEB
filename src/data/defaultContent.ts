@@ -11,6 +11,7 @@ import {
   AvailableInternalPage,
   HeroSectionRecord,
   WebsiteIdentityRecord,
+  MaintenanceModeConfig,
   ImpactThematicBundle,
   StoryRecord,
   FeaturedStoryItemRecord,
@@ -202,7 +203,11 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
     logoText: 'WIJNA',
     logoUrl: '',
     partnerButtonText: 'Give Peace a Chance',
-    partnerButtonTarget: 'partner',
+    partnerButtonTarget: 'give-peace-a-chance',
+    partnerButtonDestinationType: 'internal_page',
+    partnerButtonCustomUrl: '',
+    partnerButtonOpenInNewTab: false,
+    showPartnerButton: true,
     showHeader: true,
   },
   navigation: [
@@ -213,7 +218,6 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
     { id: 'nav-volunteers', label: 'Our Team', type: 'drawer', targetDrawer: 'volunteers' },
     { id: 'nav-exchange', label: 'Global Service Learning', type: 'drawer', targetDrawer: 'exchange' },
     { id: 'nav-faith-partner', label: 'Faith-Based Partner', type: 'drawer', targetDrawer: 'faith-partner' },
-    { id: 'nav-contact', label: 'Contact', type: 'drawer', targetDrawer: 'contact' },
     { id: 'nav-partner', label: 'Give Peace a Chance', type: 'drawer', targetDrawer: 'partner', isButton: true },
   ],
   heroSlides: STORY_SLIDES,
@@ -564,7 +568,6 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
       { id: 'exp-about', label: 'About WIJNA', targetDrawer: 'about' },
       { id: 'exp-stories', label: 'Community Stories', targetDrawer: 'stories' },
       { id: 'exp-impact', label: 'Impact & Reach', targetDrawer: 'impact' },
-      { id: 'exp-contact', label: 'Contact & Hubs', targetDrawer: 'contact' },
     ],
     socialLinks: [
       { platform: 'Instagram', url: 'https://instagram.com/wijna_indonesia' },
@@ -1302,8 +1305,8 @@ export const CORE_AVAILABLE_PAGES: AvailableInternalPage[] = [
   { id: 'global-service-learning', title: 'Global Service Learning (MCC × WIJNA)', path: '#/global-service-learning', group: 'Halaman Utama Website' },
   { id: 'faith-based-partner', title: 'Faith-Based Partner', path: '#/faith-based-partner', group: 'Halaman Utama Website' },
   { id: 'partners', title: 'Partners (Mitra WIJNA)', path: '#/partners', group: 'Halaman Utama Website' },
-  { id: 'contact', title: 'Contact (Hubungi Kami)', path: '#/contact', group: 'Halaman Utama Website' },
-  { id: 'give-peace-a-chance', title: 'Give Peace a Chance (Dukungan & Kemitraan)', path: '#/give-peace-a-chance', group: 'Halaman Utama Website' },
+  { id: 'give-peace-a-chance', title: 'Give Peace a Chance (Kontak, Dukungan & Kemitraan)', path: '#/give-peace-a-chance', group: 'Halaman Utama Website' },
+  { id: 'contact', title: 'Contact (Alias ke Give Peace a Chance)', path: '#/contact', group: 'Halaman Utama Website' },
 ];
 
 export const DEFAULT_NAVIGATION_MENUS: NavigationMenuItem[] = [
@@ -1492,22 +1495,6 @@ export const DEFAULT_NAVIGATION_MENUS: NavigationMenuItem[] = [
     custom_url: null,
     open_in_new_tab: false,
     menu_order: 6,
-    font_family: 'plus-jakarta',
-    font_size: '14px',
-    font_weight: 'bold',
-    is_active: true,
-    created_at: '2026-01-01T00:00:00.000Z',
-    updated_at: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'nav-contact',
-    title: 'Contact',
-    parent_id: null,
-    destination_type: 'internal_page',
-    page_id: 'contact',
-    custom_url: null,
-    open_in_new_tab: false,
-    menu_order: 7,
     font_family: 'plus-jakarta',
     font_size: '14px',
     font_weight: 'bold',
@@ -1749,6 +1736,29 @@ export const DEFAULT_WEBSITE_IDENTITY: WebsiteIdentityRecord = {
   favicon_file_size: 342,
   favicon_original_size: 342,
   favicon_mime_type: 'image/svg+xml',
+  updated_at: '2026-01-01T00:00:00.000Z',
+};
+
+export const DEFAULT_MAINTENANCE_CONFIG: MaintenanceModeConfig = {
+  enabled: false,
+  title_en: 'We’re Currently Improving Our Website',
+  title_id: 'Kami Sedang Meningkatkan Website Kami',
+  description_en:
+    'We are making a few updates to improve your experience on the WIJNA website. Our team is currently working on maintenance and improvements.\n\nWe appreciate your patience and understanding. We’ll be back online soon.',
+  description_id:
+    'Kami sedang melakukan beberapa pembaruan untuk meningkatkan pengalaman Anda di website WIJNA. Tim kami saat ini sedang menjalankan pemeliharaan dan penyempurnaan sistem.\n\nTerima kasih atas kesabaran dan pengertian Anda. Kami akan segera kembali online.',
+  additional_info_en:
+    'Thank you for your continued support of WIJNA and our work with communities and partners across Indonesia.',
+  additional_info_id:
+    'Terima kasih atas dukungan berkelanjutan Anda bagi WIJNA serta kerja bersama komunitas dan mitra di seluruh Indonesia.',
+  estimated_completion_en: '',
+  estimated_completion_id: '',
+  show_estimated_completion: false,
+  footer_text: 'Wahana Wijnamurni Indonesia (WIJNA)',
+  illustration_style: 'default_svg',
+  illustration_url: '',
+  illustration_alt: 'WIJNA website maintenance and system improvement illustration',
+  retry_after_seconds: 3600,
   updated_at: '2026-01-01T00:00:00.000Z',
 };
 
@@ -2747,19 +2757,6 @@ export const DEFAULT_FOOTER_EXPLORE_MENUS: FooterExploreMenuRecord[] = [
     url: null,
     open_in_new_tab: false,
     display_order: 3,
-    is_active: true,
-    created_at: '2026-08-22T08:00:00.000Z',
-    updated_at: '2026-08-22T08:00:00.000Z',
-  },
-  {
-    id: 'fmenu-contact',
-    label: 'Contact & Hubs',
-    destination_type: 'internal_page',
-    page_id: 'contact',
-    section_anchor: null,
-    url: null,
-    open_in_new_tab: false,
-    display_order: 4,
     is_active: true,
     created_at: '2026-08-22T08:00:00.000Z',
     updated_at: '2026-08-22T08:00:00.000Z',

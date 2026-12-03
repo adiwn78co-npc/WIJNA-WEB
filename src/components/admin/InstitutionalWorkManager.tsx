@@ -17,13 +17,16 @@ import {
   InstitutionalWorkCmsBundle,
   PublicationCmsRecord,
 } from '../../types/siteContent';
+import { useLanguage } from '../../context/LanguageContext';
+import { AdminImageControl } from './AdminImageControl';
+import { BilingualField } from './BilingualField';
 
 type InstTab = 'vision-mission' | 'what-we-do' | 'publications';
 
-const REPORT_TYPES: { id: 'impact' | 'meal' | 'project-reports'; label: string }[] = [
-  { id: 'impact', label: 'Impact Report' },
-  { id: 'meal', label: 'MEAL Study' },
-  { id: 'project-reports', label: 'Project Report' },
+const REPORT_TYPES: { id: 'impact' | 'meal' | 'project-reports'; label: string; labelId: string }[] = [
+  { id: 'impact', label: 'Impact Report', labelId: 'Laporan Dampak' },
+  { id: 'meal', label: 'MEAL Study', labelId: 'Studi MEAL' },
+  { id: 'project-reports', label: 'Project Report', labelId: 'Laporan Proyek' },
 ];
 
 const readFileAsDataUrl = (file: File): Promise<string> =>
@@ -36,6 +39,7 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
 
 export const InstitutionalWorkManager: React.FC = () => {
   const { siteContent, updateInstitutionalWorkBundle, uploadSiteContentImage } = useCms();
+  const { getCmsIdField, patchCmsTranslations } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<InstTab>('vision-mission');
   const [draft, setDraft] = useState<InstitutionalWorkCmsBundle>(siteContent.institutionalWork);
@@ -49,29 +53,218 @@ export const InstitutionalWorkManager: React.FC = () => {
     null
   );
 
+  const [visionId, setVisionId] = useState(() =>
+    getCmsIdField('institutional', 'vision', 'visionStatement')
+  );
+  const [missionIdMap, setMissionIdMap] = useState<
+    Record<string, { title: string; description: string }>
+  >(() => {
+    const m: Record<string, { title: string; description: string }> = {};
+    for (const item of siteContent.institutionalWork.missionStatements) {
+      m[item.number] = {
+        title: getCmsIdField('institutional', `mission-${item.number}`, 'title'),
+        description: getCmsIdField('institutional', `mission-${item.number}`, 'description'),
+      };
+    }
+    return m;
+  });
+  const [wwdIdMap, setWwdIdMap] = useState<
+    Record<string, { title: string; description: string }>
+  >(() => {
+    const m: Record<string, { title: string; description: string }> = {};
+    for (const item of siteContent.institutionalWork.whatWeDoItems) {
+      m[item.number] = {
+        title: getCmsIdField('institutional', `wwd-${item.number}`, 'title'),
+        description: getCmsIdField('institutional', `wwd-${item.number}`, 'description'),
+      };
+    }
+    return m;
+  });
+  const [pubIdMap, setPubIdMap] = useState<
+    Record<
+      string,
+      {
+        projectName: string;
+        documentTitle: string;
+        reportTypeLabel: string;
+        abstract: string;
+        executiveSummary: string;
+        keyFindings: string;
+        methodology: string;
+      }
+    >
+  >(() => {
+    const m: Record<
+      string,
+      {
+        projectName: string;
+        documentTitle: string;
+        reportTypeLabel: string;
+        abstract: string;
+        executiveSummary: string;
+        keyFindings: string;
+        methodology: string;
+      }
+    > = {};
+    for (const p of siteContent.institutionalWork.publications) {
+      m[p.id] = {
+        projectName: getCmsIdField('institutional', p.id, 'projectName'),
+        documentTitle: getCmsIdField('institutional', p.id, 'documentTitle'),
+        reportTypeLabel: getCmsIdField('institutional', p.id, 'reportTypeLabel'),
+        abstract: getCmsIdField('institutional', p.id, 'abstract'),
+        executiveSummary: getCmsIdField('institutional', p.id, 'executiveSummary'),
+        keyFindings: getCmsIdField('institutional', p.id, 'keyFindings'),
+        methodology: getCmsIdField('institutional', p.id, 'methodology'),
+      };
+    }
+    return m;
+  });
+
   useEffect(() => {
     setDraft(siteContent.institutionalWork);
+    setVisionId(getCmsIdField('institutional', 'vision', 'visionStatement'));
+    const mm: Record<string, { title: string; description: string }> = {};
+    for (const item of siteContent.institutionalWork.missionStatements) {
+      mm[item.number] = {
+        title: getCmsIdField('institutional', `mission-${item.number}`, 'title'),
+        description: getCmsIdField('institutional', `mission-${item.number}`, 'description'),
+      };
+    }
+    setMissionIdMap(mm);
+    const wm: Record<string, { title: string; description: string }> = {};
+    for (const item of siteContent.institutionalWork.whatWeDoItems) {
+      wm[item.number] = {
+        title: getCmsIdField('institutional', `wwd-${item.number}`, 'title'),
+        description: getCmsIdField('institutional', `wwd-${item.number}`, 'description'),
+      };
+    }
+    setWwdIdMap(wm);
+    const pm: Record<
+      string,
+      {
+        projectName: string;
+        documentTitle: string;
+        reportTypeLabel: string;
+        abstract: string;
+        executiveSummary: string;
+        keyFindings: string;
+        methodology: string;
+      }
+    > = {};
+    for (const p of siteContent.institutionalWork.publications) {
+      pm[p.id] = {
+        projectName: getCmsIdField('institutional', p.id, 'projectName'),
+        documentTitle: getCmsIdField('institutional', p.id, 'documentTitle'),
+        reportTypeLabel: getCmsIdField('institutional', p.id, 'reportTypeLabel'),
+        abstract: getCmsIdField('institutional', p.id, 'abstract'),
+        executiveSummary: getCmsIdField('institutional', p.id, 'executiveSummary'),
+        keyFindings: getCmsIdField('institutional', p.id, 'keyFindings'),
+        methodology: getCmsIdField('institutional', p.id, 'methodology'),
+      };
+    }
+    setPubIdMap(pm);
     if (
       siteContent.institutionalWork.publications.length > 0 &&
       !siteContent.institutionalWork.publications.some((p) => p.id === selectedPubId)
     ) {
       setSelectedPubId(siteContent.institutionalWork.publications[0].id);
     }
-  }, [siteContent.institutionalWork, selectedPubId]);
+  }, [siteContent.institutionalWork, selectedPubId, getCmsIdField]);
 
   const selectedPub = draft.publications.find((p) => p.id === selectedPubId) || null;
+
+  const updatePubId = (
+    id: string,
+    patch: Partial<{
+      projectName: string;
+      documentTitle: string;
+      reportTypeLabel: string;
+      abstract: string;
+      executiveSummary: string;
+      keyFindings: string;
+      methodology: string;
+    }>
+  ) => {
+    setPubIdMap((prev) => ({
+      ...prev,
+      [id]: {
+        projectName: prev[id]?.projectName ?? '',
+        documentTitle: prev[id]?.documentTitle ?? '',
+        reportTypeLabel: prev[id]?.reportTypeLabel ?? '',
+        abstract: prev[id]?.abstract ?? '',
+        executiveSummary: prev[id]?.executiveSummary ?? '',
+        keyFindings: prev[id]?.keyFindings ?? '',
+        methodology: prev[id]?.methodology ?? '',
+        ...patch,
+      },
+    }));
+  };
 
   const handleSave = async () => {
     setIsSaving(true);
     setFeedback(null);
     const res = await updateInstitutionalWorkBundle(draft);
-    setIsSaving(false);
     if (res.success) {
+      await patchCmsTranslations([
+        {
+          section: 'institutional',
+          recordId: 'vision',
+          en: { visionStatement: draft.visionStatement },
+          id: { visionStatement: visionId },
+        },
+        ...draft.missionStatements.map((m) => ({
+          section: 'institutional',
+          recordId: `mission-${m.number}`,
+          en: { title: m.title, description: m.description },
+          id: {
+            title: missionIdMap[m.number]?.title ?? '',
+            description: missionIdMap[m.number]?.description ?? '',
+          },
+        })),
+        ...draft.whatWeDoItems.map((w) => ({
+          section: 'institutional',
+          recordId: `wwd-${w.number}`,
+          en: { title: w.title, description: w.description },
+          id: {
+            title: wwdIdMap[w.number]?.title ?? '',
+            description: wwdIdMap[w.number]?.description ?? '',
+          },
+        })),
+        ...draft.publications.map((p) => {
+          const typeFallbackId =
+            REPORT_TYPES.find((r) => r.id === p.reportType)?.labelId || '';
+          const entryId = pubIdMap[p.id];
+          return {
+            section: 'institutional',
+            recordId: p.id,
+            en: {
+              projectName: p.projectName,
+              documentTitle: p.documentTitle,
+              reportTypeLabel: p.reportTypeLabel,
+              abstract: p.abstract,
+              executiveSummary: p.executiveSummary,
+              keyFindings: (p.keyFindings || []).join('\n'),
+              methodology: p.methodology,
+            },
+            id: {
+              projectName: entryId?.projectName ?? '',
+              documentTitle: entryId?.documentTitle ?? '',
+              reportTypeLabel: entryId?.reportTypeLabel || typeFallbackId,
+              abstract: entryId?.abstract ?? '',
+              executiveSummary: entryId?.executiveSummary ?? '',
+              keyFindings: entryId?.keyFindings ?? '',
+              methodology: entryId?.methodology ?? '',
+            },
+          };
+        }),
+      ]);
+      setIsSaving(false);
       setFeedback({
         type: 'success',
-        text: 'Vision, Mission, What We Do, and Publications library saved and published.',
+        text: 'Vision, Mission, What We Do, and Publications library (EN & ID) saved and published.',
       });
     } else {
+      setIsSaving(false);
       setFeedback({
         type: 'error',
         text: res.error || 'Failed to save institutional work content.',
@@ -106,6 +299,7 @@ export const InstitutionalWorkManager: React.FC = () => {
       ...prev,
       publications: [...prev.publications, newPub],
     }));
+    updatePubId(newId, { reportTypeLabel: 'Laporan Dampak' });
     setSelectedPubId(newId);
     setConfirmDeletePubId(null);
   };
@@ -241,16 +435,14 @@ export const InstitutionalWorkManager: React.FC = () => {
       {activeTab === 'vision-mission' && (
         <div className="space-y-6">
           <div className="p-6 rounded-xl border border-stone-200 bg-white space-y-3">
-            <label className="block text-xs font-extrabold uppercase tracking-wider text-[#165B68]">
-              WIJNA Vision Statement
-            </label>
-            <textarea
+            <BilingualField
+              label="WIJNA Vision Statement (Pernyataan Visi WIJNA)"
+              multiline
               rows={3}
-              value={draft.visionStatement}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, visionStatement: e.target.value }))
-              }
-              className="w-full px-3.5 py-2.5 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-[#165B68]"
+              valueId={visionId}
+              valueEn={draft.visionStatement}
+              onChangeId={setVisionId}
+              onChangeEn={(val) => setDraft((prev) => ({ ...prev, visionStatement: val }))}
             />
           </div>
 
@@ -288,7 +480,8 @@ export const InstitutionalWorkManager: React.FC = () => {
                   className="p-4 rounded-xl border border-stone-200 bg-stone-50/40 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-stone-600">No:</span>
                       <input
                         type="text"
                         value={item.number}
@@ -298,16 +491,6 @@ export const InstitutionalWorkManager: React.FC = () => {
                           setDraft((prev) => ({ ...prev, missionStatements: next }));
                         }}
                         className="w-16 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-bold text-center"
-                      />
-                      <input
-                        type="text"
-                        value={item.title}
-                        onChange={(e) => {
-                          const next = [...draft.missionStatements];
-                          next[idx] = { ...next[idx], title: e.target.value };
-                          setDraft((prev) => ({ ...prev, missionStatements: next }));
-                        }}
-                        className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-sm font-bold"
                       />
                     </div>
                     <button
@@ -323,15 +506,47 @@ export const InstitutionalWorkManager: React.FC = () => {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                  <textarea
-                    rows={2}
-                    value={item.description}
-                    onChange={(e) => {
+                  <BilingualField
+                    label="Mission Title"
+                    compact
+                    valueId={missionIdMap[item.number]?.title ?? ''}
+                    valueEn={item.title}
+                    onChangeId={(val) =>
+                      setMissionIdMap((prev) => ({
+                        ...prev,
+                        [item.number]: {
+                          description: prev[item.number]?.description ?? '',
+                          title: val,
+                        },
+                      }))
+                    }
+                    onChangeEn={(val) => {
                       const next = [...draft.missionStatements];
-                      next[idx] = { ...next[idx], description: e.target.value };
+                      next[idx] = { ...next[idx], title: val };
                       setDraft((prev) => ({ ...prev, missionStatements: next }));
                     }}
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 bg-white text-xs"
+                  />
+                  <BilingualField
+                    label="Mission Description"
+                    multiline
+                    rows={2}
+                    compact
+                    valueId={missionIdMap[item.number]?.description ?? ''}
+                    valueEn={item.description}
+                    onChangeId={(val) =>
+                      setMissionIdMap((prev) => ({
+                        ...prev,
+                        [item.number]: {
+                          title: prev[item.number]?.title ?? '',
+                          description: val,
+                        },
+                      }))
+                    }
+                    onChangeEn={(val) => {
+                      const next = [...draft.missionStatements];
+                      next[idx] = { ...next[idx], description: val };
+                      setDraft((prev) => ({ ...prev, missionStatements: next }));
+                    }}
                   />
                 </div>
               ))}
@@ -369,33 +584,26 @@ export const InstitutionalWorkManager: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-4">
             {draft.whatWeDoItems.map((item, idx) => (
               <div
                 key={`${item.number}-${idx}`}
                 className="p-4 rounded-xl border border-stone-200 bg-stone-50/40 space-y-3"
               >
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={item.number}
-                    onChange={(e) => {
-                      const next = [...draft.whatWeDoItems];
-                      next[idx] = { ...next[idx], number: e.target.value };
-                      setDraft((prev) => ({ ...prev, whatWeDoItems: next }));
-                    }}
-                    className="w-14 px-2 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-bold text-center"
-                  />
-                  <input
-                    type="text"
-                    value={item.title}
-                    onChange={(e) => {
-                      const next = [...draft.whatWeDoItems];
-                      next[idx] = { ...next[idx], title: e.target.value };
-                      setDraft((prev) => ({ ...prev, whatWeDoItems: next }));
-                    }}
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-sm font-bold"
-                  />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-stone-600">No:</span>
+                    <input
+                      type="text"
+                      value={item.number}
+                      onChange={(e) => {
+                        const next = [...draft.whatWeDoItems];
+                        next[idx] = { ...next[idx], number: e.target.value };
+                        setDraft((prev) => ({ ...prev, whatWeDoItems: next }));
+                      }}
+                      className="w-14 px-2 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-bold text-center"
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
@@ -409,15 +617,47 @@ export const InstitutionalWorkManager: React.FC = () => {
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <textarea
-                  rows={3}
-                  value={item.description}
-                  onChange={(e) => {
+                <BilingualField
+                  label="Practice Area Title"
+                  compact
+                  valueId={wwdIdMap[item.number]?.title ?? ''}
+                  valueEn={item.title}
+                  onChangeId={(val) =>
+                    setWwdIdMap((prev) => ({
+                      ...prev,
+                      [item.number]: {
+                        description: prev[item.number]?.description ?? '',
+                        title: val,
+                      },
+                    }))
+                  }
+                  onChangeEn={(val) => {
                     const next = [...draft.whatWeDoItems];
-                    next[idx] = { ...next[idx], description: e.target.value };
+                    next[idx] = { ...next[idx], title: val };
                     setDraft((prev) => ({ ...prev, whatWeDoItems: next }));
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 bg-white text-xs"
+                />
+                <BilingualField
+                  label="Practice Area Description"
+                  multiline
+                  rows={3}
+                  compact
+                  valueId={wwdIdMap[item.number]?.description ?? ''}
+                  valueEn={item.description}
+                  onChangeId={(val) =>
+                    setWwdIdMap((prev) => ({
+                      ...prev,
+                      [item.number]: {
+                        title: prev[item.number]?.title ?? '',
+                        description: val,
+                      },
+                    }))
+                  }
+                  onChangeEn={(val) => {
+                    const next = [...draft.whatWeDoItems];
+                    next[idx] = { ...next[idx], description: val };
+                    setDraft((prev) => ({ ...prev, whatWeDoItems: next }));
+                  }}
                 />
               </div>
             ))}
@@ -534,30 +774,23 @@ export const InstitutionalWorkManager: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Document Title
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedPub.documentTitle}
-                      onChange={(e) => updateSelectedPub({ documentTitle: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Project / Program Name
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedPub.projectName}
-                      onChange={(e) => updateSelectedPub({ projectName: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                    />
-                  </div>
-                </div>
+                <BilingualField
+                  label="Document Title"
+                  compact
+                  valueId={pubIdMap[selectedPub.id]?.documentTitle ?? ''}
+                  valueEn={selectedPub.documentTitle}
+                  onChangeId={(val) => updatePubId(selectedPub.id, { documentTitle: val })}
+                  onChangeEn={(val) => updateSelectedPub({ documentTitle: val })}
+                />
+
+                <BilingualField
+                  label="Project / Program Name"
+                  compact
+                  valueId={pubIdMap[selectedPub.id]?.projectName ?? ''}
+                  valueEn={selectedPub.projectName}
+                  onChangeId={(val) => updatePubId(selectedPub.id, { projectName: val })}
+                  onChangeEn={(val) => updateSelectedPub({ projectName: val })}
+                />
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
@@ -568,8 +801,9 @@ export const InstitutionalWorkManager: React.FC = () => {
                       value={selectedPub.reportType}
                       onChange={(e) => {
                         const val = e.target.value as 'impact' | 'meal' | 'project-reports';
-                        const lbl = REPORT_TYPES.find((r) => r.id === val)?.label || val;
-                        updateSelectedPub({ reportType: val, reportTypeLabel: lbl });
+                        const opt = REPORT_TYPES.find((r) => r.id === val);
+                        updateSelectedPub({ reportType: val, reportTypeLabel: opt?.label || val });
+                        if (opt) updatePubId(selectedPub.id, { reportTypeLabel: opt.labelId });
                       }}
                       className="w-full px-2.5 py-2 rounded-lg border border-stone-200 bg-white text-xs"
                     >
@@ -611,46 +845,55 @@ export const InstitutionalWorkManager: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">Abstract</label>
-                  <textarea
-                    rows={2}
-                    value={selectedPub.abstract}
-                    onChange={(e) => updateSelectedPub({ abstract: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                  />
-                </div>
+                <BilingualField
+                  label="Abstract"
+                  multiline
+                  rows={2}
+                  compact
+                  valueId={pubIdMap[selectedPub.id]?.abstract ?? ''}
+                  valueEn={selectedPub.abstract}
+                  onChangeId={(val) => updatePubId(selectedPub.id, { abstract: val })}
+                  onChangeEn={(val) => updateSelectedPub({ abstract: val })}
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Executive Summary
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={selectedPub.executiveSummary}
-                    onChange={(e) => updateSelectedPub({ executiveSummary: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                  />
-                </div>
+                <BilingualField
+                  label="Executive Summary"
+                  multiline
+                  rows={3}
+                  compact
+                  valueId={pubIdMap[selectedPub.id]?.executiveSummary ?? ''}
+                  valueEn={selectedPub.executiveSummary}
+                  onChangeId={(val) => updatePubId(selectedPub.id, { executiveSummary: val })}
+                  onChangeEn={(val) => updateSelectedPub({ executiveSummary: val })}
+                />
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">
-                    Key Findings (One per line)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={(selectedPub.keyFindings || []).join('\n')}
-                    onChange={(e) =>
-                      updateSelectedPub({
-                        keyFindings: e.target.value
-                          .split('\n')
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm"
-                  />
-                </div>
+                <BilingualField
+                  label="Key Findings"
+                  helperText="Satu temuan per baris / One finding per line"
+                  multiline
+                  rows={3}
+                  compact
+                  valueId={pubIdMap[selectedPub.id]?.keyFindings ?? ''}
+                  valueEn={(selectedPub.keyFindings || []).join('\n')}
+                  onChangeId={(val) => updatePubId(selectedPub.id, { keyFindings: val })}
+                  onChangeEn={(val) =>
+                    updateSelectedPub({
+                      keyFindings: val
+                        .split('\n')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                />
+
+                <BilingualField
+                  label="Methodology"
+                  compact
+                  valueId={pubIdMap[selectedPub.id]?.methodology ?? ''}
+                  valueEn={selectedPub.methodology}
+                  onChangeId={(val) => updatePubId(selectedPub.id, { methodology: val })}
+                  onChangeEn={(val) => updateSelectedPub({ methodology: val })}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -684,43 +927,33 @@ export const InstitutionalWorkManager: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-[#221F1F]">Cover Photo &amp; Accent</p>
-                    <label className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs font-bold text-[#221F1F] inline-flex items-center gap-1.5 cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{isUploading ? 'Uploading...' : 'Upload Cover'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleUploadPubCover}
-                        className="hidden"
-                        disabled={isUploading}
-                      />
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-3">
+                  <AdminImageControl
+                    label="Publication Cover Photo"
+                    value={selectedPub.coverImage}
+                    onChange={(url) => updateSelectedPub({ coverImage: url })}
+                    category="Publications & Documents"
+                    aspectClass="aspect-[3/4]"
+                    focalPosition={selectedPub.focal_position || 'center'}
+                    onFocalChange={(pos) => updateSelectedPub({ focal_position: pos })}
+                    altText={selectedPub.coverAlt || ''}
+                    onAltChange={(alt) => updateSelectedPub({ coverAlt: alt })}
+                    helperText="Rasio sampul vertikal (3:4). Atur titik fokus agar subjek utama tetap terlihat rapi."
+                  />
+                  <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200">
+                    <span className="text-xs text-stone-700 font-bold">Cover Accent Color:</span>
+                    <input
+                      type="color"
+                      value={selectedPub.coverAccent}
+                      onChange={(e) => updateSelectedPub({ coverAccent: e.target.value })}
+                      className="w-8 h-8 rounded border border-stone-200 cursor-pointer"
+                    />
                     <input
                       type="text"
-                      value={selectedPub.coverImage}
-                      onChange={(e) => updateSelectedPub({ coverImage: e.target.value })}
-                      className="px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-xs"
-                      placeholder="/uploads/... or image URL"
+                      value={selectedPub.coverAccent}
+                      onChange={(e) => updateSelectedPub({ coverAccent: e.target.value })}
+                      className="w-32 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-mono"
                     />
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={selectedPub.coverAccent}
-                        onChange={(e) => updateSelectedPub({ coverAccent: e.target.value })}
-                        className="w-8 h-8 rounded border border-stone-200 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={selectedPub.coverAccent}
-                        onChange={(e) => updateSelectedPub({ coverAccent: e.target.value })}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs"
-                      />
-                    </div>
                   </div>
                 </div>
               </div>

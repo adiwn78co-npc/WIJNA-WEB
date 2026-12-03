@@ -238,6 +238,10 @@ export interface HeaderConfig {
   logoUrl?: string;
   partnerButtonText?: string;
   partnerButtonTarget?: ActiveDrawer | string;
+  partnerButtonDestinationType?: 'internal_page' | 'custom_url';
+  partnerButtonCustomUrl?: string;
+  partnerButtonOpenInNewTab?: boolean;
+  showPartnerButton?: boolean;
   showHeader?: boolean;
 }
 
@@ -344,6 +348,13 @@ export interface StoryInlineImage {
   after_paragraph: number; // 1-based paragraph index after which the photo appears
 }
 
+export interface StoryPullQuote {
+  id: string;
+  quote: string;
+  after_paragraph: number; // 0 = top of story (before paragraph 1), 1..N = after paragraph N
+  display_order: number;
+}
+
 export interface StoryRecord {
   id: string;
   title: string;
@@ -370,6 +381,7 @@ export interface StoryRecord {
   focal_position: string; // preset key or 'custom:X,Y'
   gallery_images?: StoryGallerySlide[];
   inline_images?: StoryInlineImage[];
+  pull_quotes?: StoryPullQuote[];
   status: StoryStatus;
   created_at: string;
   updated_at: string;
@@ -1075,3 +1087,35 @@ export interface AuditLogRecord {
   publishingStatus: 'draft' | 'published' | 'unpublished' | 'archived' | 'restored' | 'system';
   createdAt: string;
 }
+
+export type MaintenanceIllustrationStyle = 'default_svg' | 'custom_image';
+
+export interface MaintenanceModeConfig {
+  enabled: boolean;
+  title_en: string;
+  title_id: string;
+  description_en: string;
+  description_id: string;
+  additional_info_en: string;
+  additional_info_id: string;
+  estimated_completion_en: string;
+  estimated_completion_id: string;
+  show_estimated_completion: boolean;
+  footer_text: string;
+  illustration_style: MaintenanceIllustrationStyle;
+  illustration_url: string;
+  illustration_alt: string;
+  retry_after_seconds: number;
+  updated_at: string;
+}
+
+export interface MaintenanceIllustrationUploadResult {
+  image_url: string;
+  image_original_name: string;
+  image_size_original: number;
+  image_size_optimized: number;
+  image_width: number;
+  image_height: number;
+  format: string;
+}
+

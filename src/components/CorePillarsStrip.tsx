@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SymmetricalPattern } from './SymmetricalPattern';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { ActiveDrawer } from '../types';
 import { ThematicAreaRecord } from '../types/cms';
 import { getHeroFocalImageClasses } from '../utils/heroFocal';
@@ -46,7 +46,7 @@ export const CorePillarsStrip: React.FC<CorePillarsStripProps> = ({
   onOpenStoriesDirectory,
   onBackToHome,
 }) => {
-  const { impactThematic } = useCms();
+  const { impactThematic } = useLocalizedCms();
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const sectionConfig = impactThematic?.section;

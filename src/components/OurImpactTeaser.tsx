@@ -7,7 +7,7 @@ import {
   ImpactProjectsSectionRecord,
   StrategicPillarRecord,
 } from '../types/cms';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { SymmetricalPattern } from './SymmetricalPattern';
 import { getHeroFocalImageClasses } from '../utils/heroFocal';
 
@@ -401,7 +401,7 @@ export const ImpactProjectsSectionView: React.FC<ImpactProjectsSectionViewProps>
 };
 
 export const OurImpactTeaser: React.FC<OurImpactTeaserProps> = ({ onOpenDrawer }) => {
-  const { impactProjectsBundle, availablePages } = useCms();
+  const { impactProjectsBundle, availablePages } = useLocalizedCms();
   const { section, strategic_pillars } = impactProjectsBundle;
 
   // Respect Active / Inactive toggle from Impact & Ongoing Projects Management

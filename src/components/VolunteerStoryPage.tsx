@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ArrowLeft, ArrowRight, Globe2 } from 'lucide-react';
-import { useCms } from '../context/CmsContext';
+import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { ActiveDrawer } from '../types';
 import { VolunteerRecord, VolunteerStatRecord } from '../types/cms';
 import { SymmetricalPattern } from './SymmetricalPattern';
 import { EditorialLink } from './EditorialLink';
 import { getHeroFocalImageClasses } from '../utils/heroFocal';
+import { renderHighlightedText } from '../utils/storyTextFormat';
 
 interface VolunteerStoryPageProps {
   volunteerSlugOrId?: string;
@@ -32,7 +33,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
   onOpenStoriesDirectory,
   onOpenDrawer,
 }) => {
-  const { volunteersBundle } = useCms();
+  const { volunteersBundle, t, language } = useLocalizedCms();
   const [copiedToast, setCopiedToast] = useState(false);
   const [portraitFailed, setPortraitFailed] = useState(false);
   const [failedRelatedImages, setFailedRelatedImages] = useState<Record<string, boolean>>({});
@@ -82,10 +83,10 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
       <div className="min-h-[60vh] pt-28 pb-20 bg-[#F9F8F4] text-[#221F1F] px-6 text-center flex flex-col items-center justify-center">
         <Globe2 className="w-10 h-10 text-[#165B68] mb-3" />
         <h1 className="font-sans text-2xl font-extrabold mb-2">
-          Cerita Volunteer Belum Tersedia
+          {t('volunteers.emptyTitle')}
         </h1>
         <p className="text-sm text-stone-600 max-w-md mb-6">
-          Belum ada cerita International Volunteer berstatus Published untuk ditampilkan.
+          {t('volunteers.emptyDesc')}
         </p>
         {onBackToVolunteers && (
           <button
@@ -93,7 +94,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
             onClick={onBackToVolunteers}
             className="px-6 py-2.5 rounded-full bg-[#165B68] text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
           >
-            Kembali ke Direktori Volunteer
+            {t('common.backToVolunteers')}
           </button>
         )}
       </div>
@@ -227,14 +228,16 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
               className="inline-flex items-center gap-1.5 hover:text-[#FDE047] transition-colors cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>International Volunteers</span>
+              <span>{t('volunteers.allStoriesTitle')}</span>
             </button>
             <span aria-hidden="true">/</span>
             <span className="text-[#FDE047]">{matchedVolunteer.country}</span>
             <span aria-hidden="true">·</span>
             <span>{matchedVolunteer.placement_location}</span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{readTimeMinutes} min reflection</span>
+            <span className="tabular-nums">
+              {readTimeMinutes} {t('common.minRead')}
+            </span>
           </nav>
 
           <div
@@ -250,7 +253,11 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
             >
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-[0.18em] text-[#FDE047]">
-                  <span>International Volunteer Reflection</span>
+                  <span>
+                    {language === 'id'
+                      ? 'Refleksi Relawan Internasional'
+                      : 'International Volunteer Reflection'}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span className="text-white/90">{matchedVolunteer.country_pair}</span>
                 </div>
@@ -287,7 +294,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
                 {!isPreview && (
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-white/70 font-bold uppercase tracking-wider hidden sm:inline">
-                      Share:
+                      {t('common.share')}:
                     </span>
                     <a
                       href={`https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`}
@@ -310,7 +317,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
                       onClick={handleCopyLink}
                       className="px-3.5 py-1.5 rounded-full bg-[#F8B416] hover:bg-[#E5A209] text-[#221F1F] transition-colors cursor-pointer text-xs font-bold whitespace-nowrap shrink-0"
                     >
-                      {copiedToast ? 'Copied!' : 'Copy Link'}
+                      {copiedToast ? t('common.linkCopied') : t('common.copyLink')}
                     </button>
                   </div>
                 )}
@@ -372,7 +379,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
           >
             <div className="space-y-1">
               <dt className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
-                Country of Origin
+                {t('volunteers.from')}
               </dt>
               <dd className="font-sans text-sm font-extrabold text-[#221F1F]">
                 {matchedVolunteer.country}{' '}
@@ -384,7 +391,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
 
             <div className="space-y-1">
               <dt className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
-                Service Period
+                {t('volunteers.serviceYear')}
               </dt>
               <dd className="font-sans text-sm font-extrabold text-[#165B68] tabular-nums">
                 {matchedVolunteer.service_year || 'Global Service Cohort'}
@@ -393,7 +400,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
 
             <div className="space-y-1">
               <dt className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
-                Field of Service
+                {language === 'id' ? 'Bidang Pengabdian' : 'Field of Service'}
               </dt>
               <dd className="font-sans text-sm font-extrabold text-[#221F1F]">
                 {matchedVolunteer.role}
@@ -402,7 +409,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
 
             <div className="space-y-1">
               <dt className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
-                Indonesian Host Community
+                {t('volunteers.placement')}
               </dt>
               <dd className="font-sans text-sm font-extrabold text-[#3C5D24]">
                 {matchedVolunteer.placement_location}
@@ -465,7 +472,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
                       : ''
                   }
                 >
-                  {para}
+                  {renderHighlightedText(para)}
                 </p>
               ))}
             </div>
@@ -502,15 +509,15 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
             <div className="p-6 sm:p-7 bg-white border border-stone-200 space-y-5">
               <div>
                 <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#3C5D24] mb-1.5">
-                  WIJNA Volunteer Accompaniment
+                  {language === 'id'
+                    ? 'Pendampingan Relawan WIJNA'
+                    : 'WIJNA Volunteer Accompaniment'}
                 </div>
                 <h2 className="font-sans text-lg font-extrabold text-[#221F1F]">
-                  About International Volunteer Stories
+                  {t('volunteers.railHeading')}
                 </h2>
                 <p className="text-xs sm:text-sm text-stone-600 leading-relaxed mt-2">
-                  Cerita volunteer merupakan refleksi orang pertama dari relawan lintas negara yang
-                  hidup, belajar, dan melayani secara timbal balik bersama komunitas lokal di
-                  Indonesia.
+                  {t('volunteers.railDesc')}
                 </p>
               </div>
 
@@ -544,14 +551,14 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
                   onClick={navigateToExchange}
                   className="w-full px-5 py-2.5 rounded-full bg-[#221F1F] hover:bg-[#363232] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Become an International Volunteer
+                  {t('volunteers.exploreGsl')}
                 </button>
                 <button
                   type="button"
                   onClick={navigateBackToArchive}
                   className="w-full px-5 py-2.5 rounded-full border border-[#221F1F] text-[#221F1F] hover:bg-[#221F1F] hover:text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  All Volunteer Stories
+                  {t('common.backToVolunteers')}
                 </button>
               </div>
             </div>
@@ -560,11 +567,10 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
             {!isPreview && onOpenStoriesDirectory && (
               <div className="p-5 bg-white border border-stone-200 space-y-2">
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#165B68]">
-                  Separate Story Archive
+                  {t('stories.title')}
                 </div>
                 <p className="text-xs text-stone-600 leading-relaxed">
-                  Looking for community peacebuilding and field dispatches from Indonesian
-                  grassroots partners?
+                  {t('stories.subtitle')}
                 </p>
                 <EditorialLink
                   onClick={onOpenStoriesDirectory}
@@ -573,7 +579,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
                   theme="dark"
                   className="text-[#165B68] font-bold"
                 >
-                  Explore Community Field Stories
+                  {t('volunteers.browseCommunityStories')}
                 </EditorialLink>
               </div>
             )}
@@ -596,7 +602,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
                 </span>
                 <div className="min-w-0">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E8A9E] block mb-0.5">
-                    Previous Volunteer · {prevVolunteer.country}
+                    {t('volunteers.prevVolunteer')} · {prevVolunteer.country}
                   </span>
                   <h4 className="font-sans text-base text-[#221F1F] font-extrabold line-clamp-1">
                     {prevVolunteer.name} — {prevVolunteer.placement_location}
@@ -611,7 +617,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
               >
                 <div className="text-right min-w-0">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E8A9E] block mb-0.5">
-                    Next Volunteer · {nextVolunteer.country}
+                    {t('volunteers.nextVolunteer')} · {nextVolunteer.country}
                   </span>
                   <h4 className="font-sans text-base text-[#221F1F] font-extrabold line-clamp-1">
                     {nextVolunteer.name} — {nextVolunteer.placement_location}
@@ -633,10 +639,10 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
             <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
               <div>
                 <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#3C5D24] block mb-1.5">
-                  FELLOW INTERNATIONAL VOLUNTEERS
+                  {t('volunteers.allStoriesEyebrow')}
                 </span>
                 <h3 className="font-sans text-2xl sm:text-3xl text-[#221F1F] font-extrabold tracking-tight">
-                  More Volunteer Journeys Beyond {firstName}&apos;s Story
+                  {t('volunteers.moreStories')}
                 </h3>
               </div>
 
@@ -647,7 +653,7 @@ export const VolunteerStoryPage: React.FC<VolunteerStoryPageProps> = ({
                 theme="dark"
                 className="text-[#221F1F] hover:text-[#1E8A9E] font-bold"
               >
-                Meet All Volunteers
+                {t('common.exploreAll')}
               </EditorialLink>
             </div>
 
