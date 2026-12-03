@@ -22,13 +22,16 @@ import { AdminRole } from '../../types/cms';
 type GovernanceTab = 'users' | 'audit' | 'revisions' | 'cloud-backup';
 
 interface StorageStatusInfo {
-  mode: 'mysql' | 'local-json';
+  mode: 'mysql' | 'mysql-unavailable' | 'dev-local';
+  strictMysqlMode?: boolean;
   mysqlConfigured: boolean;
   mysqlConnected: boolean;
   mysqlHost: string | null;
   mysqlDatabase: string | null;
   lastError: string | null;
   cachedKeysCount: number;
+  appliedMigrationsCount?: number;
+  relationalTablesCount?: number;
   dataDir: string;
   uploadsDir: string;
   nodeVersion: string;
@@ -630,43 +633,60 @@ export const SystemGovernanceManager: React.FC = () => {
             </div>
 
             {storageStatus ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
-                  <span className="block text-[10px] font-bold uppercase text-stone-400">
-                    Active Storage Mode
-                  </span>
-                  <span className="font-extrabold text-[#165B68] mt-0.5 block">
-                    {storageStatus.mode === 'mysql' ? 'MySQL Production DB' : 'Local Persistent JSON'}
-                  </span>
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+                    <span className="block text-[10px] font-bold uppercase text-stone-400">
+                      Active Storage Mode
+                    </span>
+                    <span
+                      className={`font-extrabold mt-0.5 block ${
+                        storageStatus.mode === 'mysql-unavailable'
+                          ? 'text-red-600'
+                          : 'text-[#165B68]'
+                      }`}
+                    >
+                      {storageStatus.mode === 'mysql'
+                        ? 'MySQL Authoritative DB'
+                        : storageStatus.mode === 'mysql-unavailable'
+                          ? 'MySQL Disconnected (Strict)'
+                          : 'Local Dev Preview'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+                    <span className="block text-[10px] font-bold uppercase text-stone-400">
+                      MySQL Database
+                    </span>
+                    <span className="font-bold text-[#221F1F] mt-0.5 block truncate">
+                      {storageStatus.mysqlConnected
+                        ? `${storageStatus.mysqlDatabase} (${storageStatus.mysqlHost})`
+                        : storageStatus.mysqlConfigured
+                          ? `${storageStatus.mysqlDatabase || 'Configured'} (Disconnected)`
+                          : 'Not configured (.env)'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+                    <span className="block text-[10px] font-bold uppercase text-stone-400">
+                      Schema &amp; Tables
+                    </span>
+                    <span className="font-bold text-[#221F1F] mt-0.5 block">
+                      {storageStatus.relationalTablesCount ?? 19} tables · {storageStatus.appliedMigrationsCount ?? 0} migrations
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+                    <span className="block text-[10px] font-bold uppercase text-stone-400">
+                      Runtime &amp; RAM
+                    </span>
+                    <span className="font-bold text-[#221F1F] mt-0.5 block">
+                      Node {storageStatus.nodeVersion} · {storageStatus.memoryMb} MB RSS
+                    </span>
+                  </div>
                 </div>
-                <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
-                  <span className="block text-[10px] font-bold uppercase text-stone-400">
-                    MySQL Database
-                  </span>
-                  <span className="font-bold text-[#221F1F] mt-0.5 block truncate">
-                    {storageStatus.mysqlConnected
-                      ? `${storageStatus.mysqlDatabase} (${storageStatus.mysqlHost})`
-                      : storageStatus.mysqlConfigured
-                        ? `${storageStatus.mysqlDatabase || 'Configured'} (local JSON fallback)`
-                        : 'Not configured (.env)'}
-                  </span>
-                </div>
-                <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
-                  <span className="block text-[10px] font-bold uppercase text-stone-400">
-                    Runtime &amp; Datasets
-                  </span>
-                  <span className="font-bold text-[#221F1F] mt-0.5 block">
-                    Node {storageStatus.nodeVersion} · {storageStatus.cachedKeysCount} datasets
-                  </span>
-                </div>
-                <div className="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
-                  <span className="block text-[10px] font-bold uppercase text-stone-400">
-                    Environment &amp; RAM
-                  </span>
-                  <span className="font-bold text-[#221F1F] mt-0.5 block">
-                    {storageStatus.environment} · {storageStatus.memoryMb} MB RSS
-                  </span>
-                </div>
+                {storageStatus.lastError && (
+                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    <strong>Database Notice:</strong> {storageStatus.lastError}
+                  </div>
+                )}
               </div>
             ) : (
               <p className="text-xs text-stone-500">Loading storage diagnostics...</p>

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { ALL_STORY_ARTICLES, StoryArticle } from '../data/allStoryArticles';
+import { StoryArticle } from '../data/allStoryArticles';
 import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { ActiveDrawer } from '../types';
 import { SymmetricalPattern } from './SymmetricalPattern';
@@ -43,9 +43,8 @@ export const OurStoriesDirectory: React.FC<OurStoriesDirectoryProps> = ({
   const [itemsPerPage, setItemsPerPage] = useState<PerPageOption>(6);
   const directoryTopRef = useRef<HTMLDivElement>(null);
 
-  // Combine live published StoryRecords, published CMS pages, and static articles into a unified list
+  // Combine live database-backed published StoryRecords and published CMS pages into a unified list
   const unifiedStories = useMemo(() => {
-    const staticList: StoryArticle[] = [...ALL_STORY_ARTICLES];
 
     const masterList = (featuredStoriesBundle?.stories || [])
       .filter((st) => st.status === 'published')
@@ -217,18 +216,6 @@ export const OurStoriesDirectory: React.FC<OurStoriesDirectoryProps> = ({
       if (!seenSlugs.has(c.slug)) {
         seenSlugs.add(c.slug);
         merged.push(c);
-      }
-    }
-    for (const st of staticList) {
-      if (
-        st.slug === 'envisioning-better-future' &&
-        seenSlugs.has('they-built-their-future-together')
-      ) {
-        continue;
-      }
-      if (!seenSlugs.has(st.slug)) {
-        seenSlugs.add(st.slug);
-        merged.push(st);
       }
     }
 

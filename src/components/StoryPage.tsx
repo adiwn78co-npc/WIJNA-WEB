@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { StoryArticle, ALL_STORY_ARTICLES, getStoryBySlugOrId } from '../data/allStoryArticles';
+import { StoryArticle, ALL_STORY_ARTICLES } from '../data/allStoryArticles';
 import { useLocalizedCms } from '../hooks/useLocalizedCms';
 import { ActiveDrawer } from '../types';
 import { StoryRecord } from '../types/cms';
@@ -201,25 +201,9 @@ export const StoryPage: React.FC<StoryPageProps> = ({
     [featuredStoriesBundle?.stories]
   );
 
-  // Build unified catalog strictly for Community & Field Stories (Volunteer Stories have their own dedicated page)
+  // Build unified catalog strictly from database-backed published Community & Field Stories
   const unifiedArticles = useMemo(() => {
-    const mappedMaster = publishedRecords.map(mapStoryRecordToArticle);
-    const seenSlugs = new Set(mappedMaster.map((m) => m.slug));
-    const combined: Array<StoryArticle & { focalPosition?: string }> = [...mappedMaster];
-
-    for (const st of ALL_STORY_ARTICLES) {
-      if (
-        st.slug === 'envisioning-better-future' &&
-        seenSlugs.has('they-built-their-future-together')
-      ) {
-        continue;
-      }
-      if (!seenSlugs.has(st.slug)) {
-        seenSlugs.add(st.slug);
-        combined.push(st);
-      }
-    }
-    return combined;
+    return publishedRecords.map(mapStoryRecordToArticle);
   }, [publishedRecords]);
 
   // Match requested slug/id against live Published StoryRecords first
@@ -241,10 +225,12 @@ export const StoryPage: React.FC<StoryPageProps> = ({
 
   let story: (StoryArticle & { focalPosition?: string }) | undefined = matchedMasterRecord
     ? mapStoryRecordToArticle(matchedMasterRecord)
-    : getStoryBySlugOrId(storySlugOrId);
+    : undefined;
 
   if (!story && pages) {
-    const cmsPage = pages.find((p) => p.slug === storySlugOrId || p.id === storySlugOrId);
+    const cmsPage = pages.find(
+      (p) => p.status === 'published' && (p.slug === storySlugOrId || p.id === storySlugOrId)
+    );
     if (cmsPage) {
       const storyLabel = cmsPage.labelName || cmsPage.category || 'Field Dispatch';
       story = {

@@ -1,18 +1,1 @@
-{
-  "wijna_fb_ca0687c153a1e85e8d3ff192706ac60eed5e5dc29a499c77": {
-    "token": "wijna_fb_ca0687c153a1e85e8d3ff192706ac60eed5e5dc29a499c77",
-    "username": "admin",
-    "displayName": "WIJNA Super Administrator",
-    "email": "youare31@gmail.com",
-    "role": "super_admin",
-    "createdAt": 1796116803927
-  },
-  "wijna_fb_30e4d5a05a65f4e47e9e33949c331fe56cfce91b5d69c45e": {
-    "token": "wijna_fb_30e4d5a05a65f4e47e9e33949c331fe56cfce91b5d69c45e",
-    "username": "admin",
-    "displayName": "WIJNA Super Administrator",
-    "email": "youare31@gmail.com",
-    "role": "super_admin",
-    "createdAt": 1796116844808
-  }
-}
+{}

@@ -93,50 +93,31 @@ const loadFirebase = (): Promise<FirebaseModule> => {
   return firebaseModulePromise;
 };
 
-const syncNavigationMenusToFirestore: FirebaseModule['syncNavigationMenusToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncNavigationMenusToFirestore(...args));
-const syncHeroSectionsToFirestore: FirebaseModule['syncHeroSectionsToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncHeroSectionsToFirestore(...args));
-const syncWebsiteIdentityToFirestore: FirebaseModule['syncWebsiteIdentityToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncWebsiteIdentityToFirestore(...args));
-const syncImpactThematicToFirestore: FirebaseModule['syncImpactThematicToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncImpactThematicToFirestore(...args));
-const syncStoryToFirestore: FirebaseModule['syncStoryToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncStoryToFirestore(...args));
-const deleteStoryFromFirestore: FirebaseModule['deleteStoryFromFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.deleteStoryFromFirestore(...args));
-const syncFeaturedStoriesBundleToFirestore: FirebaseModule['syncFeaturedStoriesBundleToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncFeaturedStoriesBundleToFirestore(...args));
-const syncCommunityVoiceToFirestore: FirebaseModule['syncCommunityVoiceToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncCommunityVoiceToFirestore(...args));
-const deleteCommunityVoiceFromFirestore: FirebaseModule['deleteCommunityVoiceFromFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.deleteCommunityVoiceFromFirestore(...args));
-const syncCommunityVoicesBundleToFirestore: FirebaseModule['syncCommunityVoicesBundleToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncCommunityVoicesBundleToFirestore(...args));
-const syncStrategicPillarToFirestore: FirebaseModule['syncStrategicPillarToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncStrategicPillarToFirestore(...args));
-const deleteStrategicPillarFromFirestore: FirebaseModule['deleteStrategicPillarFromFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.deleteStrategicPillarFromFirestore(...args));
-const syncImpactProjectsBundleToFirestore: FirebaseModule['syncImpactProjectsBundleToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncImpactProjectsBundleToFirestore(...args));
-const syncFooterBundleToFirestore: FirebaseModule['syncFooterBundleToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncFooterBundleToFirestore(...args));
-const syncVolunteerToFirestore: FirebaseModule['syncVolunteerToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncVolunteerToFirestore(...args));
-const deleteVolunteerFromFirestore: FirebaseModule['deleteVolunteerFromFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.deleteVolunteerFromFirestore(...args));
-const syncVolunteersBundleToFirestore: FirebaseModule['syncVolunteersBundleToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncVolunteersBundleToFirestore(...args));
-const syncTeamMemberToFirestore: FirebaseModule['syncTeamMemberToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncTeamMemberToFirestore(...args));
-const deleteTeamMemberFromFirestore: FirebaseModule['deleteTeamMemberFromFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.deleteTeamMemberFromFirestore(...args));
-const syncOurTeamBundleToFirestore: FirebaseModule['syncOurTeamBundleToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncOurTeamBundleToFirestore(...args));
-const syncSitePageToFirestore: FirebaseModule['syncSitePageToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncSitePageToFirestore(...args));
-const syncAllSitePagesToFirestore: FirebaseModule['syncAllSitePagesToFirestore'] = (...args) =>
-  loadFirebase().then((m) => m.syncAllSitePagesToFirestore(...args));
+// MySQL is the single authoritative persistent database via Express APIs.
+// Automatic dual-writes to Firestore are disabled to prevent duplicate database drift.
+const noopAsync = async (): Promise<void> => {};
+const syncNavigationMenusToFirestore = noopAsync as unknown as FirebaseModule['syncNavigationMenusToFirestore'];
+const syncHeroSectionsToFirestore = noopAsync as unknown as FirebaseModule['syncHeroSectionsToFirestore'];
+const syncWebsiteIdentityToFirestore = noopAsync as unknown as FirebaseModule['syncWebsiteIdentityToFirestore'];
+const syncImpactThematicToFirestore = noopAsync as unknown as FirebaseModule['syncImpactThematicToFirestore'];
+const syncStoryToFirestore = noopAsync as unknown as FirebaseModule['syncStoryToFirestore'];
+const deleteStoryFromFirestore = noopAsync as unknown as FirebaseModule['deleteStoryFromFirestore'];
+const syncFeaturedStoriesBundleToFirestore = noopAsync as unknown as FirebaseModule['syncFeaturedStoriesBundleToFirestore'];
+const syncCommunityVoiceToFirestore = noopAsync as unknown as FirebaseModule['syncCommunityVoiceToFirestore'];
+const deleteCommunityVoiceFromFirestore = noopAsync as unknown as FirebaseModule['deleteCommunityVoiceFromFirestore'];
+const syncCommunityVoicesBundleToFirestore = noopAsync as unknown as FirebaseModule['syncCommunityVoicesBundleToFirestore'];
+const syncStrategicPillarToFirestore = noopAsync as unknown as FirebaseModule['syncStrategicPillarToFirestore'];
+const deleteStrategicPillarFromFirestore = noopAsync as unknown as FirebaseModule['deleteStrategicPillarFromFirestore'];
+const syncImpactProjectsBundleToFirestore = noopAsync as unknown as FirebaseModule['syncImpactProjectsBundleToFirestore'];
+const syncFooterBundleToFirestore = noopAsync as unknown as FirebaseModule['syncFooterBundleToFirestore'];
+const syncVolunteerToFirestore = noopAsync as unknown as FirebaseModule['syncVolunteerToFirestore'];
+const deleteVolunteerFromFirestore = noopAsync as unknown as FirebaseModule['deleteVolunteerFromFirestore'];
+const syncVolunteersBundleToFirestore = noopAsync as unknown as FirebaseModule['syncVolunteersBundleToFirestore'];
+const syncTeamMemberToFirestore = noopAsync as unknown as FirebaseModule['syncTeamMemberToFirestore'];
+const deleteTeamMemberFromFirestore = noopAsync as unknown as FirebaseModule['deleteTeamMemberFromFirestore'];
+const syncOurTeamBundleToFirestore = noopAsync as unknown as FirebaseModule['syncOurTeamBundleToFirestore'];
+const syncSitePageToFirestore = noopAsync as unknown as FirebaseModule['syncSitePageToFirestore'];
+const syncAllSitePagesToFirestore = noopAsync as unknown as FirebaseModule['syncAllSitePagesToFirestore'];
 
 export interface StoryFilterParams {
   status?: string;
@@ -828,7 +809,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsLoading(true);
     try {
       const url = isDraft ? '/api/homepage?draft=true' : '/api/homepage';
-      const res = await fetch(url);
+      const res = await fetch(url, isDraft ? { headers: getAuthHeader() as Record<string, string> } : undefined);
       if (res.ok) {
         const data: HomepageContent = await res.json();
         setContent(data);
@@ -1424,12 +1405,12 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { success: false, error: 'Google sign-in did not return a verified email address.' };
       }
 
+      const idToken = await fbUser.getIdToken();
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          firebaseUid: fbUser.uid,
-          email: fbUser.email,
+          idToken,
           displayName: fbUser.displayName || fbUser.email,
         }),
       });

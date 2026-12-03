@@ -1,21 +1,31 @@
 /**
  * Hostinger Business Hosting / cPanel Node.js Startup Entrypoint (CommonJS)
  *
- * Point cPanel "Application startup file" or Hostinger Node.js Entry Point to:
- *   app.cjs
- *
- * Make sure you have run `npm install && npm run build` before starting.
+ * Legacy cPanel setups pointing to `app.cjs` remain supported alongside the
+ * primary `server.js` entry point.
+ * Make sure `npm run build` has run before starting.
  */
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
 
+const APP_ROOT = __dirname;
+process.env.WIJNA_APP_ROOT = APP_ROOT;
+
 if (!process.env.NODE_ENV) {
   process.env.NODE_ENV = 'production';
 }
 
-const serverBundle = path.join(__dirname, 'dist', 'server.cjs');
+try {
+  if (path.resolve(process.cwd()) !== APP_ROOT) {
+    process.chdir(APP_ROOT);
+  }
+} catch (err) {
+  console.warn('[WIJNA] Unable to change working directory to app root:', err && err.message ? err.message : err);
+}
+
+const serverBundle = path.join(APP_ROOT, 'dist', 'server.cjs');
 
 if (!fs.existsSync(serverBundle)) {
   console.error(

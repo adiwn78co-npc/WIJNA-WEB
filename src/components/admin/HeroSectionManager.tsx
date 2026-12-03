@@ -221,16 +221,21 @@ export const HeroSectionManager: React.FC = () => {
     try {
       const cred = await signInWithPopup(auth, googleAuthProvider);
       if (cred.user?.email) {
+        const idToken = await cred.user.getIdToken();
         setFirebaseEmail(cred.user.email);
-        await fetch('/api/auth/login', {
+        const loginRes = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            firebaseUid: cred.user.uid,
-            email: cred.user.email,
+            idToken,
             displayName: cred.user.displayName,
           }),
         });
+        if (!loginRes.ok) {
+          const errData = await loginRes.json().catch(() => ({}));
+          showNotice('error', errData.error || 'Akun Google tidak memiliki akses admin.');
+          return;
+        }
         showNotice('success', `Terhubung sebagai ${cred.user.email} untuk sinkronisasi cloud.`);
       }
     } catch (err: any) {

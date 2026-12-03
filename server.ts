@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -6,7 +6,15 @@ import crypto from 'crypto';
 import zlib from 'zlib';
 import sharp from 'sharp';
 import nodemailer from 'nodemailer';
-import { PersistentStorageEngine } from './src/server/mysqlStorage';
+import {
+  PersistentStorageEngine,
+  DatabaseUnavailableError,
+  DatabaseWriteError,
+} from './src/server/mysqlStorage';
+
+const APP_ROOT = path.resolve(process.env.WIJNA_APP_ROOT || process.cwd());
+dotenv.config({ path: path.join(APP_ROOT, '.env') });
+dotenv.config();
 
 // Keep libvips memory usage low and predictable on shared/Business hosting (Hostinger LVE limits)
 try {
@@ -147,6 +155,7 @@ app.disable('x-powered-by');
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();
 });
 
@@ -243,8 +252,8 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Directories for persistent file storage (configurable via env vars for Hostinger zero-downtime redeploys)
-const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
-const DEFAULT_DATA_DIR = path.resolve(process.cwd(), 'server_data');
+const PUBLIC_DIR = path.resolve(APP_ROOT, 'public');
+const DEFAULT_DATA_DIR = path.resolve(APP_ROOT, 'server_data');
 const DEFAULT_UPLOADS_DIR = path.resolve(PUBLIC_DIR, 'uploads');
 
 function resolveWritableDir(configured: string | undefined, fallback: string, label: string): string {
@@ -272,10 +281,20 @@ const BRANDING_DIR = path.resolve(PUBLIC_DIR, 'branding');
 
 const storageEngine = new PersistentStorageEngine(DATA_DIR, UPLOADS_DIR);
 
+const uploadsStaticOptions = {
+  maxAge: '7d',
+  etag: true,
+  setHeaders: (res: express.Response, filePath: string) => {
+    if (/\.svg$/i.test(filePath)) {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    }
+  },
+};
+
 // Serve persistent uploads & branding statically BEFORE dist/ fallback
-app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d', etag: true }));
+app.use('/uploads', express.static(UPLOADS_DIR, uploadsStaticOptions));
 if (UPLOADS_DIR !== DEFAULT_UPLOADS_DIR && fs.existsSync(DEFAULT_UPLOADS_DIR)) {
-  app.use('/uploads', express.static(DEFAULT_UPLOADS_DIR, { maxAge: '7d', etag: true }));
+  app.use('/uploads', express.static(DEFAULT_UPLOADS_DIR, uploadsStaticOptions));
 }
 if (fs.existsSync(BRANDING_DIR)) {
   app.use('/branding', express.static(BRANDING_DIR, { maxAge: '7d', etag: true }));
@@ -433,100 +452,7 @@ function normalizeHomepageContent(raw: HomepageContent): HomepageContent {
   };
 }
 
-// Initialize default seed data if not present
-if (!fs.existsSync(HOMEPAGE_FILE)) {
-  writeJsonFile(HOMEPAGE_FILE, DEFAULT_HOMEPAGE_CONTENT);
-}
-if (!fs.existsSync(DRAFT_HOMEPAGE_FILE)) {
-  writeJsonFile(DRAFT_HOMEPAGE_FILE, DEFAULT_HOMEPAGE_CONTENT);
-}
-if (!fs.existsSync(PAGES_FILE)) {
-  writeJsonFile(PAGES_FILE, DEFAULT_PAGES);
-}
-if (!fs.existsSync(MEDIA_FILE)) {
-  writeJsonFile(MEDIA_FILE, DEFAULT_MEDIA);
-} else {
-  // Ensure official Organization Branding assets exist in existing media.json
-  const existingMedia = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
-  const existingIds = new Set(existingMedia.map((m) => m.id));
-  const missingBranding = DEFAULT_MEDIA.filter(
-    (m) => m.category === 'Organization Branding' && !existingIds.has(m.id)
-  );
-  if (missingBranding.length > 0) {
-    writeJsonFile(MEDIA_FILE, [...missingBranding, ...existingMedia]);
-  }
-}
-if (!fs.existsSync(LABELS_FILE)) {
-  writeJsonFile(LABELS_FILE, DEFAULT_STORY_LABELS);
-}
-if (!fs.existsSync(PROJECTS_FILE)) {
-  writeJsonFile(PROJECTS_FILE, DEFAULT_PROJECTS);
-}
-if (!fs.existsSync(ADMINS_FILE)) {
-  writeJsonFile(ADMINS_FILE, DEFAULT_ADMIN_ACCOUNTS);
-}
-if (!fs.existsSync(REVISIONS_FILE)) {
-  writeJsonFile(REVISIONS_FILE, DEFAULT_REVISIONS);
-}
-if (!fs.existsSync(AUDIT_LOGS_FILE)) {
-  writeJsonFile(AUDIT_LOGS_FILE, DEFAULT_AUDIT_LOGS);
-}
-if (!fs.existsSync(NAVIGATION_MENUS_FILE)) {
-  writeJsonFile(NAVIGATION_MENUS_FILE, DEFAULT_NAVIGATION_MENUS);
-}
-if (!fs.existsSync(HERO_SECTIONS_FILE)) {
-  writeJsonFile(HERO_SECTIONS_FILE, DEFAULT_HERO_SECTIONS);
-}
-if (!fs.existsSync(WEBSITE_IDENTITY_FILE)) {
-  writeJsonFile(WEBSITE_IDENTITY_FILE, DEFAULT_WEBSITE_IDENTITY);
-}
-if (!fs.existsSync(IMPACT_THEMATIC_FILE)) {
-  writeJsonFile(IMPACT_THEMATIC_FILE, DEFAULT_IMPACT_THEMATIC_BUNDLE);
-}
-if (!fs.existsSync(STORIES_FILE)) {
-  writeJsonFile(STORIES_FILE, DEFAULT_STORIES);
-}
-if (!fs.existsSync(FEATURED_STORIES_CONFIG_FILE)) {
-  writeJsonFile(FEATURED_STORIES_CONFIG_FILE, {
-    section: DEFAULT_FEATURED_STORIES_BUNDLE.section,
-    featured_stories: DEFAULT_FEATURED_STORIES_BUNDLE.featured_stories,
-  });
-}
-if (!fs.existsSync(COMMUNITY_VOICES_FILE)) {
-  writeJsonFile(COMMUNITY_VOICES_FILE, DEFAULT_COMMUNITY_VOICES);
-}
-if (!fs.existsSync(COMMUNITY_VOICES_CONFIG_FILE)) {
-  writeJsonFile(COMMUNITY_VOICES_CONFIG_FILE, DEFAULT_COMMUNITY_VOICES_SECTION);
-}
-if (!fs.existsSync(IMPACT_PROJECTS_SECTION_FILE)) {
-  writeJsonFile(IMPACT_PROJECTS_SECTION_FILE, DEFAULT_IMPACT_PROJECTS_SECTION);
-}
-if (!fs.existsSync(STRATEGIC_PILLARS_FILE)) {
-  writeJsonFile(STRATEGIC_PILLARS_FILE, DEFAULT_STRATEGIC_PILLARS);
-}
-if (!fs.existsSync(OUR_TEAM_SETTINGS_FILE)) {
-  writeJsonFile(OUR_TEAM_SETTINGS_FILE, DEFAULT_OUR_TEAM_SETTINGS);
-}
-if (!fs.existsSync(OUR_TEAM_MEMBERS_FILE)) {
-  writeJsonFile(OUR_TEAM_MEMBERS_FILE, DEFAULT_TEAM_MEMBERS);
-}
-if (!fs.existsSync(PARTNERS_BUNDLE_FILE)) {
-  writeJsonFile(PARTNERS_BUNDLE_FILE, DEFAULT_PARTNERS_BUNDLE);
-}
-if (!fs.existsSync(POLICIES_BUNDLE_FILE)) {
-  writeJsonFile(POLICIES_BUNDLE_FILE, DEFAULT_POLICIES_BUNDLE);
-}
-if (!fs.existsSync(INSTITUTIONAL_WORK_FILE)) {
-  writeJsonFile(INSTITUTIONAL_WORK_FILE, DEFAULT_INSTITUTIONAL_WORK_BUNDLE);
-}
-if (!fs.existsSync(PROGRAMS_BUNDLE_FILE)) {
-  writeJsonFile(PROGRAMS_BUNDLE_FILE, DEFAULT_PROGRAMS_BUNDLE);
-}
-if (!fs.existsSync(BILINGUAL_CONTENT_FILE)) {
-  writeJsonFile(BILINGUAL_CONTENT_FILE, EMPTY_BILINGUAL_BUNDLE);
-}
-
-// Active admin sessions in memory & saved to disk
+// Active admin sessions in memory (hydrated in startServer after MySQL/storage init)
 interface SessionRecord {
   token: string;
   username: string;
@@ -535,7 +461,7 @@ interface SessionRecord {
   role: AdminRole;
   createdAt: number;
 }
-let activeSessions: Record<string, SessionRecord> = readJsonFile(SESSIONS_FILE, {});
+let activeSessions: Record<string, SessionRecord> = {};
 
 function appendAuditLog(entry: Omit<AuditLogRecord, 'id' | 'createdAt'>) {
   const logs = readJsonFile<AuditLogRecord[]>(AUDIT_LOGS_FILE, DEFAULT_AUDIT_LOGS);
@@ -642,10 +568,56 @@ app.use('/api', (req, res, next) => {
     return next();
   }
   const fullPath = `/api${req.path}`;
-  if (PUBLIC_API_WRITE_PATHS.has(fullPath)) {
-    return next();
+
+  // Strict MySQL availability gate before processing any write (no silent JSON database fallback)
+  if (
+    fullPath !== '/api/auth/logout' &&
+    storageEngine.isStrictMysqlRequired() &&
+    !storageEngine.isMysqlAvailable()
+  ) {
+    return res.status(503).json({
+      success: false,
+      code: 'DB_UNAVAILABLE',
+      error:
+        'MySQL database is currently unavailable. Your changes have not been saved—please keep this form open and try again once MySQL reconnects.',
+    });
   }
-  return authMiddleware(req, res, next);
+
+  // Wrap every mutating API request in an awaited MySQL commit scope so HTTP 200/201 is
+  // NEVER returned before MySQL confirms persistence.
+  return storageEngine.runWithRequestScope(() => {
+    const origJson = res.json.bind(res);
+    let commitIntercepted = false;
+    (res as any).json = (body?: any) => {
+      if (commitIntercepted || res.statusCode >= 400) {
+        return origJson(body);
+      }
+      commitIntercepted = true;
+      storageEngine
+        .commitRequestWrites()
+        .then(() => {
+          origJson(body);
+        })
+        .catch((err: any) => {
+          if (!res.headersSent) {
+            res.status(503);
+            origJson({
+              success: false,
+              code: err?.code || 'DB_WRITE_FAILED',
+              error:
+                err?.message ||
+                'Failed to persist changes to MySQL. Your edits were not saved—please keep this form open and retry.',
+            });
+          }
+        });
+      return res;
+    };
+
+    if (PUBLIC_API_WRITE_PATHS.has(fullPath)) {
+      return next();
+    }
+    return authMiddleware(req, res, next);
+  });
 });
 
 // ==========================================
@@ -653,14 +625,46 @@ app.use('/api', (req, res, next) => {
 // ==========================================
 
 // Health check (public, non-sensitive)
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  const dbCheck = await storageEngine.healthCheck();
   const diag = storageEngine.getDiagnostics();
   res.json({
-    status: 'ok',
+    status: diag.strictMysqlMode && !diag.mysqlConnected ? 'degraded' : 'ok',
     storageMode: diag.mode,
+    strictMysqlMode: diag.strictMysqlMode,
+    mysqlConfigured: diag.mysqlConfigured,
     mysqlConnected: diag.mysqlConnected,
+    dbLatencyMs: dbCheck.latencyMs,
+    appliedMigrationsCount: diag.appliedMigrationsCount,
+    relationalTablesCount: diag.relationalTablesCount,
     nodeVersion: diag.nodeVersion,
     uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Strict Database Health Probe (returns HTTP 503 if MySQL is required and unavailable)
+app.get('/api/health/db', async (_req, res) => {
+  const dbCheck = await storageEngine.healthCheck();
+  const diag = storageEngine.getDiagnostics();
+  if (diag.strictMysqlMode && !diag.mysqlConnected) {
+    return res.status(503).json({
+      ok: false,
+      code: 'DB_UNAVAILABLE',
+      storageMode: diag.mode,
+      mysqlConfigured: diag.mysqlConfigured,
+      mysqlConnected: false,
+      error: diag.lastError || 'MySQL database is not connected.',
+      timestamp: new Date().toISOString(),
+    });
+  }
+  return res.json({
+    ok: true,
+    storageMode: diag.mode,
+    mysqlConnected: diag.mysqlConnected,
+    dbLatencyMs: dbCheck.latencyMs,
+    appliedMigrationsCount: diag.appliedMigrationsCount,
+    relationalTablesCount: diag.relationalTablesCount,
     timestamp: new Date().toISOString(),
   });
 });
@@ -804,13 +808,166 @@ app.post('/api/auth/change-password', authMiddleware, (req, res) => {
   return res.json({ success: true, message: 'Password updated successfully.' });
 });
 
-app.post('/api/auth/login', (req, res) => {
-  const { username, password, email, firebaseUid, displayName } = req.body || {};
+// Per-IP authentication rate limiting (mitigates password/login brute-force attacks)
+const AUTH_RATE_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_RATE_MAX_ATTEMPTS = 25;
+const authAttemptTimestamps = new Map<string, number[]>();
+
+function isAuthRateLimited(clientIp: string): boolean {
+  const now = Date.now();
+  const existing = (authAttemptTimestamps.get(clientIp) || []).filter(
+    (ts) => now - ts < AUTH_RATE_WINDOW_MS
+  );
+  if (existing.length >= AUTH_RATE_MAX_ATTEMPTS) {
+    authAttemptTimestamps.set(clientIp, existing);
+    return true;
+  }
+  existing.push(now);
+  authAttemptTimestamps.set(clientIp, existing);
+  if (authAttemptTimestamps.size > 2000) {
+    for (const [ip, list] of authAttemptTimestamps.entries()) {
+      if (list.every((ts) => now - ts >= AUTH_RATE_WINDOW_MS)) {
+        authAttemptTimestamps.delete(ip);
+      }
+    }
+  }
+  return false;
+}
+
+// Cryptographic Firebase ID Token verification using Google's official x509 public certificates
+const FIREBASE_CERTS_URL =
+  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+let cachedFirebaseCerts: Record<string, string> | null = null;
+let cachedFirebaseCertsExpiry = 0;
+
+function resolveFirebaseProjectId(): string {
+  const fromEnv = String(process.env.FIREBASE_PROJECT_ID || '').trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const cfgPath = path.join(APP_ROOT, 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+      if (parsed && typeof parsed.projectId === 'string' && parsed.projectId.trim()) {
+        return parsed.projectId.trim();
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+  return '';
+}
+
+async function getFirebasePublicCerts(): Promise<Record<string, string>> {
+  if (cachedFirebaseCerts && Date.now() < cachedFirebaseCertsExpiry) {
+    return cachedFirebaseCerts;
+  }
+  const resp = await fetch(FIREBASE_CERTS_URL, { signal: AbortSignal.timeout(8000) });
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch Firebase public keys (HTTP ${resp.status})`);
+  }
+  const certs = (await resp.json()) as Record<string, string>;
+  const cacheControl = resp.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const ttlSec = maxAgeMatch ? Math.max(300, Math.min(86400, Number(maxAgeMatch[1]))) : 3600;
+  cachedFirebaseCerts = certs;
+  cachedFirebaseCertsExpiry = Date.now() + ttlSec * 1000;
+  return certs;
+}
+
+interface VerifiedFirebaseClaims {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  name?: string;
+}
+
+async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFirebaseClaims | null> {
+  if (typeof idToken !== 'string') return null;
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+
+  const projectId = resolveFirebaseProjectId();
+  if (!projectId) return null;
+
+  try {
+    const [encodedHeader, encodedPayload, encodedSignature] = parts;
+    const header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8'));
+    const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
+
+    if (header?.alg !== 'RS256' || typeof header?.kid !== 'string' || !header.kid) {
+      return null;
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (typeof payload?.exp !== 'number' || payload.exp <= nowSec) return null;
+    if (typeof payload?.iat !== 'number' || payload.iat > nowSec + 300) return null;
+    if (payload?.aud !== projectId) return null;
+    if (payload?.iss !== `https://securetoken.google.com/${projectId}`) return null;
+    if (typeof payload?.sub !== 'string' || !payload.sub.trim() || payload.sub.length > 128) return null;
+    if (typeof payload?.email !== 'string' || !payload.email.trim()) return null;
+
+    let certs = await getFirebasePublicCerts();
+    let certPem = certs[header.kid];
+    if (!certPem) {
+      // Force one refresh in case Google rotated keys
+      cachedFirebaseCertsExpiry = 0;
+      certs = await getFirebasePublicCerts();
+      certPem = certs[header.kid];
+    }
+    if (!certPem) return null;
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${encodedHeader}.${encodedPayload}`);
+    verifier.end();
+    const signature = Buffer.from(encodedSignature, 'base64url');
+    const validSig = verifier.verify(certPem, signature);
+    if (!validSig) return null;
+
+    return {
+      uid: payload.sub,
+      email: payload.email.trim().toLowerCase(),
+      emailVerified: Boolean(payload.email_verified),
+      name: typeof payload.name === 'string' ? payload.name : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+app.post('/api/auth/login', async (req, res) => {
+  const clientIp =
+    (typeof req.headers['x-forwarded-for'] === 'string'
+      ? req.headers['x-forwarded-for'].split(',')[0].trim()
+      : req.ip) || 'unknown';
+
+  if (isAuthRateLimited(clientIp)) {
+    return res.status(429).json({
+      success: false,
+      error: 'Too many authentication attempts. Please wait a few minutes and try again.',
+    });
+  }
+
+  const { username, password, idToken, email, firebaseUid, displayName } = req.body || {};
   const admins = readJsonFile<StoredAdminAccount[]>(ADMINS_FILE, DEFAULT_ADMIN_ACCOUNTS);
 
-  // Support Firebase Google Sign-In session exchange (strictly restricted to authorized admins)
-  if (firebaseUid && email) {
-    const cleanEmail = String(email).trim().toLowerCase();
+  // Firebase Google Sign-In session exchange (requires cryptographically verified Firebase ID token)
+  if (idToken || firebaseUid || (email && !password && !username)) {
+    if (!idToken || typeof idToken !== 'string') {
+      return res.status(401).json({
+        success: false,
+        error: 'Verified Google Sign-In token is required.',
+      });
+    }
+
+    const verified = await verifyFirebaseIdToken(idToken);
+    if (!verified || !verified.emailVerified) {
+      return res.status(401).json({
+        success: false,
+        error: 'Google Sign-In verification failed or email is not verified.',
+      });
+    }
+
+    const cleanEmail = verified.email;
     const matchedAdmin = admins.find((a) => a.email.toLowerCase() === cleanEmail);
     const isBootstrappedRoot = cleanEmail === 'youare31@gmail.com';
 
@@ -823,7 +980,8 @@ app.post('/api/auth/login', (req, res) => {
 
     const role: AdminRole = isBootstrappedRoot ? 'super_admin' : matchedAdmin!.role;
     const token = generateSessionToken('wijna_fb');
-    const userDisplayName = matchedAdmin?.displayName || String(displayName || cleanEmail);
+    const userDisplayName =
+      matchedAdmin?.displayName || verified.name || String(displayName || cleanEmail);
     const session: SessionRecord = {
       token,
       username: matchedAdmin?.username || cleanEmail.split('@')[0],
@@ -840,7 +998,7 @@ app.post('/api/auth/login', (req, res) => {
       actorRole: role,
       action: 'Admin Sign-In (Google)',
       target: 'Admin Dashboard',
-      summary: `Authenticated via Google (${cleanEmail}) as ${role}.`,
+      summary: `Authenticated via verified Google token (${cleanEmail}) as ${role}.`,
       publishingStatus: 'system',
     });
 
@@ -848,7 +1006,7 @@ app.post('/api/auth/login', (req, res) => {
       success: true,
       token,
       user: {
-        uid: String(firebaseUid),
+        uid: verified.uid,
         email: cleanEmail,
         username: session.username,
         displayName: userDisplayName,
@@ -951,9 +1109,9 @@ app.get('/api/auth/session', (req, res) => {
 // HOMEPAGE CONTENT MANAGEMENT
 // ------------------------------------------
 
-// GET Published Homepage (Public)
+// GET Published Homepage (Public; unpublished draft preview requires admin session)
 app.get('/api/homepage', (req, res) => {
-  const isPreviewDraft = req.query.draft === 'true';
+  const isPreviewDraft = req.query.draft === 'true' && Boolean(getSessionFromReq(req));
   const fileToRead = isPreviewDraft ? DRAFT_HOMEPAGE_FILE : HOMEPAGE_FILE;
   const rawContent = readJsonFile<HomepageContent>(fileToRead, DEFAULT_HOMEPAGE_CONTENT);
   res.json(normalizeHomepageContent(rawContent));
@@ -1641,13 +1799,18 @@ async function processAndSaveMediaUpload(
       .slice(0, 60) || 'wijna-media';
   const uniqueSuffix = `${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
 
+  const resolvedUploadsRoot = path.resolve(UPLOADS_DIR);
+
   if (isSvg) {
     const svgText = inputBuffer.toString('utf8');
     if (/<script[\s>]|on\w+\s*=|javascript:|<foreignObject[\s>]/i.test(svgText)) {
       throw new Error('Konten SVG tidak aman dan ditolak demi keamanan.');
     }
     const finalName = `media-${safeBase}-${uniqueSuffix}.svg`;
-    const destPath = path.join(UPLOADS_DIR, finalName);
+    const destPath = path.resolve(resolvedUploadsRoot, finalName);
+    if (!destPath.startsWith(resolvedUploadsRoot + path.sep)) {
+      throw new Error('Invalid upload file path.');
+    }
     fs.writeFileSync(destPath, inputBuffer);
     return {
       url: `/uploads/${finalName}`,
@@ -1676,7 +1839,10 @@ async function processAndSaveMediaUpload(
     .toBuffer({ resolveWithObject: true });
 
   const finalName = `media-${safeBase}-${uniqueSuffix}.webp`;
-  const destPath = path.join(UPLOADS_DIR, finalName);
+  const destPath = path.resolve(resolvedUploadsRoot, finalName);
+  if (!destPath.startsWith(resolvedUploadsRoot + path.sep)) {
+    throw new Error('Invalid upload file path.');
+  }
   fs.writeFileSync(destPath, optimizedBuffer);
 
   return {
@@ -2371,7 +2537,7 @@ app.put('/api/header-cta', authMiddleware, (req, res) => {
   };
 
   const updatedHeaderConfig = updateHomepageHeaderCta(HOMEPAGE_FILE);
-  if (fs.existsSync(DRAFT_HOMEPAGE_FILE)) {
+  if (storageEngine.hasKey(DRAFT_HOMEPAGE_FILE)) {
     updateHomepageHeaderCta(DRAFT_HOMEPAGE_FILE);
   }
 
@@ -3063,7 +3229,7 @@ app.post('/api/website-identity/select-media', async (req, res) => {
   try {
     // Fast-path for built-in vector branding files in /public/branding/
     if (found.url.startsWith('/branding/')) {
-      const localBrandPath = path.join(process.cwd(), 'public', found.url.replace(/^\/+/, ''));
+      const localBrandPath = path.join(PUBLIC_DIR, found.url.replace(/^\/+/, ''));
       if (fs.existsSync(localBrandPath)) {
         const buf = fs.readFileSync(localBrandPath);
         if (target === 'logo') {
@@ -3242,7 +3408,7 @@ app.put('/api/website-identity', (req, res) => {
 
   // Keep published & draft homepage headerConfig.logoUrl synchronized
   for (const hpFile of [HOMEPAGE_FILE, DRAFT_HOMEPAGE_FILE]) {
-    if (fs.existsSync(hpFile)) {
+    if (storageEngine.hasKey(hpFile)) {
       const hp = normalizeHomepageContent(
         readJsonFile<HomepageContent>(hpFile, DEFAULT_HOMEPAGE_CONTENT)
       );
@@ -7856,20 +8022,6 @@ function readPublishedFooterBundle(): FooterManagementBundle {
     DEFAULT_ORGANIZATION_LOCATIONS
   );
 
-  // Bootstrap files on disk if not present yet
-  if (!fs.existsSync(FOOTER_SETTINGS_FILE)) {
-    writeJsonFile(FOOTER_SETTINGS_FILE, DEFAULT_FOOTER_SETTINGS);
-  }
-  if (!fs.existsSync(FOOTER_EXPLORE_MENUS_FILE)) {
-    writeJsonFile(FOOTER_EXPLORE_MENUS_FILE, DEFAULT_FOOTER_EXPLORE_MENUS);
-  }
-  if (!fs.existsSync(FOOTER_CONTACTS_FILE)) {
-    writeJsonFile(FOOTER_CONTACTS_FILE, DEFAULT_FOOTER_CONTACTS);
-  }
-  if (!fs.existsSync(ORGANIZATION_LOCATIONS_FILE)) {
-    writeJsonFile(ORGANIZATION_LOCATIONS_FILE, DEFAULT_ORGANIZATION_LOCATIONS);
-  }
-
   return normalizeFooterBundleData({
     settings,
     explore_menus,
@@ -8030,7 +8182,7 @@ function syncLegacyHomepageFooter(bundle: FooterManagementBundle): void {
 app.get('/api/footer-bundle', (req, res) => {
   const published = readPublishedFooterBundle();
   if (req.query.mode === 'admin') {
-    const hasDraft = fs.existsSync(FOOTER_BUNDLE_DRAFT_FILE);
+    const hasDraft = storageEngine.hasKey(FOOTER_BUNDLE_DRAFT_FILE);
     const draft = hasDraft
       ? normalizeFooterBundleData(
           readJsonFile<Partial<FooterManagementBundle>>(FOOTER_BUNDLE_DRAFT_FILE, published)
@@ -8113,7 +8265,7 @@ app.post('/api/footer/select-media-logo', async (req, res) => {
 
   try {
     if (found.url.startsWith('/branding/')) {
-      const localBrandPath = path.join(process.cwd(), 'public', found.url.replace(/^\/+/, ''));
+      const localBrandPath = path.join(PUBLIC_DIR, found.url.replace(/^\/+/, ''));
       if (fs.existsSync(localBrandPath)) {
         const buf = fs.readFileSync(localBrandPath);
         return res.json({
@@ -8219,8 +8371,8 @@ app.put('/api/footer-bundle/draft', (req, res) => {
 
 // 5. DISCARD FOOTER DRAFT
 app.delete('/api/footer-bundle/draft', (_req, res) => {
-  if (fs.existsSync(FOOTER_BUNDLE_DRAFT_FILE)) {
-    fs.unlinkSync(FOOTER_BUNDLE_DRAFT_FILE);
+  if (storageEngine.hasKey(FOOTER_BUNDLE_DRAFT_FILE)) {
+    storageEngine.deleteKey(FOOTER_BUNDLE_DRAFT_FILE);
   }
   const published = readPublishedFooterBundle();
   return res.json({
@@ -8242,7 +8394,7 @@ app.post('/api/footer-bundle/publish', (req, res) => {
 
   const sourceCandidate = hasBodyPayload
     ? req.body
-    : fs.existsSync(FOOTER_BUNDLE_DRAFT_FILE)
+    : storageEngine.hasKey(FOOTER_BUNDLE_DRAFT_FILE)
       ? readJsonFile<Partial<FooterManagementBundle>>(FOOTER_BUNDLE_DRAFT_FILE, prevPublished)
       : prevPublished;
 
@@ -8287,8 +8439,8 @@ app.post('/api/footer-bundle/publish', (req, res) => {
   writeJsonFile(FOOTER_CONTACTS_FILE, nextContacts);
   writeJsonFile(ORGANIZATION_LOCATIONS_FILE, nextLocations);
 
-  if (fs.existsSync(FOOTER_BUNDLE_DRAFT_FILE)) {
-    fs.unlinkSync(FOOTER_BUNDLE_DRAFT_FILE);
+  if (storageEngine.hasKey(FOOTER_BUNDLE_DRAFT_FILE)) {
+    storageEngine.deleteKey(FOOTER_BUNDLE_DRAFT_FILE);
   }
 
   const finalPublished = readPublishedFooterBundle();
@@ -8654,7 +8806,7 @@ function syncLegacyHomepageVolunteers(bundle: InternationalVolunteersBundle) {
     }));
 
   for (const targetFile of [HOMEPAGE_FILE, DRAFT_HOMEPAGE_FILE]) {
-    if (fs.existsSync(targetFile)) {
+    if (storageEngine.hasKey(targetFile)) {
       const hp = readJsonFile<HomepageContent>(targetFile, DEFAULT_HOMEPAGE_CONTENT);
       hp.volunteersSection = {
         badge: bundle.settings.section_eyebrow,
@@ -10634,6 +10786,7 @@ app.get('/api/system/export-backup', authMiddleware, (req, res) => {
       BILINGUAL_CONTENT_FILE,
       EMPTY_BILINGUAL_BUNDLE
     ),
+    maintenanceConfig: readMaintenanceConfig(),
     media: readJsonFile(MEDIA_FILE, DEFAULT_MEDIA),
     inquiries: readJsonFile(INQUIRIES_FILE, []),
     auditLogs: readJsonFile(AUDIT_LOGS_FILE, DEFAULT_AUDIT_LOGS),
@@ -11214,6 +11367,16 @@ async function startServer() {
   await storageEngine.init(SEED_STORAGE_FILES);
   activeSessions = readJsonFile<Record<string, SessionRecord>>(SESSIONS_FILE, {});
 
+  // Ensure official Organization Branding assets exist after MySQL/storage hydration
+  const hydratedMedia = readJsonFile<MediaItem[]>(MEDIA_FILE, DEFAULT_MEDIA);
+  const hydratedMediaIds = new Set(hydratedMedia.map((m) => m.id));
+  const missingBranding = DEFAULT_MEDIA.filter(
+    (m) => m.category === 'Organization Branding' && !hydratedMediaIds.has(m.id)
+  );
+  if (missingBranding.length > 0) {
+    writeJsonFile(MEDIA_FILE, [...missingBranding, ...hydratedMedia]);
+  }
+
   // Return JSON 404 for unknown API endpoints instead of falling through to SPA HTML
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
@@ -11244,7 +11407,7 @@ async function startServer() {
         if (isHtmlNavigation && !getSessionFromReq(req)) {
           const maintenance = readMaintenanceConfig();
           if (maintenance.enabled) {
-            const indexPath = path.resolve(process.cwd(), 'index.html');
+            const indexPath = path.resolve(APP_ROOT, 'index.html');
             if (fs.existsSync(indexPath)) {
               const rawHtml = fs.readFileSync(indexPath, 'utf-8');
               const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
@@ -11265,7 +11428,7 @@ async function startServer() {
       }
     });
   } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
+    const distPath = path.resolve(APP_ROOT, 'dist');
     app.use(
       express.static(distPath, {
         index: false,
@@ -11315,6 +11478,44 @@ async function startServer() {
     });
   }
 
+  // Global Express error handler (prevents raw stack traces & handles DB/JSON/payload errors cleanly)
+  app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) {
+      return next(err);
+    }
+    const isDbError =
+      err instanceof DatabaseUnavailableError ||
+      err instanceof DatabaseWriteError ||
+      err?.code === 'DB_UNAVAILABLE' ||
+      err?.code === 'DB_WRITE_FAILED';
+    const status = isDbError
+      ? 503
+      : typeof err?.status === 'number' && err.status >= 400 && err.status < 600
+        ? err.status
+        : err?.type === 'entity.too.large'
+          ? 413
+          : err instanceof SyntaxError && 'body' in err
+            ? 400
+            : 500;
+    if (status >= 500) {
+      console.error(`[HTTP ${status}] ${req.method} ${req.originalUrl}:`, err?.message || err);
+    }
+    if (req.path.startsWith('/api')) {
+      return res.status(status).json({
+        success: false,
+        ...(isDbError ? { code: err?.code || 'DB_UNAVAILABLE' } : {}),
+        error: isDbError
+          ? err.message
+          : status === 413
+            ? 'Request payload exceeds the maximum allowed size.'
+            : status === 400
+              ? 'Malformed JSON request body.'
+              : 'Internal server error.',
+      });
+    }
+    return res.status(status).send(status >= 500 ? 'Internal server error.' : 'Bad request.');
+  });
+
   const onListening = () => {
     const diag = storageEngine.getDiagnostics();
     const bindLabel = typeof PORT === 'number' ? `http://0.0.0.0:${PORT}` : `socket ${PORT}`;
@@ -11332,20 +11533,30 @@ async function startServer() {
     console.error('Server listen error:', err);
   });
 
-  const handleShutdown = async (signal: string) => {
+  let shuttingDown = false;
+  const handleShutdown = async (signal: string, exitCode = 0) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log(`Received ${signal}. Flushing database writes and shutting down gracefully...`);
     server.close(async () => {
-      await storageEngine.shutdown();
-      process.exit(0);
+      await storageEngine.shutdown().catch(() => {});
+      process.exit(exitCode);
     });
     setTimeout(async () => {
-      await storageEngine.shutdown();
-      process.exit(0);
+      await storageEngine.shutdown().catch(() => {});
+      process.exit(exitCode);
     }, 8000).unref();
   };
 
-  process.once('SIGTERM', () => void handleShutdown('SIGTERM'));
-  process.once('SIGINT', () => void handleShutdown('SIGINT'));
+  process.once('SIGTERM', () => void handleShutdown('SIGTERM', 0));
+  process.once('SIGINT', () => void handleShutdown('SIGINT', 0));
+  process.on('unhandledRejection', (reason) => {
+    console.error('[Process] Unhandled promise rejection:', reason);
+  });
+  process.on('uncaughtException', (err) => {
+    console.error('[Process] Uncaught exception:', err);
+    void handleShutdown('uncaughtException', 1);
+  });
 }
 
 startServer().catch((err) => {
